@@ -85,7 +85,7 @@ var FULL="attribute vec2 aP;varying vec2 vP;void main(){vP=aP;gl_Position=vec4(a
 var UNP="uniform mat3 uCt;uniform float uS,uAsp;vec3 dir(vec2 p){vec2 q=vec2(p.x*uAsp,p.y)/uS;float d=dot(q,q);return uCt*(vec3(2.*q,1.-d)/(1.+d));}";
 var SKY="precision highp float;varying vec2 vP;"+UNP+"uniform mat3 uG;uniform float uMW,uDay;uniform sampler2D uBand;\n"+
 "void main(){vec3 h=dir(vP);float alt=asin(clamp(h.z,-1.,1.));vec3 col=mix(vec3(.035,.086,.16),vec3(.15,.29,.42),exp(-max(alt,0.)/.2));\n"+
-"vec3 g=uG*h;float b=asin(clamp(g.z,-1.,1.))*57.29578;if(abs(b)<22.){float l=atan(g.y,g.x)*57.29578;float u=mod((l-10.5)/180.+4.,2.);if(u>1.)u=2.-u;vec3 t=texture2D(uBand,vec2(u,.5-b/44.)).rgb;col+=t*uMW*smoothstep(-.03,.2,alt);}\n"+
+"vec3 g=uG*h;float b=asin(clamp(g.z,-1.,1.))*57.29578;if(abs(b)<24.){float l=atan(g.y,g.x)*57.29578;vec3 t=texture2D(uBand,vec2(fract(l/360.),.5-b/48.)).rgb;col+=t*uMW*smoothstep(-.03,.2,alt);}\n"+
 "col=mix(col,vec3(.24,.45,.7),uDay);gl_FragColor=vec4(col,1.);}";
 var GROUND="precision highp float;varying vec2 vP;"+UNP+"uniform float uPx;\n"+
 "float hs(float n){return fract(sin(n*127.1)*43758.5453);}\n"+
@@ -114,7 +114,7 @@ function initGL(){gl=$("gl").getContext("webgl",{antialias:false,alpha:false,pre
  var g=function(k){return raw.charCodeAt(k)};
  for(i=0;i<fn;i++){var k=i*6,de=g(k+2)|g(k+3)<<8;if(de>32767)de-=65536;var w=vRD((g(k)|g(k+1)<<8)/65536*360,de/32767*90);a.set([w[0],w[1],w[2],5.6+g(k+4)/100,g(k+5)],o);o+=5}
  stars.n=n;buf.st=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf.st);gl.bufferData(gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);
- tex.band=loadTex("bilder/milchstrasse.jpg");
+ tex.band=loadTex("bilder/milchstrasse.jpg",function(){gl.bindTexture(gl.TEXTURE_2D,tex.band);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT)});
  DSO.forEach(function(o){if(!o.b)return;var e=o.e.map(function(p){return vRD(p[0],p[1])}),N=8,d=[],x,y;
   for(y=0;y<=N;y++)for(x=0;x<=N;x++){var u=x/N,t=y/N,p=[0,0,0];for(var c=0;c<3;c++)p[c]=(e[0][c]*(1-u)+e[1][c]*u)*(1-t)+(e[3][c]*(1-u)+e[2][c]*u)*t;p=norm(p);d.push(p[0],p[1],p[2],u,1-t)}
   var idx=[];for(y=0;y<N;y++)for(x=0;x<N;x++){var q=y*(N+1)+x;idx.push(q,q+1,q+N+1,q+1,q+N+2,q+N+1)}
@@ -164,7 +164,7 @@ function updPlan(d){plan=PL.map(function(p){var g=A.GeoVector(p[1],d,true),l=Mat
 
 /* ---------- Zeichnen (2D-Ebene) ---------- */
 var hits=[],sel=null,lastT=0,tick=0;
-var moonImg=new Image();moonImg.src="bilder/mond.webp";
+var moonImg=new Image();moonImg.src="bilder/mond.png";
 function txt(s,x,y,a,col,size,w){cx.font=(w||600)+" "+(size||12)+"px -apple-system,system-ui,sans-serif";cx.lineWidth=3;cx.strokeStyle="rgba(4,10,24,"+(.75*a)+")";cx.strokeText(s,x,y);cx.fillStyle="rgba("+(col||"232,238,255")+","+a+")";cx.fillText(s,x,y)}
 function glow(x,y,r,c,a){var g=cx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,"rgba("+c+","+a+")");g.addColorStop(1,"rgba("+c+",0)");cx.fillStyle=g;cx.fillRect(x-r,y-r,2*r,2*r)}
 function disc(x,y,r,c,a){cx.beginPath();cx.arc(x,y,r,0,7);cx.fillStyle="rgba("+c+","+a+")";cx.fill()}

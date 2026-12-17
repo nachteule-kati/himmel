@@ -12,7 +12,8 @@ Adresse: https://nachteule-kati.github.io/himmel/
 - Entfernungen der Messier-Objekte: Wikipedia, „List of Messier objects“ (gerundet); übrige Entfernungen gerundete Literaturwerte
 - Missweisung des Kompasses: World Magnetic Model 2025 (NOAA/NCEI, gemeinfrei) über das npm-Paket geomagnetism
 - Turmhöhen: dresden.de, Wikipedia; Umrisse vereinfacht gezeichnet
-- Milchstraße und Mondbild: aus dem Prototyp „Nachtquartier“
+- Milchstraße: Panorama von Axel Mellinger (Universität Potsdam), über die Stellarium-Sammlung; Weitergabe und Bearbeitung mit Namensnennung erlaubt. Für die App in galaktische Koordinaten umgerechnet.
+- Mond: Albedo-Karte von Ruslan Kabatsayev aus LROC-WAC-Daten (NASA), über Stellarium, CC BY-SA 4.0; für die App als Vorderseite gezeichnet.
 
 ### Bilder von Galaxien und Nebeln
 
