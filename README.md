@@ -9,7 +9,7 @@ Adresse: https://nachteule-kati.github.io/himmel/
 - Himmelsrechnung: [Astronomy Engine](https://github.com/cosinekitty/astronomy) von Don Cross, MIT-Lizenz
 - Sterne: HYG-Sternkatalog (astronexus), CC BY-SA 4.0
 - Lage und Größe von Galaxien und Nebeln: [OpenNGC](https://github.com/mattiaverga/OpenNGC), CC BY-SA 4.0
-- Entfernungen der Messier-Objekte: Wikipedia, „List of Messier objects“ (gerundet); übrige Entfernungen gerundete Literaturwerte
+- Entfernungen: Wikipedia („List of Messier objects“ und die Artikel zu den einzelnen Nebeln, gerundet)
 - Missweisung des Kompasses: World Magnetic Model 2025 (NOAA/NCEI, gemeinfrei) über das npm-Paket geomagnetism
 - Turmhöhen: dresden.de, Wikipedia; Umrisse vereinfacht gezeichnet
 - Milchstraße: Panorama von Axel Mellinger (Universität Potsdam), über die Stellarium-Sammlung; Weitergabe und Bearbeitung mit Namensnennung erlaubt. Für die App in galaktische Koordinaten umgerechnet.
