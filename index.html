@@ -2,133 +2,126 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex">
-<title>Kompass-Test</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#060f22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Himmel">
+<link rel="apple-touch-icon" href="bilder/icon.png">
+<link rel="manifest" href="manifest.json">
+<title>Himmel</title>
 <style>
-:root{color-scheme:dark;--bg:#0c1a3a;--feld:#162a57;--ink:#eef3ff;--leise:#b3c2e6;--mond:#ffe6a3;--gut:#8fe3b0;--schlecht:#ffab9c}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Alegreya Sans",system-ui,-apple-system,sans-serif;overflow-x:clip}
-main{max-width:560px;margin:auto;padding:20px 16px 40px}
-h1{font-size:34px;line-height:1.05;margin:0 0 6px}
-p{margin:0 0 14px}
-.leise{color:var(--leise)}
-svg{display:block;width:min(78vw,320px);margin:10px auto}
-#grad{text-align:center;font-size:30px;font-weight:700;margin:0;font-variant-numeric:tabular-nums}
-#neig{text-align:center;min-height:1.5em}
-button{font:inherit;font-weight:700;min-height:52px;width:100%;border:0;border-radius:12px;background:var(--mond);color:#14213f;margin:0 0 10px;padding:10px 16px;cursor:pointer}
-button.zwei{background:var(--feld);color:var(--ink)}
-button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-dl{background:var(--feld);border-radius:14px;padding:14px 16px;margin:12px 0}
-dt{font-weight:700}
-dd{margin:0 0 12px;overflow-wrap:anywhere;color:var(--leise)}
-dd:last-child{margin:0}
-dd.gut{color:var(--gut)}dd.schlecht{color:var(--schlecht)}
-#kopie{white-space:pre-wrap;user-select:all;-webkit-user-select:all;font-size:15px;color:var(--leise)}
+:root{color-scheme:dark;--ink:#eef3ff;--leise:#aebde3;--mond:#ffe6a3;--glas:rgba(10,22,48,.72);--rand:rgba(170,195,255,.18);
+ --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#060f22;color:var(--ink);font:16px/1.45 -apple-system,system-ui,"Segoe UI",sans-serif;overscroll-behavior:none}
+body{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas,video{position:fixed;inset:0;width:100%;height:100%;display:block}
+video{object-fit:cover;display:none;z-index:0}
+#gl{z-index:1}#ov{z-index:2}
+body.cam #gl{opacity:.55}body.cam video{display:block}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible{outline:2px solid var(--mond);outline-offset:2px}
+.glas{background:var(--glas);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);border:1px solid var(--rand)}
+
+/* Kopfzeile */
+#kopf{position:fixed;z-index:5;top:calc(var(--st) + 8px);left:calc(var(--sl) + 10px);right:calc(var(--sr) + 10px);display:flex;gap:8px;align-items:flex-start;pointer-events:none}
+#status{pointer-events:auto;border-radius:14px;padding:6px 12px;font-size:13px;line-height:1.35;color:var(--leise);max-width:70vw}
+#status b{color:var(--ink);font-weight:650}
+#blick{margin-left:auto;pointer-events:none;border-radius:14px;padding:6px 12px;font-size:13px;font-variant-numeric:tabular-nums;color:var(--leise);text-align:right}
+
+/* Leiste unten */
+#leiste{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 10px);display:flex;gap:2px;border-radius:20px;padding:4px;max-width:calc(100vw - 16px)}
+#leiste button{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:58px;min-height:52px;padding:6px 6px 4px;border-radius:16px;font-size:11px;color:var(--leise)}
+#leiste button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#leiste button[aria-pressed="true"]{color:var(--mond);background:rgba(255,230,163,.1)}
+
+/* Infokarte */
+#info{position:fixed;z-index:6;left:calc(var(--sl) + 10px);right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 76px);max-width:460px;margin:auto;border-radius:20px;padding:14px 16px 12px;transform:translateY(20px);opacity:0;pointer-events:none;transition:.2s;max-height:52vh;overflow:auto;touch-action:pan-y;-webkit-user-select:text;user-select:text}
+#info.zeig{transform:none;opacity:1;pointer-events:auto}
+#info h2{margin:0 34px 0 0;font-size:21px;line-height:1.2}
+#info .unter{color:var(--leise);font-size:14px;margin:2px 0 8px}
+#info .zeile{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid var(--rand);font-size:14px}
+#info .zeile span{color:var(--leise)}#info .zeile b{font-weight:600;text-align:right}
+#info .text{margin:8px 0 0;font-size:15px}
+#info .quelle{margin:8px 0 0;font-size:12px;color:var(--leise)}
+#info a{color:var(--mond)}
+#ix{position:absolute;top:8px;right:8px;width:36px;height:36px;border-radius:50%;font-size:22px;line-height:1;color:var(--leise)}
+
+/* Start und Ausrichten */
+.voll{position:fixed;z-index:8;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 50% 30%,rgba(25,50,100,.55),rgba(4,10,24,.92))}
+.voll[hidden]{display:none}
+.karte{max-width:420px;border-radius:24px;padding:24px 22px 18px;text-align:center}
+.karte h1{font-size:34px;line-height:1.05;margin:0 0 8px;font-weight:700;letter-spacing:.5px}
+.karte p{margin:0 0 14px;color:var(--leise)}
+.gross{display:block;width:100%;min-height:52px;border-radius:14px;background:var(--mond);color:#14213f;font-weight:700;margin:0 0 10px}
+.zweit{display:block;width:100%;min-height:46px;border-radius:14px;background:rgba(255,255,255,.08);font-weight:600;margin:0 0 8px}
+.klein{font-size:12px;color:var(--leise);margin:6px 0 0}
+
+#aus{position:fixed;z-index:7;left:0;right:0;bottom:calc(var(--sb) + 76px);display:none;flex-direction:column;align-items:center;gap:10px;padding:0 10px}
+body.align #aus{display:flex}
+#ausHinweis{border-radius:16px;padding:10px 14px;font-size:14px;text-align:center;max-width:440px}
+#ziele{display:flex;gap:8px;overflow-x:auto;max-width:100%;padding:2px 4px 4px;touch-action:pan-x;scrollbar-width:none}
+#ziele::-webkit-scrollbar{display:none}
+#ziele button{flex:none;min-height:44px;padding:0 14px;border-radius:22px;font-weight:600;font-size:14px}
+#ziele button[aria-pressed="true"]{background:var(--mond);color:#14213f;border-color:var(--mond)}
+#ausKnoepfe{display:flex;gap:8px}
+#ausKnoepfe button{min-height:48px;padding:0 20px;border-radius:24px;font-weight:700}
+#passt{background:var(--mond);color:#14213f}
+#passt:disabled{opacity:.45}
+#kreuz{position:fixed;z-index:3;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;display:none;pointer-events:none}
+body.align #kreuz{display:block}
+#melde{position:fixed;z-index:9;left:50%;top:calc(var(--st) + 60px);transform:translate(-50%,-10px);opacity:0;transition:.25s;border-radius:14px;padding:8px 14px;font-size:14px;pointer-events:none;max-width:88vw;text-align:center}
+#melde.zeig{opacity:1;transform:translate(-50%,0)}
 </style>
 </head>
 <body>
-<main>
-<h1>Kompass-Test</h1>
-<p class="leise">Beide Knöpfe antippen und Zustimmung erlauben, falls das iPhone fragt. Dann das Handy langsam drehen.</p>
+<video id="vid" playsinline muted></video>
+<canvas id="gl"></canvas>
+<canvas id="ov"></canvas>
 
-<svg viewBox="-110 -110 220 220" role="img" aria-label="Kompassrose">
-  <circle r="104" fill="#162a57"/>
-  <g id="rose"></g>
-  <path d="M0 -108 L7 -92 L-7 -92Z" fill="#fff"/>
-</svg>
-<p id="grad">noch kein Signal</p>
-<p id="neig" class="leise"></p>
+<div id="kopf">
+  <div id="status" class="glas" role="status"></div>
+  <div id="blick" class="glas" aria-hidden="true"></div>
+</div>
 
-<button id="bk" type="button">1. Kompass testen</button>
-<button id="bs" type="button">2. Standort testen</button>
+<svg id="kreuz" viewBox="-32 -32 64 64" aria-hidden="true"><circle r="13" fill="none" stroke="#ffe6a3" stroke-width="1.6"/><path d="M0-30V-17M0 17V30M-30 0H-17M17 0H30" stroke="#ffe6a3" stroke-width="2" stroke-linecap="round"/><circle r="1.6" fill="#ffe6a3"/></svg>
 
-<dl>
-  <dt>Kompass</dt><dd id="rk">noch nicht getestet</dd>
-  <dt>Neigung</dt><dd id="rn">noch nicht getestet</dd>
-  <dt>Standort</dt><dd id="rs">noch nicht getestet</dd>
-  <dt>Geöffnet als</dt><dd id="ru"></dd>
-</dl>
-<button id="bc" class="zwei" type="button">Ergebnis kopieren</button>
-<p id="kopie" hidden></p>
-<p class="leise">Der Standort wird nur hier angezeigt, nicht gespeichert und steht nicht im kopierten Ergebnis.</p>
-</main>
-<script>
-{
-const $=i=>document.getElementById(i);
-const kurz={};
-function melde(id,text,art,kopie){const e=$(id);e.textContent=text;e.className=art||'';kurz[id]=kopie||text}
+<nav id="leiste" class="glas" aria-label="Steuerung">
+  <button id="bKompass" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Kompass</button>
+  <button id="bAus" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Ausrichten</button>
+  <button id="bLinien" type="button" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="5" cy="17" r="1.6"/><circle cx="11" cy="9" r="1.6"/><circle cx="19" cy="6" r="1.6"/><circle cx="17" cy="16" r="1.6"/><path d="M6.2 15.6l3.6-5.2M12.5 8.5l5-2M11.9 10.3l4.4 4.6"/></svg>Linien</button>
+  <button id="bNamen" type="button" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M5 18L10 6l5 12M7 14h6M16 18h4M18 10v8"/></svg>Namen</button>
+</nav>
 
-// Kompassrose
-let s='';
-for(let a=0;a<360;a+=10){const g=a%90===0;s+=`<line y1="-100" y2="${g?-86:-93}" stroke="${g?'#ffe6a3':'#b3c2e6'}" stroke-width="${g?3:1.5}" transform="rotate(${a})"/>`}
-[['N',0],['O',90],['S',180],['W',270]].forEach(([t,a])=>{s+=`<text transform="rotate(${a}) translate(0 -62)" text-anchor="middle" font-size="24" font-weight="700" fill="${t==='N'?'#ffe6a3':'#eef3ff'}">${t}</text>`});
-s+='<path d="M0 -48 L11 0 L-11 0Z" fill="#ffe6a3"/><path d="M0 48 L11 0 L-11 0Z" fill="#5d78b8"/>';
-$('rose').innerHTML=s;
+<section id="info" class="glas" aria-live="polite">
+  <button id="ix" type="button" aria-label="Schließen">×</button>
+  <div id="ib"></div>
+</section>
 
-const namen=['Nord','Nordost','Ost','Südost','Süd','Südwest','West','Nordwest'];
-const rahmen=(()=>{try{return window.self!==window.top}catch(e){return true}})();
-melde('ru',(navigator.standalone||matchMedia('(display-mode: standalone)').matches?'Homescreen-App':'Browser oder Claude-App')+(rahmen?', Seite läuft in einem Rahmen':', Seite läuft direkt'));
+<div id="aus">
+  <div id="ausHinweis" class="glas"></div>
+  <div id="ziele" role="group" aria-label="Ziel zum Ausrichten"></div>
+  <div id="ausKnoepfe"><button id="ausAb" type="button" class="glas">Abbrechen</button><button id="passt" type="button" disabled>Passt</button></div>
+</div>
 
-// Kompass und Neigung
-let hatKompass=false,hatNeigung=false,hoert=false,uhr;
-function lage(e){
-  let h=null;
-  if(typeof e.webkitCompassHeading==='number'&&e.webkitCompassHeading>=0)h=e.webkitCompassHeading;
-  else if(e.absolute&&typeof e.alpha==='number')h=(360-e.alpha)%360;
-  if(h!==null){
-    $('rose').setAttribute('transform',`rotate(${-h})`);
-    $('grad').textContent=Math.round(h)%360+'° '+namen[Math.round(h/45)%8];
-    if(!hatKompass){hatKompass=true;melde('rk','Funktioniert','gut')}
-  }
-  if(typeof e.beta==='number'){
-    $('neig').textContent='Neigung '+Math.round(e.beta)+'°';
-    if(!hatNeigung){hatNeigung=true;melde('rn','Funktioniert','gut')}
-  }
-}
-$('bk').addEventListener('click',async()=>{
-  clearTimeout(uhr);
-  if(typeof DeviceOrientationEvent==='undefined'){
-    melde('rk','Geht nicht: Der Browser bietet hier keinen Kompass an.','schlecht');melde('rn','Geht nicht','schlecht');return}
-  let frage='keine Abfrage nötig';
-  try{
-    if(typeof DeviceOrientationEvent.requestPermission==='function'){
-      melde('rk','Warte auf Zustimmung …');
-      frage=await DeviceOrientationEvent.requestPermission();
-      if(frage!=='granted'){melde('rk','Abgelehnt ('+frage+')','schlecht');melde('rn','Abgelehnt','schlecht');return}
-    }
-  }catch(e){
-    const t='Blockiert: '+e.name+' – '+e.message;
-    melde('rk',t,'schlecht');melde('rn','Blockiert','schlecht');return}
-  if(!hoert){hoert=true;addEventListener('deviceorientation',lage);addEventListener('deviceorientationabsolute',lage)}
-  if(!hatKompass)melde('rk','Warte auf Daten …');
-  if(!hatNeigung)melde('rn','Warte auf Daten …');
-  uhr=setTimeout(()=>{
-    if(!hatKompass)melde('rk','Keine Daten nach 5 Sekunden (Zustimmung: '+frage+')','schlecht');
-    if(!hatNeigung)melde('rn','Keine Daten nach 5 Sekunden','schlecht');
-  },5000);
-});
+<div id="start" class="voll">
+  <div class="karte glas">
+    <h1>Himmel</h1>
+    <p>Halte das Handy an den Himmel. Die App zeigt dir, was dort gerade steht, und alles lässt sich antippen.</p>
+    <button id="los" class="gross" type="button">Kompass und Standort nutzen</button>
+    <button id="ohne" class="zweit" type="button">Ohne Kompass umschauen</button>
+    <p class="klein">Dein Standort bleibt auf diesem Handy und wird nirgends hingeschickt. <a href="https://github.com/nachteule-kati/himmel#quellen" style="color:inherit">Quellen und Lizenzen</a></p>
+  </div>
+</div>
 
-// Standort
-$('bs').addEventListener('click',()=>{
-  if(!navigator.geolocation){melde('rs','Geht nicht: Der Browser bietet hier keinen Standort an.','schlecht');return}
-  melde('rs','Warte auf Standort …');
-  try{
-    navigator.geolocation.getCurrentPosition(
-      p=>{const c=p.coords,g=Math.round(c.accuracy);melde('rs',`Funktioniert: ${c.latitude.toFixed(2)}° Breite, ${c.longitude.toFixed(2)}° Länge, auf ${g} m genau`,'gut',`Funktioniert, auf ${g} m genau`)},
-      e=>melde('rs',({1:'Blockiert oder abgelehnt',2:'Standort nicht verfügbar',3:'Zeit abgelaufen'}[e.code]||'Fehler')+': '+e.message,'schlecht'),
-      {enableHighAccuracy:false,timeout:15000,maximumAge:60000});
-  }catch(e){melde('rs','Blockiert: '+e.name+' – '+e.message,'schlecht')}
-});
+<div id="melde" class="glas" role="status"></div>
 
-// Ergebnis
-$('bc').addEventListener('click',async()=>{
-  const t=`Kompass: ${kurz.rk||'nicht getestet'}\nNeigung: ${kurz.rn||'nicht getestet'}\nStandort: ${kurz.rs||'nicht getestet'}\nGeöffnet als: ${kurz.ru}`;
-  try{await navigator.clipboard.writeText(t);$('bc').textContent='Kopiert'}
-  catch(e){$('kopie').hidden=false;$('kopie').textContent=t;$('bc').textContent='Text unten markieren und kopieren'}
-  setTimeout(()=>{$('bc').textContent='Ergebnis kopieren'},3000);
-});
-}
-</script>
+<script src="astronomy.js"></script>
+<script src="sterne.js"></script>
+<script src="objekte.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

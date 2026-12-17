@@ -1,1 +1,32 @@
-# himmel
+# Himmel
+
+Planetarium fürs Handy: Sterne, Milchstraße, Planeten, Mond, Galaxien und Nebel, dazu die Türme der Dresdner Altstadt am Horizont. Kompass und Standort werden nur auf dem Gerät verwendet und nirgends hingeschickt.
+
+Adresse: https://nachteule-kati.github.io/himmel/
+
+## Quellen
+
+- Himmelsrechnung: [Astronomy Engine](https://github.com/cosinekitty/astronomy) von Don Cross, MIT-Lizenz
+- Sterne: HYG-Sternkatalog (astronexus), CC BY-SA 4.0
+- Lage und Größe von Galaxien und Nebeln: [OpenNGC](https://github.com/mattiaverga/OpenNGC), CC BY-SA 4.0
+- Entfernungen der Messier-Objekte: Wikipedia, „List of Messier objects“ (gerundet); übrige Entfernungen gerundete Literaturwerte
+- Missweisung des Kompasses: World Magnetic Model 2025 (NOAA/NCEI, gemeinfrei) über das npm-Paket geomagnetism
+- Turmhöhen: dresden.de, Wikipedia; Umrisse vereinfacht gezeichnet
+- Milchstraße und Mondbild: aus dem Prototyp „Nachtquartier“
+
+### Bilder von Galaxien und Nebeln
+
+Aus der Bildsammlung von [Stellarium](https://github.com/Stellarium/stellarium) (Liste der Urheber in deren CREDITS.md), zugeschnitten und verkleinert:
+
+| Objekt | Urheber | Lizenz |
+|---|---|---|
+| M31, M33, M42, Plejaden, NGC 253 | HG731GZ (M31: LEE ang HG731GZ) | CC BY 3.0 |
+| M8, M17, NGC 7293 | Dylan O'Donnell | gemeinfrei |
+| M44 | Giuseppe Donatiello | CC0 |
+| IC 1805, IC 1848 | Giuseppe Donatiello, Bearbeitung Sun Shuwei | CC0 |
+| M20, M22 | Hewholooks | CC BY-SA 3.0 |
+| M3, M5, M13 | Starhopper | CC BY-SA 4.0 |
+| M16 | Sun Gang | CC BY-SA 3.0 |
+| M64, NGC 7000 | Adam Block/Mount Lemmon SkyCenter/University of Arizona | CC BY-SA 3.0 |
+| NGC 2244 (Rosettennebel) | Keesscherer | CC BY-SA 4.0 |
+| NGC 1499 | Zhao Jingna | CC BY 3.0 |

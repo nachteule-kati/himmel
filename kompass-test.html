@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Kompass-Test</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1a3a;--feld:#162a57;--ink:#eef3ff;--leise:#b3c2e6;--mond:#ffe6a3;--gut:#8fe3b0;--schlecht:#ffab9c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Alegreya Sans",system-ui,-apple-system,sans-serif;overflow-x:clip}
+main{max-width:560px;margin:auto;padding:20px 16px 40px}
+h1{font-size:34px;line-height:1.05;margin:0 0 6px}
+p{margin:0 0 14px}
+.leise{color:var(--leise)}
+svg{display:block;width:min(78vw,320px);margin:10px auto}
+#grad{text-align:center;font-size:30px;font-weight:700;margin:0;font-variant-numeric:tabular-nums}
+#neig{text-align:center;min-height:1.5em}
+button{font:inherit;font-weight:700;min-height:52px;width:100%;border:0;border-radius:12px;background:var(--mond);color:#14213f;margin:0 0 10px;padding:10px 16px;cursor:pointer}
+button.zwei{background:var(--feld);color:var(--ink)}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+dl{background:var(--feld);border-radius:14px;padding:14px 16px;margin:12px 0}
+dt{font-weight:700}
+dd{margin:0 0 12px;overflow-wrap:anywhere;color:var(--leise)}
+dd:last-child{margin:0}
+dd.gut{color:var(--gut)}dd.schlecht{color:var(--schlecht)}
+#kopie{white-space:pre-wrap;user-select:all;-webkit-user-select:all;font-size:15px;color:var(--leise)}
+</style>
+</head>
+<body>
+<main>
+<h1>Kompass-Test</h1>
+<p class="leise">Beide Knöpfe antippen und Zustimmung erlauben, falls das iPhone fragt. Dann das Handy langsam drehen.</p>
+
+<svg viewBox="-110 -110 220 220" role="img" aria-label="Kompassrose">
+  <circle r="104" fill="#162a57"/>
+  <g id="rose"></g>
+  <path d="M0 -108 L7 -92 L-7 -92Z" fill="#fff"/>
+</svg>
+<p id="grad">noch kein Signal</p>
+<p id="neig" class="leise"></p>
+
+<button id="bk" type="button">1. Kompass testen</button>
+<button id="bs" type="button">2. Standort testen</button>
+
+<dl>
+  <dt>Kompass</dt><dd id="rk">noch nicht getestet</dd>
+  <dt>Neigung</dt><dd id="rn">noch nicht getestet</dd>
+  <dt>Standort</dt><dd id="rs">noch nicht getestet</dd>
+  <dt>Geöffnet als</dt><dd id="ru"></dd>
+</dl>
+<button id="bc" class="zwei" type="button">Ergebnis kopieren</button>
+<p id="kopie" hidden></p>
+<p class="leise">Der Standort wird nur hier angezeigt, nicht gespeichert und steht nicht im kopierten Ergebnis.</p>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+const kurz={};
+function melde(id,text,art,kopie){const e=$(id);e.textContent=text;e.className=art||'';kurz[id]=kopie||text}
+
+// Kompassrose
+let s='';
+for(let a=0;a<360;a+=10){const g=a%90===0;s+=`<line y1="-100" y2="${g?-86:-93}" stroke="${g?'#ffe6a3':'#b3c2e6'}" stroke-width="${g?3:1.5}" transform="rotate(${a})"/>`}
+[['N',0],['O',90],['S',180],['W',270]].forEach(([t,a])=>{s+=`<text transform="rotate(${a}) translate(0 -62)" text-anchor="middle" font-size="24" font-weight="700" fill="${t==='N'?'#ffe6a3':'#eef3ff'}">${t}</text>`});
+s+='<path d="M0 -48 L11 0 L-11 0Z" fill="#ffe6a3"/><path d="M0 48 L11 0 L-11 0Z" fill="#5d78b8"/>';
+$('rose').innerHTML=s;
+
+const namen=['Nord','Nordost','Ost','Südost','Süd','Südwest','West','Nordwest'];
+const rahmen=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+melde('ru',(navigator.standalone||matchMedia('(display-mode: standalone)').matches?'Homescreen-App':'Browser oder Claude-App')+(rahmen?', Seite läuft in einem Rahmen':', Seite läuft direkt'));
+
+// Kompass und Neigung
+let hatKompass=false,hatNeigung=false,hoert=false,uhr;
+function lage(e){
+  let h=null;
+  if(typeof e.webkitCompassHeading==='number'&&e.webkitCompassHeading>=0)h=e.webkitCompassHeading;
+  else if(e.absolute&&typeof e.alpha==='number')h=(360-e.alpha)%360;
+  if(h!==null){
+    $('rose').setAttribute('transform',`rotate(${-h})`);
+    $('grad').textContent=Math.round(h)%360+'° '+namen[Math.round(h/45)%8];
+    if(!hatKompass){hatKompass=true;melde('rk','Funktioniert','gut')}
+  }
+  if(typeof e.beta==='number'){
+    $('neig').textContent='Neigung '+Math.round(e.beta)+'°';
+    if(!hatNeigung){hatNeigung=true;melde('rn','Funktioniert','gut')}
+  }
+}
+$('bk').addEventListener('click',async()=>{
+  clearTimeout(uhr);
+  if(typeof DeviceOrientationEvent==='undefined'){
+    melde('rk','Geht nicht: Der Browser bietet hier keinen Kompass an.','schlecht');melde('rn','Geht nicht','schlecht');return}
+  let frage='keine Abfrage nötig';
+  try{
+    if(typeof DeviceOrientationEvent.requestPermission==='function'){
+      melde('rk','Warte auf Zustimmung …');
+      frage=await DeviceOrientationEvent.requestPermission();
+      if(frage!=='granted'){melde('rk','Abgelehnt ('+frage+')','schlecht');melde('rn','Abgelehnt','schlecht');return}
+    }
+  }catch(e){
+    const t='Blockiert: '+e.name+' – '+e.message;
+    melde('rk',t,'schlecht');melde('rn','Blockiert','schlecht');return}
+  if(!hoert){hoert=true;addEventListener('deviceorientation',lage);addEventListener('deviceorientationabsolute',lage)}
+  if(!hatKompass)melde('rk','Warte auf Daten …');
+  if(!hatNeigung)melde('rn','Warte auf Daten …');
+  uhr=setTimeout(()=>{
+    if(!hatKompass)melde('rk','Keine Daten nach 5 Sekunden (Zustimmung: '+frage+')','schlecht');
+    if(!hatNeigung)melde('rn','Keine Daten nach 5 Sekunden','schlecht');
+  },5000);
+});
+
+// Standort
+$('bs').addEventListener('click',()=>{
+  if(!navigator.geolocation){melde('rs','Geht nicht: Der Browser bietet hier keinen Standort an.','schlecht');return}
+  melde('rs','Warte auf Standort …');
+  try{
+    navigator.geolocation.getCurrentPosition(
+      p=>{const c=p.coords,g=Math.round(c.accuracy);melde('rs',`Funktioniert: ${c.latitude.toFixed(2)}° Breite, ${c.longitude.toFixed(2)}° Länge, auf ${g} m genau`,'gut',`Funktioniert, auf ${g} m genau`)},
+      e=>melde('rs',({1:'Blockiert oder abgelehnt',2:'Standort nicht verfügbar',3:'Zeit abgelaufen'}[e.code]||'Fehler')+': '+e.message,'schlecht'),
+      {enableHighAccuracy:false,timeout:15000,maximumAge:60000});
+  }catch(e){melde('rs','Blockiert: '+e.name+' – '+e.message,'schlecht')}
+});
+
+// Ergebnis
+$('bc').addEventListener('click',async()=>{
+  const t=`Kompass: ${kurz.rk||'nicht getestet'}\nNeigung: ${kurz.rn||'nicht getestet'}\nStandort: ${kurz.rs||'nicht getestet'}\nGeöffnet als: ${kurz.ru}`;
+  try{await navigator.clipboard.writeText(t);$('bc').textContent='Kopiert'}
+  catch(e){$('kopie').hidden=false;$('kopie').textContent=t;$('bc').textContent='Text unten markieren und kopieren'}
+  setTimeout(()=>{$('bc').textContent='Ergebnis kopieren'},3000);
+});
+}
+</script>
+</body>
+</html>
