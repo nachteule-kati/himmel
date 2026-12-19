@@ -59,7 +59,11 @@ function onOri(e){if(e.alpha==null||e.beta==null||e.gamma==null)return;
  var dl=(sens.d0+sens.cal)*D,cd=Math.cos(dl),sd=Math.sin(dl);
  function c(v){var n=v[1],w=-v[0];return[n*cd+w*sd,-n*sd+w*cd,v[2]]}
  tgt={r:c(RR),u:c(UU),f:c(FF)};sens.ok=true;sens.last=performance.now()}
-function smooth(dt){if(!tgt)return;var k=1-Math.exp(-dt/70),f=norm(lerp(cam.f,tgt.f,k)),u=lerp(cam.u,tgt.u,k),r=norm(cross(f,u));u=cross(r,f);cam={r:r,u:u,f:f}}
+var camS=null,lift=0,LIFT=15;
+/* Im Kompassbetrieb wird der Blick um LIFT Grad angehoben: gerade gehalten liegt der Horizont dann im unteren Drittel. Beim Ausrichten nicht, damit Kamerabild und Himmel übereinstimmen. */
+function smooth(dt){if(!tgt)return;if(!camS)camS=cam;var k=1-Math.exp(-dt/70),f=norm(lerp(camS.f,tgt.f,k)),u=lerp(camS.u,tgt.u,k),r=norm(cross(f,u));u=cross(r,f);camS={r:r,u:u,f:f};
+ var alt=aa(f).alt,want=body.classList.contains("align")?0:LIFT*Math.max(0,Math.min(1,(88-alt)/18));lift+=(want-lift)*(1-Math.exp(-dt/250));
+ var a=lift*D,c=Math.cos(a),s=Math.sin(a);cam={r:r,u:[u[0]*c-f[0]*s,u[1]*c-f[1]*s,u[2]*c-f[2]*s],f:[f[0]*c+u[0]*s,f[1]*c+u[1]*s,f[2]*c+u[2]*s]}}
 function lerp(a,b,k){return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k]}
 var hoert=false,lock=null;
 function startSens(){sens.decl=declAt(ort.lat,ort.lon);
@@ -168,7 +172,7 @@ var moonImg=new Image();moonImg.src="bilder/mond.png";
 function txt(s,x,y,a,col,size,w){cx.font=(w||600)+" "+(size||12)+"px -apple-system,system-ui,sans-serif";cx.lineWidth=3;cx.strokeStyle="rgba(4,10,24,"+(.75*a)+")";cx.strokeText(s,x,y);cx.fillStyle="rgba("+(col||"232,238,255")+","+a+")";cx.fillText(s,x,y)}
 function glow(x,y,r,c,a){var g=cx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,"rgba("+c+","+a+")");g.addColorStop(1,"rgba("+c+",0)");cx.fillStyle=g;cx.fillRect(x-r,y-r,2*r,2*r)}
 function disc(x,y,r,c,a){cx.beginPath();cx.arc(x,y,r,0,7);cx.fillStyle="rgba("+c+","+a+")";cx.fill()}
-function seg(a,b){var p=proj(a),q=proj(b);if(!p||!q||p.z<.02||q.z<.02)return;if(Math.max(p.x,q.x)<0||Math.min(p.x,q.x)>W||Math.max(p.y,q.y)<0||Math.min(p.y,q.y)>H)return;cx.moveTo(p.x,p.y);cx.lineTo(q.x,q.y)}
+function seg(a,b){if(a[2]<0&&b[2]<0)return;if(a[2]<0||b[2]<0){var k=a[2]/(a[2]-b[2]),m=norm([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,0]);if(a[2]<0)a=m;else b=m}var p=proj(a),q=proj(b);if(!p||!q||p.z<.02||q.z<.02)return;if(Math.max(p.x,q.x)<0||Math.min(p.x,q.x)>W||Math.max(p.y,q.y)<0||Math.min(p.y,q.y)>H)return;cx.moveTo(p.x,p.y);cx.lineTo(q.x,q.y)}
 var LV=[];LINES.forEach(function(c){c.forEach(function(l){LV.push(l.map(function(p){return vRD(p[0],p[1])}))})});
 var NV=LABELS.map(function(l){return{n:l[0],v:vRD(l[1],l[2])}});
 var NSV=NS.map(function(s){return{n:s[0],v:vRD(s[1],s[2]),m:s[3],ly:s[4],con:s[5],ci:s[6]}});
@@ -200,7 +204,7 @@ function draw2D(d,day){cx.setTransform(DPR,0,0,DPR,0,0);cx.clearRect(0,0,W,H);hi
  /* Mond */
  drawMoon();
  /* Türme */
- drawTowers();
+ drawTowers(day);
  /* Himmelsrichtungen */
  cx.textAlign="center";for(var a=0;a<360;a+=15){var h0=vAA(a,0),p0=proj(h0);if(!on(p0,30))continue;var big=a%45===0,ab=proj(vAA(a,big?1.2:.6));if(ab){cx.beginPath();cx.moveTo(p0.x,p0.y);cx.lineTo(ab.x,ab.y);cx.strokeStyle="rgba(255,230,163,"+(big?.7:.35)+")";cx.lineWidth=1.4;cx.stroke()}
   if(big){var pl=proj(vAA(a,2.6));if(pl)txt(C16[a/22.5],pl.x,pl.y,.9,"255,230,163",a%90===0?15:12,700)}}
@@ -220,13 +224,25 @@ function drawMoon(){var h=hor(moon.v),p=proj(h);if(!on(p,80))return;var r=Math.m
  txt("Mond",p.x+r+6,p.y-r*.6,.95,"232,238,255",13,700);hits.push({x:p.x,y:p.y,r:Math.max(30,r),k:"moon",o:moon})}
 function tw(t){var dN=(t.la-ort.lat)*111133,dE=(t.lo-ort.lon)*111320*Math.cos(ort.lat*D),dd=Math.hypot(dN,dE);return{d:dd,az:(Math.atan2(dE,dN)/D+360)%360,alt:Math.atan2(t.g+t.h-ort.el,dd)/D}}
 function twPt(t,g,y,x){return vAA(g.az+x/g.d/D,Math.atan2(t.g+y-ort.el,g.d)/D)}
-function drawTowers(){if(!ort.echt&&!par.has("lat"))return;TOWERS.forEach(function(t){var g=tw(t);if(g.d>15000||g.d<40)return;var tip=proj(vAA(g.az,g.alt));if(!on(tip,200))return;
-  var L=[],Rr=[];t.p.forEach(function(q){L.push(proj(twPt(t,g,q[0],-q[1])));Rr.push(proj(twPt(t,g,q[0],q[1])))});if(L.some(function(x){return!x}))return;
-  var pts=L.concat(Rr.reverse());cx.beginPath();pts.forEach(function(q,i){i?cx.lineTo(q.x,q.y):cx.moveTo(q.x,q.y)});cx.closePath();
-  var gr=cx.createLinearGradient(0,tip.y,0,L[0].y);gr.addColorStop(0,"rgb(24,36,62)");gr.addColorStop(1,"rgb(8,16,32)");cx.fillStyle=gr;cx.fill();cx.strokeStyle="rgba(255,214,160,.38)";cx.lineWidth=1;cx.stroke();
-  (t.x||[]).forEach(function(b){var q=[proj(twPt(t,g,0,b[0]-b[2])),proj(twPt(t,g,b[3],b[0]-b[2])),proj(twPt(t,g,b[3],b[0]+b[2])),proj(twPt(t,g,0,b[0]+b[2]))];if(q.some(function(x){return!x}))return;cx.beginPath();q.forEach(function(z,i){i?cx.lineTo(z.x,z.y):cx.moveTo(z.x,z.y)});cx.closePath();cx.fillStyle="rgb(14,24,44)";cx.fill();cx.stroke()});
-  if(t.gold){var a=proj(twPt(t,g,t.gold,0));if(a){cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(tip.x,tip.y);cx.strokeStyle="rgba(255,205,90,.95)";cx.lineWidth=Math.max(1.5,1.2/g.d/D*D*ppr);cx.stroke()}}
-  glow(tip.x,tip.y,6,"255,220,150",.5);txt(t.n,tip.x+8,tip.y-10,.95,"255,226,170",13,700);txt(km(g.d),tip.x+8,tip.y+5,.7,"230,220,200",11,600);hits.push({x:tip.x,y:tip.y,r:30,k:"tower",o:t})})}
+var TMAT={st:[[232,196,140],[178,142,100],[196,184,166],[166,156,142]],st2:[[200,166,116],[150,118,82],[176,165,148],[148,139,126]],cu:[[118,176,150],[78,128,110],[124,170,150],[96,142,124]],au:[[248,206,100],[226,176,70],[236,198,110],[210,170,80]],win:[[54,40,32],[54,40,32],[66,66,72],[66,66,72]],clk:[[255,244,212],[255,244,212],[236,236,228],[236,236,228]]};
+function drawTowers(day){if(!ort.echt&&!par.has("lat"))return;var lab=[];TOWERS.slice().sort(function(a,b){return tw(b).d-tw(a).d}).forEach(function(t){var g=tw(t);if(g.d>15000||g.d<40)return;
+  var tip=proj(vAA(g.az,g.alt)),bot=proj(twPt(t,g,0,0));if(!tip||!bot)return;if(Math.max(tip.y,bot.y)<-50||Math.min(tip.y,bot.y)>H+50||Math.abs((tip.x+bot.x)/2-W/2)>W/2+Math.abs(tip.y-bot.y)*.5+60)return;
+  var F=TF[t.n];if(F){var fs={};Object.keys(TMAT).forEach(function(k){var m=TMAT[k],c=function(i){return"rgb("+[0,1,2].map(function(j){return Math.round(m[i][j]*(1-day)+m[i+2][j]*day)}).join(",")+")"},gr=cx.createLinearGradient(bot.x,bot.y,tip.x,tip.y);gr.addColorStop(0,c(0));gr.addColorStop(1,c(1));fs[k]=gr});
+   var P=function(x,y){return proj(twPt(t,g,y,x))};
+   var fillP=function(pts,mat,shade){var q=pts.map(function(z){return P(z[0],z[1])});if(q.some(function(z){return!z}))return;cx.beginPath();q.forEach(function(z,i){i?cx.lineTo(z.x,z.y):cx.moveTo(z.x,z.y)});cx.closePath();cx.fillStyle=fs[mat];cx.fill();
+    if(mat!=="win"&&mat!=="clk"){cx.strokeStyle="rgba(20,14,10,.28)";cx.lineWidth=.7;cx.stroke()}
+    if(shade){var h=pts.filter(function(z){return z[0]>=shade-1e-6}).map(function(z){return P(z[0],z[1])});if(h.length>2){cx.beginPath();h.forEach(function(z,i){i?cx.lineTo(z.x,z.y):cx.moveTo(z.x,z.y)});cx.closePath();cx.fillStyle="rgba(10,6,20,.2)";cx.fill()}}};
+   var B={box:function(x0,y0,x1,y1,m){var xm=(x0+x1)/2;fillP([[x0,y0],[xm,y0],[x1,y0],[x1,y1],[xm,y1],[x0,y1]],m,m==="st"||m==="st2"||m==="cu"?xm:0)},
+    sym:function(pr,m,x){x=x||0;var L=pr.map(function(q){return[x-q[1],q[0]]}),Rr=pr.map(function(q){return[x+q[1],q[0]]}).reverse(),M=[[x,pr[pr.length-1][0]],[x,pr[0][0]]];
+     fillP(L.concat(Rr),m,0);var hh=[[x,pr[0][0]]].concat(pr.map(function(q){return[x+q[1],q[0]]})).concat([[x,pr[pr.length-1][0]]]);if(m!=="au"){var q=hh.map(function(z){return P(z[0],z[1])});if(!q.some(function(z){return!z})){cx.beginPath();q.forEach(function(z,i){i?cx.lineTo(z.x,z.y):cx.moveTo(z.x,z.y)});cx.closePath();cx.fillStyle="rgba(10,6,20,.2)";cx.fill()}}},
+    arch:function(x,y,w,h,m){var r=w/2,pts=[[x-r,y],[x+r,y],[x+r,y+h-r]];for(var i=1;i<8;i++){var a=i/8*Math.PI;pts.push([x+r*Math.cos(a),y+h-r+r*Math.sin(a)])}pts.push([x-r,y+h-r]);fillP(pts,m,0)},
+    circ:function(x,y,r,m){var pts=[];for(var i=0;i<16;i++){var a=i/16*2*Math.PI;pts.push([x+r*Math.cos(a),y+r*Math.sin(a)])}fillP(pts,m,0)},
+    poly:function(pts,m){fillP(pts,m,0)}};
+   if(day<.5)glow(bot.x,(bot.y+tip.y)/2,Math.abs(bot.y-tip.y)*.7,"255,200,130",.07*(1-day*2));
+   F(B)}
+  else{var L=[],Rr=[];t.p.forEach(function(q){L.push(proj(twPt(t,g,q[0],-q[1])));Rr.push(proj(twPt(t,g,q[0],q[1])))});if(L.some(function(x){return!x}))return;var pts=L.concat(Rr.reverse());cx.beginPath();pts.forEach(function(q,i){i?cx.lineTo(q.x,q.y):cx.moveTo(q.x,q.y)});cx.closePath();cx.fillStyle="rgb(14,24,44)";cx.fill()}
+  lab.push([t.n,km(g.d),tip.x,tip.y]);hits.push({x:tip.x,y:tip.y,r:30,k:"tower",o:t})});
+ lab.forEach(function(l){txt(l[0],l[2]+10,l[3]-12,.95,"255,226,170",13,700);txt(l[1],l[2]+10,l[3]+3,.7,"230,220,200",11,600)})}
 function km(m){return m<1000?Math.round(m/10)*10+" m":(m/1000).toLocaleString("de-DE",{maximumFractionDigits:1})+" km"}
 
 /* ---------- Infokarte ---------- */
@@ -326,7 +342,7 @@ function size(){DPR=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerH
 var dayF=0;
 function frame(t){var dt=Math.min(100,t-(lastT||t));lastT=t;var d=now();
  if(!R||Math.abs(d.getTime()-Rt)>1000)updR(d);if(!planT||Math.abs(d.getTime()-planT)>5000)updPlan(d);
- if(mode==="sensor"&&tgt)smooth(dt);else cam=camFromView();
+ if(mode==="sensor"&&tgt)smooth(dt);else{cam=camFromView();camS=null;lift=0}
  S=1/Math.tan(view.fov*D/4);ppr=S*H/4;
  if(!(tick++%30)){var sa=aa(hor(sun.v)).alt;dayF=Math.max(0,Math.min(1,(sa+12)/14))}
  try{glDraw(t,dayF)}catch(e){}
