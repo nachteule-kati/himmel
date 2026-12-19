@@ -193,7 +193,7 @@ function draw2D(d,day){cx.setTransform(DPR,0,0,DPR,0,0);cx.clearRect(0,0,W,H);hi
   if(!o.b||r<12){cx.beginPath();cx.ellipse(p.x,p.y,Math.min(r,30),Math.min(r,30)*.7,0,0,7);cx.strokeStyle="rgba(190,170,255,.45)";cx.lineWidth=1;cx.stroke()}
   if(view.fov<95)txt(o.n,p.x+Math.min(r,30)+4,p.y,.7,"205,190,255",11,600);hits.push({x:p.x,y:p.y,r:Math.max(26,Math.min(r,90)),k:"dso",o:o})});
  /* helle Sterne mit Namen */
- var ml=view.fov>80?1.3:view.fov>45?2.0:view.fov>20?3:5;NSV.forEach(function(s){var h=hor(s.v);if(h[2]<-.02)return;var p=proj(h);if(!on(p,10))return;hits.push({x:p.x,y:p.y,r:24,k:"star",o:s});if(SET.namen&&s.m<=ml)txt(s.n,p.x+7,p.y-6,.75,"232,238,255",12,600)});
+ var MS=meineSterne(),ml=view.fov>80?1.3:view.fov>45?2.0:view.fov>20?3:5;NSV.forEach(function(s){var h=hor(s.v);if(h[2]<-.02)return;var p=proj(h);if(!on(p,10))return;hits.push({x:p.x,y:p.y,r:24,k:"star",o:s});var mp=MS[s.n];if(mp){txt(s.n,p.x+7,p.y-6,.9,"232,238,255",12,600);txt(gen(mp[0])+" Stern",p.x+7,p.y+9,.95,"255,214,120",11,700)}else if(SET.namen&&s.m<=ml)txt(s.n,p.x+7,p.y-6,.75,"232,238,255",12,600)});
  /* Planeten */
  plan.forEach(function(q){var h=hor(q.v),p=proj(h);if(!on(p,20))return;var c=q.p[2],r0=Math.max(2,4.2-.75*q.mag),rr=q.p[3]/2/(q.au*149597870.7)*ppr;
   if(h[2]<-.02){return}glow(p.x,p.y,r0*4,c,.45*(1-day*.5));
@@ -257,17 +257,16 @@ function rs(b){var d=now(),u=A.SearchRiseSet(b,obs,1,d,2),s=A.SearchRiseSet(b,ob
 var CONX=null;function con(v){var ra=(Math.atan2(v[1],v[0])/D+360)%360/15,de=Math.asin(v[2])/D,c=A.Constellation(ra,de);return CON[c.symbol]||c.name}
 /* Bekannte Ereignisse für den Vergleich (Jahr, Text) */
 var EREIG=[[2007,"das erste iPhone kam heraus"],[2005,"die wiederaufgebaute Frauenkirche wurde geweiht"],[2002,"das große Elbehochwasser Dresden traf"],[1990,"Deutschland wiedervereinigt wurde"],[1989,"die Mauer fiel"],[1985,"die Semperoper wiedereröffnet wurde"],[1969,"Menschen zum ersten Mal auf dem Mond landeten"],[1961,"die Berliner Mauer gebaut wurde"],[1957,"mit Sputnik der erste Satellit ins All flog"],[1945,"die Frauenkirche einstürzte"],[1912,"die Titanic sank"],[1903,"die Brüder Wright zum ersten Mal flogen"],[1886,"Carl Benz sein Automobil zum Patent anmeldete"],[1878,"die heutige Semperoper eröffnet wurde"],[1839,"zwischen Leipzig und Dresden die erste deutsche Fernbahn fuhr"],[1789,"die Französische Revolution begann"],[1743,"die Frauenkirche fertig gebaut war"],[1728,"der Zwinger fertig wurde"],[1517,"Luther seine Thesen veröffentlichte"],[1492,"Kolumbus Amerika erreichte"],[1455,"Gutenberg seine Bibel druckte"],[1206,"Dresden zum ersten Mal urkundlich erwähnt wurde"],[1054,"chinesische Astronomen die Supernova des Krebsnebels sahen"],[800,"Karl der Große zum Kaiser gekrönt wurde"],[79,"der Vesuv Pompeji verschüttete"],[-44,"Caesar ermordet wurde"],[-753,"Rom der Sage nach gegründet wurde"],[-2560,"die Cheops-Pyramide gebaut wurde (etwa)"]];
-function ereignis(y,ly){var tol=Math.max(2,ly*.03),b=null;EREIG.forEach(function(e){var d=Math.abs(e[0]-y);if(d<=tol&&(!b||d<Math.abs(b[0]-y)))b=e});if(!b)return"";var d=b[0]-y;return" "+(d===0?"Im selben Jahr":Math.abs(d)<=2?"Ungefähr als":d>0?"Etwa "+d+" Jahre bevor":"Etwa "+(-d)+" Jahre nachdem")+" "+b[1]+"."}
-function persoenlich(y){var P=SET.gj||[];if(!P.length)return"";var min=Math.min.apply(null,P.map(function(p){return p[1]}));if(y<min-30||y>now().getFullYear())return"";
- var gleich=P.filter(function(p){return p[1]===y}).map(function(p){return p[0]}),alt=P.filter(function(p){return p[1]<y}).sort(function(a,b){return a[1]-b[1]}).map(function(p){return p[0]+" "+(y-p[1])}),spaeter=P.filter(function(p){return p[1]>y}).sort(function(a,b){return a[1]-b[1]})[0],t=[];
- if(gleich.length)t.push("Das ist das Geburtsjahr von "+und(gleich)+"!");
- if(alt.length)t.push("Damals "+(alt.length>1?"waren ":"war ")+und(alt)+(alt.length>1?" Jahre alt.":(alt[0].match(/ 1$/)?" Jahr alt.":" Jahre alt.")));
- if(spaeter&&!gleich.length&&!alt.length)t.push(spaeter[0]+" kam erst "+(spaeter[1]-y)+(spaeter[1]-y===1?" Jahr":" Jahre")+" später auf die Welt.");
- else if(spaeter)t.push(spaeter[0]+" war noch nicht geboren.");
- return" "+t.join(" ")}
+function ereignis(y,ly){var tol=Math.max(2,ly*.03),b=null;EREIG.forEach(function(e){var d=Math.abs(e[0]-y);if(d<=tol&&(!b||d<Math.abs(b[0]-y)))b=e});if(!b)return"";var d=b[0]-y;return" Das war "+(d===0?"im selben Jahr, in dem":Math.abs(d)<=2?"ungefähr, als":d>0?"etwa "+d+" Jahre, bevor":"etwa "+(-d)+" Jahre, nachdem")+" "+b[1]+"."}
+/* Jeder bekommt einen eigenen Stern: dessen Licht ungefähr im Geburtsjahr losflog. Helle Sterne werden bevorzugt, jeder Stern nur einmal. */
+var MEIN={},meinT="";
+function meineSterne(){var key=JSON.stringify(SET.gj)+now().getFullYear();if(key===meinT)return MEIN;meinT=key;MEIN={};var J=now().getFullYear(),frei=NSV.filter(function(s){return s.ly});
+ var C=SET.gj.map(function(p){var age=J-p[1];return{p:p,c:frei.map(function(s){return{s:s,sc:Math.abs(s.ly-age)+.4*Math.max(0,s.m-1.5)}}).filter(function(x){return Math.abs(x.s.ly-age)<=3}).sort(function(a,b){return a.sc-b.sc})}});
+ C.sort(function(a,b){return(a.c[0]?a.c[0].sc:99)-(b.c[0]?b.c[0].sc:99)}).forEach(function(x){for(var i=0;i<x.c.length;i++){var n=x.c[i].s.n;if(!MEIN[n]){MEIN[n]=x.p;break}}});return MEIN}
+function gen(n){return/[sxzß]$/i.test(n)?n+"’":n+"s"}
 function und(a){return a.length<2?a[0]||"":a.slice(0,-1).join(", ")+" und "+a[a.length-1]}
 function lichtJahr(ly){if(!ly)return"";var y=now().getFullYear()-Math.round(ly);
- if(ly<3000)return"Das Licht, das du gerade siehst, ist etwa im Jahr "+(y>0?y:(-y+1)+" vor Christus")+" dort losgeflogen."+persoenlich(y)+ereignis(y,ly);
+ if(ly<3000)return"Das Licht, das du gerade siehst, ist etwa im Jahr "+(y>0?y:(-y+1)+" vor Christus")+" dort losgeflogen."+ereignis(y,ly);
  if(ly<3000)return"Das Licht, das du gerade siehst, ist etwa im Jahr "+(y>0?y:(-y+1)+" vor Christus")+" dort losgeflogen.";
  return"Das Licht, das du gerade siehst, war etwa "+lj(ly)+" unterwegs."}
 function lj(x){return x>=1e6?nf(x/1e6,1)+" Millionen Jahre":nf(x>2000?Math.round(x/100)*100:x)+" Jahre"}
@@ -305,7 +304,7 @@ var SICHT={"M31":[3.4,"Bloßes Auge","Im Fernglas deutlich größer und heller."
 "NGC 869/884":[3.7,"Bloßes Auge","Bei dunklem Himmel als Fleck; im Fernglas zwei funkelnde Haufen."]};
 function sichtM(m){return m<=4?"Bloßes Auge, auch in der Stadt":m<=6?"Bloßes Auge bei dunklem Himmel, in der Stadt mit Fernglas":m<=9.5?"Fernglas":"Teleskop"}
 function info(){var o=sel.o,d=now(),I;
- if(sel.k==="star"){I={t:o.n,s:"Stern im Sternbild "+(CON[o.con]||o.con),r:[["Entfernung",o.ly?"etwa "+nf(o.ly>300?Math.round(o.ly/10)*10:o.ly,o.ly<30?1:0)+" Lichtjahre":"unsicher"],["Helligkeit",nf(o.m,1)+" mag (kleiner = heller)"],["Sichtbar mit",sichtM(o.m)],["Farbe",farbe(o.ci)],["Steht gerade",wo(hor(o.v))]],x:lichtJahr(o.ly),q:"Sterndaten: HYG-Katalog"}}
+ if(sel.k==="star"){var mp=meineSterne()[o.n];I={t:o.n,s:(mp?gen(mp[0])+" Stern · ":"")+"Stern im Sternbild "+(CON[o.con]||o.con),r:[["Entfernung",o.ly?"etwa "+nf(o.ly>300?Math.round(o.ly/10)*10:o.ly,o.ly<30?1:0)+" Lichtjahre":"unsicher"],["Helligkeit",nf(o.m,1)+" mag (kleiner = heller)"],["Sichtbar mit",sichtM(o.m)],["Farbe",farbe(o.ci)],["Steht gerade",wo(hor(o.v))]],x:mp?"Das ist "+gen(mp[0])+" Stern! Sein Licht war etwa "+nf(o.ly)+" Jahre unterwegs. Es ist also ungefähr losgeflogen, als "+mp[0]+" geboren wurde ("+mp[1]+"), und war "+gen(mp[0])+" ganzes Leben lang zu uns unterwegs."+ereignis(now().getFullYear()-Math.round(o.ly),o.ly):lichtJahr(o.ly),q:"Sterndaten: HYG-Katalog"+(mp?". Entfernungen sind auf etwa ein Lichtjahr genau, deshalb „ungefähr“.":"")}}
  else if(sel.k==="fstar"){I={t:"Stern",s:"im Sternbild "+con(o.v)+", ohne Eigennamen",r:[["Helligkeit",nf(o.m,1)+" mag (kleiner = heller)"],["Sichtbar mit",sichtM(o.m)],["Steht gerade",wo(hor(o.v))]],q:"Sterndaten: HYG-Katalog"}}
  else if(sel.k==="planet"){var p=o.p;I={t:p[0],s:"Planet im Sternbild "+con(o.v),r:[["Entfernung",nf(o.au*149.5978707)+" Mio. km"],["Sein Licht braucht",nf(o.au*8.3168)+" Minuten zu uns"],["Helligkeit",nf(o.mag,1)+" mag (kleiner = heller)"],["Sichtbar mit",sichtM(o.mag)],["Steht gerade",wo(hor(o.v))]].concat(rs(p[1])),x:PF[p[0]],q:"Berechnet mit Astronomy Engine"}}
  else if(sel.k==="moon"){I={t:"Mond",s:Math.round(o.ill.phase_fraction*100)+" % beleuchtet",r:[["Entfernung",nf(Math.round(o.km/100)*100)+" km"],["Sein Licht braucht",nf(o.km/299792,1)+" Sekunden zu uns"],["Sternbild",con(o.v)],["Steht gerade",wo(hor(o.v))]].concat(rs("Moon")),q:"Berechnet mit Astronomy Engine"}}
