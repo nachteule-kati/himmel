@@ -257,13 +257,45 @@ function lichtJahr(ly){if(!ly)return"";var y=now().getFullYear()-Math.round(ly);
  return"Das Licht, das du gerade siehst, war etwa "+lj(ly)+" unterwegs."}
 function lj(x){return x>=1e6?nf(x/1e6,1)+" Millionen Jahre":nf(x>2000?Math.round(x/100)*100:x)+" Jahre"}
 function farbe(ci){return ci<0?"bläulich, sehr heiß":ci<.3?"weiß, heiß":ci<.6?"gelblich weiß":ci<1?"gelblich, ähnlich wie die Sonne":ci<1.4?"orange, kühler als die Sonne":"rötlich, deutlich kühler als die Sonne"}
+/* Sichtbarkeit: [Helligkeit in mag oder null, womit, Hinweis]. Helligkeiten Messier: Wikipedia „List of Messier objects“; übrige gerundet nach OpenNGC/Wikipedia. Einstufung für dunklen Himmel, in der Stadt eine Stufe schwerer. */
+var SICHT={"M31":[3.4,"Bloßes Auge","Im Fernglas deutlich größer und heller."],
+"M33":[5.7,"Fernglas","Mit bloßem Auge nur bei sehr dunklem Himmel, er ist sehr flächig und blass."],
+"M42":[4.0,"Bloßes Auge","Als verwaschener Stern im Schwert des Orion, auch am Stadtrand; im Fernglas schon als Nebel."],
+"M45":[1.6,"Bloßes Auge","Auch in der Stadt gut zu sehen, im Fernglas besonders schön."],
+"M44":[3.7,"Bloßes Auge","Nur bei dunklem Himmel als Nebelfleck; im Fernglas lösen sich viele Sterne auf."],
+"M13":[5.8,"Fernglas","Ein runder Nebelfleck; mit bloßem Auge nur bei sehr dunklem Himmel. Einzelne Sterne erst im Teleskop."],
+"M3":[6.2,"Fernglas","Ein kleiner runder Nebelfleck; einzelne Sterne erst im Teleskop."],
+"M5":[5.6,"Fernglas","Ein kleiner runder Nebelfleck; einzelne Sterne erst im Teleskop."],
+"M22":[5.1,"Fernglas","Steht von Dresden aus immer tief im Süden, dort stört Dunst und Stadtlicht."],
+"M8":[4.6,"Fernglas","Bei sehr dunklem Himmel auch mit bloßem Auge; von Dresden aus aber immer tief im Süden."],
+"M20":[6.3,"Fernglas","Im Fernglas nur ein schwacher Fleck; die drei Teile sieht man erst im Teleskop."],
+"M16":[6.4,"Fernglas","Im Fernglas sieht man den Sternhaufen; den Nebel und die Säulen zeigen erst Teleskop und Fotos."],
+"M17":[6.0,"Fernglas","Im Fernglas als heller Strich, im Teleskop die Schwanenform."],
+"M1":[8.4,"Teleskop","Im Fernglas höchstens ein winziger, schwacher Fleck."],
+"M27":[7.4,"Fernglas","Im Fernglas ein kleiner Fleck; die Hantelform zeigt ein Teleskop."],
+"M57":[8.8,"Teleskop","Sehr klein; erst im Teleskop als Ring zu erkennen."],
+"M51":[8.4,"Teleskop","Im Fernglas nur ein schwacher Hauch, die Spiralarme brauchen ein größeres Teleskop."],
+"M81":[6.9,"Fernglas","Im Fernglas ein ovaler Nebelfleck, zusammen mit M82 im selben Blickfeld."],
+"M82":[8.4,"Fernglas","Im Fernglas als schmaler Strich neben M81, besser im Teleskop."],
+"M101":[7.9,"Teleskop","Sehr flächig und blass; im Fernglas nur bei sehr dunklem Himmel als Hauch."],
+"M104":[8.0,"Teleskop","Das Staubband sieht man erst in einem größeren Teleskop."],
+"M64":[8.5,"Teleskop","Das dunkle „Auge“ braucht ein größeres Teleskop."],
+"NGC 7000":[4,"Fernglas","Sehr groß und blass, nur bei dunklem Himmel; die Form erkennt man am besten auf Fotos."],
+"NGC 2237":[null,"Teleskop","Den Sternhaufen in der Mitte sieht man im Fernglas, den Nebel nur mit Teleskop und Filter oder auf Fotos."],
+"IC 1805":[null,"Teleskop","Den Sternhaufen sieht man im Fernglas; den Nebel fast nur auf Fotos."],
+"IC 1848":[null,"Teleskop","Den Sternhaufen sieht man im Fernglas; den Nebel fast nur auf Fotos."],
+"NGC 1499":[null,"Teleskop","Sehr blass; selbst im Teleskop nur mit Filter, die Form zeigen Fotos."],
+"NGC 7293":[7.6,"Fernglas","Groß, aber blass, und von Dresden aus tief im Süden; besser im Teleskop."],
+"NGC 253":[7.1,"Fernglas","Steht von Dresden aus nur knapp über dem Südhorizont."],
+"NGC 869/884":[3.7,"Bloßes Auge","Bei dunklem Himmel als Fleck; im Fernglas zwei funkelnde Haufen."]};
+function sichtM(m){return m<=4?"Bloßes Auge, auch in der Stadt":m<=6?"Bloßes Auge bei dunklem Himmel, in der Stadt mit Fernglas":m<=9.5?"Fernglas":"Teleskop"}
 function info(){var o=sel.o,d=now(),I;
- if(sel.k==="star"){I={t:o.n,s:"Stern im Sternbild "+(CON[o.con]||o.con),r:[["Entfernung",o.ly?"etwa "+nf(o.ly>300?Math.round(o.ly/10)*10:o.ly,o.ly<30?1:0)+" Lichtjahre":"unsicher"],["Helligkeit",nf(o.m,1)+" mag (kleiner = heller)"],["Farbe",farbe(o.ci)],["Steht gerade",wo(hor(o.v))]],x:lichtJahr(o.ly),q:"Sterndaten: HYG-Katalog"}}
- else if(sel.k==="fstar"){I={t:"Stern",s:"im Sternbild "+con(o.v)+", ohne Eigennamen",r:[["Helligkeit",nf(o.m,1)+" mag (kleiner = heller)"],["Steht gerade",wo(hor(o.v))]],q:"Sterndaten: HYG-Katalog"}}
- else if(sel.k==="planet"){var p=o.p;I={t:p[0],s:"Planet im Sternbild "+con(o.v),r:[["Entfernung",nf(o.au*149.5978707)+" Mio. km"],["Sein Licht braucht",nf(o.au*8.3168)+" Minuten zu uns"],["Helligkeit",nf(o.mag,1)+" mag (kleiner = heller)"],["Steht gerade",wo(hor(o.v))]].concat(rs(p[1])),x:PF[p[0]],q:"Berechnet mit Astronomy Engine"}}
+ if(sel.k==="star"){I={t:o.n,s:"Stern im Sternbild "+(CON[o.con]||o.con),r:[["Entfernung",o.ly?"etwa "+nf(o.ly>300?Math.round(o.ly/10)*10:o.ly,o.ly<30?1:0)+" Lichtjahre":"unsicher"],["Helligkeit",nf(o.m,1)+" mag (kleiner = heller)"],["Sichtbar mit",sichtM(o.m)],["Farbe",farbe(o.ci)],["Steht gerade",wo(hor(o.v))]],x:lichtJahr(o.ly),q:"Sterndaten: HYG-Katalog"}}
+ else if(sel.k==="fstar"){I={t:"Stern",s:"im Sternbild "+con(o.v)+", ohne Eigennamen",r:[["Helligkeit",nf(o.m,1)+" mag (kleiner = heller)"],["Sichtbar mit",sichtM(o.m)],["Steht gerade",wo(hor(o.v))]],q:"Sterndaten: HYG-Katalog"}}
+ else if(sel.k==="planet"){var p=o.p;I={t:p[0],s:"Planet im Sternbild "+con(o.v),r:[["Entfernung",nf(o.au*149.5978707)+" Mio. km"],["Sein Licht braucht",nf(o.au*8.3168)+" Minuten zu uns"],["Helligkeit",nf(o.mag,1)+" mag (kleiner = heller)"],["Sichtbar mit",sichtM(o.mag)],["Steht gerade",wo(hor(o.v))]].concat(rs(p[1])),x:PF[p[0]],q:"Berechnet mit Astronomy Engine"}}
  else if(sel.k==="moon"){I={t:"Mond",s:Math.round(o.ill.phase_fraction*100)+" % beleuchtet",r:[["Entfernung",nf(Math.round(o.km/100)*100)+" km"],["Sein Licht braucht",nf(o.km/299792,1)+" Sekunden zu uns"],["Sternbild",con(o.v)],["Steht gerade",wo(hor(o.v))]].concat(rs("Moon")),q:"Berechnet mit Astronomy Engine"}}
  else if(sel.k==="sun"){I={t:"Sonne",s:"unser Stern",r:[["Entfernung",nf(o.au*149.5978707,1)+" Mio. km"],["Ihr Licht braucht",nf(o.au*8.3168,1)+" Minuten zu uns"],["Steht gerade",wo(hor(o.v))]].concat(rs("Sun")),x:"Nie direkt in die Sonne schauen, auch nicht mit Fernglas.",q:"Berechnet mit Astronomy Engine"}}
- else if(sel.k==="dso"){I={t:o.n,s:o.t+" · "+o.k+" · im Sternbild "+con(o.v),r:[["Entfernung","etwa "+nf(o.ly>=1e6?o.ly/1e6:o.ly,1)+(o.ly>=1e6?" Millionen Lichtjahre":" Lichtjahre")],["Größe am Himmel",o.s>=20?"etwa "+nf(o.s/31,1)+" Vollmonde breit":nf(o.s,1)+" Bogenminuten (der Vollmond hat 31)"],["Steht gerade",wo(hor(o.v))]],x:o.x+" "+lichtJahr(o.ly),q:("Entfernung: "+o.q+". ")+(o.c?"Bild: "+o.c+" (über Stellarium).":"")}}
+ else if(sel.k==="dso"){var sv=SICHT[o.k];I={t:o.n,s:o.t+" · "+o.k+" · im Sternbild "+con(o.v),r:(sv?[["Sichtbar mit",sv[1]]].concat(sv[0]!=null?[["Helligkeit",nf(sv[0],1)+" mag, über die ganze Fläche verteilt"]]:[]):[]).concat([["Entfernung","etwa "+nf(o.ly>=1e6?o.ly/1e6:o.ly,1)+(o.ly>=1e6?" Millionen Lichtjahre":" Lichtjahre")],["Größe am Himmel",o.s>=20?"etwa "+nf(o.s/31,1)+" Vollmonde breit":nf(o.s,1)+" Bogenminuten (der Vollmond hat 31)"],["Steht gerade",wo(hor(o.v))]]),x:(sv?sv[2]+" ":"")+o.x+" "+lichtJahr(o.ly),q:("Entfernung: "+o.q+". ")+(o.c?"Bild: "+o.c+" (über Stellarium).":"")}}
  else if(sel.k==="tower"){var g=tw(o);I={t:o.n,s:"Dresden",r:[["Höhe","etwa "+nf(o.h,1)+" m"],["Entfernung zu dir",km(g.d)],["Richtung",comp(g.az)+" ("+Math.round(g.az)+"°)"],["Spitze über dem Horizont",nf(g.alt,1)+"°"]],x:"Den Turm kannst du beim Ausrichten als Ziel nehmen.",q:"Quelle: "+o.q+". Umriss vereinfacht gezeichnet."}}
  return I}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
