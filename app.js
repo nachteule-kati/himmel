@@ -6,8 +6,11 @@ var par=new URLSearchParams(location.search);
 var gl,ov=$("ov"),cx=ov.getContext("2d"),W=0,H=0,DPR=1;
 
 /* ---------- Einstellungen und Standort ---------- */
-var KEY="himmel_v1",SET={linien:true,namen:true,ort:null};
-try{var s0=JSON.parse(localStorage.getItem(KEY)||"null");if(s0&&typeof s0==="object"){if(typeof s0.linien==="boolean")SET.linien=s0.linien;if(typeof s0.namen==="boolean")SET.namen=s0.namen;if(s0.ort&&isFinite(s0.ort.lat)&&isFinite(s0.ort.lon))SET.ort=s0.ort}}catch(e){}
+var KEY="himmel_v1",SET={linien:true,namen:true,ort:null,gj:[]};
+try{var s0=JSON.parse(localStorage.getItem(KEY)||"null");if(s0&&typeof s0==="object"){if(typeof s0.linien==="boolean")SET.linien=s0.linien;if(typeof s0.namen==="boolean")SET.namen=s0.namen;if(s0.ort&&isFinite(s0.ort.lat)&&isFinite(s0.ort.lon))SET.ort=s0.ort;if(Array.isArray(s0.gj))SET.gj=s0.gj.filter(function(p){return p&&typeof p[0]==="string"&&isFinite(p[1])})}}catch(e){}
+/* Geburtsjahre nur auf dem Gerät: einmalig über #gj=Name:Jahr,Name:Jahr übernehmen, danach Adresse bereinigen */
+function gjParse(t){var L=[];String(t||"").split(/[,;\n]+/).forEach(function(x){var m=x.trim().match(/^(.+?)[\s:=]+(\d{4})$/);if(m)L.push([m[1].trim().slice(0,30),+m[2]])});return L}
+try{var hm0=location.hash.match(/gj=([^&]*)/);if(hm0){var gl0=gjParse(decodeURIComponent(hm0[1]));if(gl0.length){SET.gj=gl0;save()}history.replaceState(null,"",location.pathname+location.search)}}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(SET))}catch(e){}}
 var DRESDEN={lat:51.0504,lon:13.7373,el:125};
 var ort={lat:DRESDEN.lat,lon:DRESDEN.lon,el:DRESDEN.el,acc:null,echt:false};
@@ -252,7 +255,19 @@ function tag(d){var n=now(),a=new Date(n.getFullYear(),n.getMonth(),n.getDate())
 function wo(h){var q=aa(h);return q.alt>0?comp(q.az)+", "+Math.round(q.alt)+"° hoch":"unter dem Horizont"}
 function rs(b){var d=now(),u=A.SearchRiseSet(b,obs,1,d,2),s=A.SearchRiseSet(b,obs,-1,d,2),r=[];if(u)r.push(["Nächster Aufgang",tag(u.date)+", "+hm(u.date)+" Uhr"]);if(s)r.push(["Nächster Untergang",tag(s.date)+", "+hm(s.date)+" Uhr"]);return r}
 var CONX=null;function con(v){var ra=(Math.atan2(v[1],v[0])/D+360)%360/15,de=Math.asin(v[2])/D,c=A.Constellation(ra,de);return CON[c.symbol]||c.name}
+/* Bekannte Ereignisse für den Vergleich (Jahr, Text) */
+var EREIG=[[2007,"das erste iPhone kam heraus"],[2005,"die wiederaufgebaute Frauenkirche wurde geweiht"],[2002,"das große Elbehochwasser Dresden traf"],[1990,"Deutschland wiedervereinigt wurde"],[1989,"die Mauer fiel"],[1985,"die Semperoper wiedereröffnet wurde"],[1969,"Menschen zum ersten Mal auf dem Mond landeten"],[1961,"die Berliner Mauer gebaut wurde"],[1957,"mit Sputnik der erste Satellit ins All flog"],[1945,"die Frauenkirche einstürzte"],[1912,"die Titanic sank"],[1903,"die Brüder Wright zum ersten Mal flogen"],[1886,"Carl Benz sein Automobil zum Patent anmeldete"],[1878,"die heutige Semperoper eröffnet wurde"],[1839,"zwischen Leipzig und Dresden die erste deutsche Fernbahn fuhr"],[1789,"die Französische Revolution begann"],[1743,"die Frauenkirche fertig gebaut war"],[1728,"der Zwinger fertig wurde"],[1517,"Luther seine Thesen veröffentlichte"],[1492,"Kolumbus Amerika erreichte"],[1455,"Gutenberg seine Bibel druckte"],[1206,"Dresden zum ersten Mal urkundlich erwähnt wurde"],[1054,"chinesische Astronomen die Supernova des Krebsnebels sahen"],[800,"Karl der Große zum Kaiser gekrönt wurde"],[79,"der Vesuv Pompeji verschüttete"],[-44,"Caesar ermordet wurde"],[-753,"Rom der Sage nach gegründet wurde"],[-2560,"die Cheops-Pyramide gebaut wurde (etwa)"]];
+function ereignis(y,ly){var tol=Math.max(2,ly*.03),b=null;EREIG.forEach(function(e){var d=Math.abs(e[0]-y);if(d<=tol&&(!b||d<Math.abs(b[0]-y)))b=e});if(!b)return"";var d=b[0]-y;return" "+(d===0?"Im selben Jahr":Math.abs(d)<=2?"Ungefähr als":d>0?"Etwa "+d+" Jahre bevor":"Etwa "+(-d)+" Jahre nachdem")+" "+b[1]+"."}
+function persoenlich(y){var P=SET.gj||[];if(!P.length)return"";var min=Math.min.apply(null,P.map(function(p){return p[1]}));if(y<min-30||y>now().getFullYear())return"";
+ var gleich=P.filter(function(p){return p[1]===y}).map(function(p){return p[0]}),alt=P.filter(function(p){return p[1]<y}).sort(function(a,b){return a[1]-b[1]}).map(function(p){return p[0]+" "+(y-p[1])}),spaeter=P.filter(function(p){return p[1]>y}).sort(function(a,b){return a[1]-b[1]})[0],t=[];
+ if(gleich.length)t.push("Das ist das Geburtsjahr von "+und(gleich)+"!");
+ if(alt.length)t.push("Damals "+(alt.length>1?"waren ":"war ")+und(alt)+(alt.length>1?" Jahre alt.":(alt[0].match(/ 1$/)?" Jahr alt.":" Jahre alt.")));
+ if(spaeter&&!gleich.length&&!alt.length)t.push(spaeter[0]+" kam erst "+(spaeter[1]-y)+(spaeter[1]-y===1?" Jahr":" Jahre")+" später auf die Welt.");
+ else if(spaeter)t.push(spaeter[0]+" war noch nicht geboren.");
+ return" "+t.join(" ")}
+function und(a){return a.length<2?a[0]||"":a.slice(0,-1).join(", ")+" und "+a[a.length-1]}
 function lichtJahr(ly){if(!ly)return"";var y=now().getFullYear()-Math.round(ly);
+ if(ly<3000)return"Das Licht, das du gerade siehst, ist etwa im Jahr "+(y>0?y:(-y+1)+" vor Christus")+" dort losgeflogen."+persoenlich(y)+ereignis(y,ly);
  if(ly<3000)return"Das Licht, das du gerade siehst, ist etwa im Jahr "+(y>0?y:(-y+1)+" vor Christus")+" dort losgeflogen.";
  return"Das Licht, das du gerade siehst, war etwa "+lj(ly)+" unterwegs."}
 function lj(x){return x>=1e6?nf(x/1e6,1)+" Millionen Jahre":nf(x>2000?Math.round(x/100)*100:x)+" Jahre"}
@@ -301,7 +316,8 @@ function info(){var o=sel.o,d=now(),I;
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function fill(){if(!sel)return;var I=info(),b=$("ib");b.textContent="";b.appendChild(el("h2","",I.t));b.appendChild(el("div","unter",I.s));
  I.r.forEach(function(r){var w=el("div","zeile");w.appendChild(el("span","",r[0]));w.appendChild(el("b","",r[1]));b.appendChild(w)});
- if(I.x)b.appendChild(el("p","text",I.x));if(I.q)b.appendChild(el("p","quelle",I.q))}
+ if(I.x)b.appendChild(el("p","text",I.x));if(sel.k==="star"&&sel.o.ly&&sel.o.ly<3000){var a=el("button","gjb",SET.gj.length?"Geburtsjahre ändern":"Geburtsjahre eintragen");a.onclick=gjEdit;b.appendChild(a)}if(I.q)b.appendChild(el("p","quelle",I.q))}
+function gjEdit(){var t=window.prompt("Namen und Geburtsjahre, mit Komma getrennt.\nZum Beispiel: Kati 1985, Rob 1971\nSie bleiben nur auf diesem Gerät.",SET.gj.map(function(p){return p[0]+" "+p[1]}).join(", "));if(t===null)return;SET.gj=gjParse(t);save();fill();melde(SET.gj.length?SET.gj.length+" Geburtsjahre gespeichert.":"Geburtsjahre gelöscht.")}
 function selPos(){var o=sel.o;if(sel.k==="tower"){var g=tw(o);return proj(vAA(g.az,g.alt))}return proj(hor(o.v))}
 function zeig(h){sel={k:h.k,o:h.o};fill();$("info").classList.add("zeig")}
 function zu(){sel=null;$("info").classList.remove("zeig")}
