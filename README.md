@@ -1,6 +1,6 @@
 # Himmel
 
-Planetarium fürs Handy: Sterne, Milchstraße, Planeten, Mond, Galaxien und Nebel, dazu die Türme der Dresdner Altstadt am Horizont. Kompass und Standort werden nur auf dem Gerät verwendet und nirgends hingeschickt.
+Planetarium fürs Handy: Sterne, Milchstraße, Planeten, Mond, Galaxien und Nebel, dazu die Türme der Dresdner Altstadt am Horizont. Kompass und Standort werden nur auf dem Gerät verwendet. Für die Flugzeuge wird nur die Gegend abgefragt (Standort auf 0,1° gerundet).
 
 Adresse: https://nachteule-kati.github.io/himmel/
 
@@ -13,6 +13,7 @@ Adresse: https://nachteule-kati.github.io/himmel/
 - Missweisung des Kompasses: World Magnetic Model 2025 (NOAA/NCEI, gemeinfrei) über das npm-Paket geomagnetism
 - Turmhöhen: dresden.de, Wikipedia; Ansichten nach Fotos vereinfacht selbst gezeichnet (tuerme.js)
 - Milchstraße: Panorama von Axel Mellinger (Universität Potsdam), über die Stellarium-Sammlung; Weitergabe und Bearbeitung mit Namensnennung erlaubt. Für die App in galaktische Koordinaten umgerechnet.
+- Flugzeuge live: [adsb.lol](https://adsb.lol) (Daten unter ODbL), Ersatz [adsb.fi](https://adsb.fi), Strecken und Fluggesellschaften: [adsbdb.com](https://www.adsbdb.com), abgerufen über den Lesedienst r.jina.ai; Flaggen: [flagcdn.com](https://flagcdn.com)
 - Mond: Albedo-Karte von Ruslan Kabatsayev aus LROC-WAC-Daten (NASA), über Stellarium, CC BY-SA 4.0; für die App als Vorderseite gezeichnet.
 
 ### Bilder von Galaxien und Nebeln
