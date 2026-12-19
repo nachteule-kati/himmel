@@ -1,6 +1,6 @@
 /* Ansichten der Altstadt-Türme, in Metern: x nach rechts (von der Mitte), y nach oben (vom Boden).
    Vereinfacht nach Fotos und bekannten Höhen gezeichnet, nachts angestrahlt.
-   Werkstoffe: st Sandstein, st2 Gesims, cu Kupferdach (grün), au Gold, win Fenster, clk Uhr */
+   Werkstoffe: st Sandstein, st2 Gesims, cu Kupferdach (grün), sl dunkles Dach, au Gold, win Fenster, clk Uhr */
 var TF={
 "Frauenkirche":function(B){
  B.box(-21,0,21,32,"st");B.box(-22,31,22,33.6,"st2");
@@ -16,14 +16,23 @@ var TF={
  [-2.4,0,2.4].forEach(function(x){B.arch(x,67,1.25,6.5,"win")});
  B.circ(0,87.3,.7,"au");B.box(-.13,88,.13,91.2,"au");B.box(-1,89.5,1,89.9,"au")},
 "Hausmannsturm":function(B){
+ /* Haube nach Katis Foto vom 19.12.2026: dunkle Kuppel mit runden Gauben, offene Laterne mit goldenen Gittern, goldene Kugeln, Zwiebel mit runden Öffnungen, Nadelspitze, goldene Kugel und Wetterfahne */
  B.box(-7,0,7,57,"st");
  [9,19,29,39,48].forEach(function(y){B.arch(-3.2,y,1.7,4.2,"win");B.arch(3.2,y,1.7,4.2,"win")});
  B.box(-7.9,56.4,7.9,58,"st2");
- B.sym([[58,6.6],[60,6.85],[62,6.5],[64,5.8],[66,4.6],[67.5,3.2],[68.5,2.9]],"cu");
- B.box(-2.8,68.5,2.8,76,"st");B.arch(-1.25,69.6,1.2,5,"win");B.arch(1.25,69.6,1.2,5,"win");
- B.box(-3.2,75.6,3.2,76.6,"st2");
- B.sym([[76.6,3.1],[77.6,2.9],[78.6,2.2],[79.8,1.3],[80.6,.8],[86,.5],[92,.3]],"cu");
- B.circ(0,92.75,.7,"au");B.sym([[93.3,.25],[100.3,.07]],"au")},
+ B.sym([[58,6.6],[60,6.85],[62,6.7],[64,6.1],[66,5],[67.3,4],[68.1,3.6]],"sl");
+ [-4.3,0,4.3].forEach(function(x){B.circ(x,62.7,.8,"st2");B.circ(x,62.7,.45,"win")});
+ B.box(-3.9,68.1,3.9,69.6,"sl");
+ B.box(-3.4,69.6,3.4,73.7,"sl");
+ [-2.4,-.8,.8,2.4].forEach(function(x){B.arch(x,70,1.05,3.2,"win");B.box(x-.5,70,x+.5,70.6,"au")});
+ B.box(-3.9,73.7,3.9,75,"sl");
+ B.sym([[75,3],[75.8,2.2],[77,2.5],[78.3,2.55],[79.6,2.1],[80.6,1.2],[81.2,.55]],"sl");
+ [-1.2,0,1.2].forEach(function(x){B.circ(x,78.2,.45,"win")});
+ [-3.4,-2.05,-.7,.7,2.05,3.4].forEach(function(x){B.circ(x,75.35,.38,"au")});
+ B.sym([[81.2,.55],[84,.42],[88,.28],[92,.16],[95.8,.08]],"sl");
+ B.circ(0,96.4,.55,"au");B.box(-.06,96.9,.06,100.3,"au");
+ B.poly([[-.7,97.2],[.7,97.2],[.55,97.8],[-.55,97.8]],"au");
+ B.poly([[.06,98.3],[1.5,98.4],[1.3,98.7],[1.5,99],[.06,99.1]],"au")},
 "Hofkirche":function(B){
  B.box(-6.5,0,6.5,44,"st");B.arch(0,8,4,14,"win");B.arch(0,27,3.2,11,"win");
  B.box(-7.4,43.5,7.4,46,"st2");
@@ -31,8 +40,12 @@ var TF={
  B.box(-5.7,59.4,5.7,61.2,"st2");
  B.box(-3.8,61.2,3.8,69.5,"st");B.arch(0,62.4,2.2,6,"win");
  B.box(-4.2,69.4,4.2,71,"st2");
- B.sym([[71,3.2],[74,3],[76,2.5],[78,1.6],[79.5,1]],"st");B.arch(0,72,1.3,3,"win");
- B.sym([[79.5,1],[80.5,.6],[82.6,.45]],"cu");B.circ(0,83.3,.65,"au");B.box(-.12,84,.12,86,"au");B.box(-.8,84.9,.8,85.2,"au")},
+ /* Spitze nach Katis Foto vom 19.12.2026 (grüne Kupferkuppel, Laterne, goldene Kugeln, Nadel, Wetterfahne); Zuordnung zur Hofkirche noch nicht sicher */
+ B.sym([[71,3.4],[72.4,3.5],[73.8,3.1],[75.2,2.2],[76.3,1.2]],"cu");
+ B.box(-.8,76.3,.8,78,"cu");B.arch(0,76.6,.7,1.1,"win");
+ B.circ(0,78.4,.45,"au");
+ B.sym([[78.8,.35],[82,.2],[84.4,.08]],"cu");
+ B.circ(0,84.7,.33,"au");B.box(-.05,85,.05,86,"au");B.poly([[.05,85.3],[1.1,85.4],[.95,85.6],[1.1,85.8],[.05,85.9]],"au")},
 "Kreuzkirche":function(B){
  B.box(-8.5,0,8.5,50,"st");B.arch(0,6,4.5,13,"win");B.arch(-4,28,2,8,"win");B.arch(4,28,2,8,"win");
  B.box(-9.3,49.5,9.3,52,"st2");
