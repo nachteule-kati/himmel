@@ -1,9 +1,12 @@
 /* Eigener dunkler Kartenstil auf Grundlage der freien Vektorkacheln von OpenFreeMap (Schema OpenMapTiles) */
 var STIL=(function(){
- var N=["coalesce",["get","name:de"],["get","name:latin"],["get","name"]],F=["Noto Sans Regular"],B=["Noto Sans Bold"];
+ var N=["coalesce",["get","name:de"],["get","name:latin"],["get","name"]],LO=["coalesce",["get","name:latin"],["get","name"]],
+ /* deutsche Namen für Länder, Hauptstädte und Weltstädte, sonst die örtlichen */
+ OR=["case",["any",["==",["get","capital"],2],["<=",["coalesce",["get","rank"],99],4]],N,LO],
+ F=["Noto Sans Regular"],B=["Noto Sans Bold"];
  function li(id,sl,f,c,w,mz,x){var o={id:id,type:"line",source:"o","source-layer":sl,filter:f,paint:Object.assign({"line-color":c,"line-width":w},x||{}),layout:{"line-cap":"round","line-join":"round"}};if(mz)o.minzoom=mz;return o}
  function ip(){return["interpolate",["linear"],["zoom"]].concat([].slice.call(arguments))}
- function ort(id,kl,mi,ma,gr,c,f){var o={id:id,type:"symbol",source:"o","source-layer":"place",filter:["in",["get","class"],["literal",kl]],layout:{"text-field":N,"text-font":f||F,"text-size":gr,"text-max-width":8,"symbol-sort-key":["coalesce",["get","rank"],99],"text-padding":6},paint:{"text-color":c,"text-halo-color":"#0a1530","text-halo-width":1.3}};if(mi)o.minzoom=mi;if(ma)o.maxzoom=ma;return o}
+ function ort(id,kl,mi,ma,gr,c,f){var o={id:id,type:"symbol",source:"o","source-layer":"place",filter:["in",["get","class"],["literal",kl]],layout:{"text-field":id==="staat"?N:OR,"text-font":f||F,"text-size":gr,"text-max-width":8,"symbol-sort-key":["coalesce",["get","rank"],99],"text-padding":6},paint:{"text-color":c,"text-halo-color":"#0a1530","text-halo-width":1.3}};if(mi)o.minzoom=mi;if(ma)o.maxzoom=ma;return o}
  return{version:8,glyphs:"https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
  sources:{o:{type:"vector",url:"https://tiles.openfreemap.org/planet"}},
  layers:[

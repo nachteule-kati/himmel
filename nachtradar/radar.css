@@ -63,11 +63,12 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-l
 
 /* Infoblatt */
 #blatt{position:absolute;z-index:6;left:calc(var(--sl) + 6px);right:calc(var(--sr) + 6px);bottom:calc(var(--sb) + 6px);border-radius:24px;display:flex;flex-direction:column;max-height:min(47vh,430px);background:rgba(9,19,43,.93);transition:max-height .25s;animation:hoch .22s ease-out}
-@keyframes hoch{from{transform:translateY(30px);opacity:0}}
-#blatt.gross{max-height:calc(100vh - var(--st) - var(--sb) - 70px)}
+@keyframes hoch{from{transform:translateY(26px)}}
+#blatt.gross{max-height:calc(100vh - var(--st) - var(--sb) - 70px);max-height:calc(100dvh - var(--st) - var(--sb) - 70px)}
 #griff{flex:none;height:22px;display:grid;place-items:center;width:100%;touch-action:none}
 #griff span{width:42px;height:5px;border-radius:3px;background:rgba(170,195,255,.35)}
 #zu{position:absolute;right:9px;top:11px;width:40px;height:40px;border-radius:50%;font-size:25px;line-height:1;color:var(--leise);z-index:2}
+#inhalt,#treffer,#ebenen{scrollbar-width:thin;scrollbar-color:#33477f transparent}
 #inhalt{overflow:auto;padding:0 16px 16px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #inhalt h2{margin:0;font-size:25px;line-height:1.15;font-weight:750;letter-spacing:.01em;padding-right:44px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
 .unter{color:var(--leise);font-size:14.5px;margin:3px 44px 0 0}
@@ -117,12 +118,11 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-l
 body.blatt #unten{display:none}
 @media (max-width:759px){body.blatt.gross #rechts{display:none}}
 @media (max-width:360px){.werte div{padding:2px 7px}.werte b{font-size:15px}}
-@media (max-height:480px) and (max-width:959px){#blatt{right:auto;width:min(400px,52vw);max-height:calc(100vh - 20px)}#rechts{top:calc(var(--st) + 10px)}#oben{right:auto;width:min(400px,60vw)}#rechts{flex-direction:row}#ebenen{top:62px;right:10px}}
 @media (min-width:760px){
  .nurpc{display:grid!important}
  #oben{width:380px;right:auto;top:16px;left:16px}#chips{width:max-content;margin-right:0;overflow:visible}
  #blatt,#blatt.gross{left:16px;right:auto;width:380px;top:118px;bottom:16px;max-height:none;height:fit-content;max-height:calc(100vh - 134px);animation-name:rein}
- @keyframes rein{from{transform:translateX(-20px);opacity:0}}
+ @keyframes rein{from{transform:translateX(-16px)}}
  #griff{height:14px;pointer-events:none}#griff span{display:none}
  #rechts{top:16px;right:16px}#ebenen{top:16px;right:74px}
  #unten,body.blatt #unten{display:flex;left:auto;right:16px;bottom:16px;gap:10px}
@@ -130,6 +130,6 @@ body.blatt #unten{display:none}
  #melde,#neu{top:18px}
  #quelle{left:auto;right:18px;bottom:2px}
  #treffer{max-height:calc(100vh - 150px)}
- #inhalt{scrollbar-width:thin;scrollbar-color:#33477f transparent}
 }
+@media (max-height:480px) and (max-width:959px){#blatt{right:auto;width:min(400px,52vw);max-height:calc(100vh - 20px)}#rechts{top:calc(var(--st) + 10px)}#oben{right:auto;width:min(400px,60vw)}#rechts{flex-direction:row}#ebenen{top:62px;right:10px}#melde{top:auto;bottom:62px;left:72%}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

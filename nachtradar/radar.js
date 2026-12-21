@@ -27,7 +27,7 @@ function landName(c){try{return LN?LN.of(c.toUpperCase()):c.toUpperCase()}catch(
 function landVon(hex){if(hex[0]==="~")return"";var n=parseInt(hex,16);for(var i=0;i<DLAND.length;i++)if(n>=DLAND[i][0]&&n<=DLAND[i][1])return DLAND[i][2];return""}
 function flagge(c){return c&&/^[a-z]{2}$/i.test(c)?'<img class="flagge" alt="" src="https://flagcdn.com/h24/'+c.toLowerCase()+'.png" onerror="this.remove()">':""}
 var KEN=new Map(),VIP=[];DKEN.split(";").forEach(function(s){var h=s.slice(0,6),c=s[6];KEN.set(h,[c,parseInt(s.slice(7),16)]);if(c==="V"||c==="v")VIP.push(h)});DKEN="";
-var AP=DAP.map(function(a){return{icao:a[0],iata:a[1],n:a[2],ort:a[3]||a[2],lat:a[4],lon:a[5],cc:a[6],g:a[7],el:a[8],mx:(a[5]+180)/360,my:my(a[4]),k:"ap"}});
+var AP=DAP.map(function(a){return{icao:a[0],iata:a[1],n:a[2],ort:stadt(a[3]||a[2]),lat:a[4],lon:a[5],cc:a[6],g:a[7],el:a[8],mx:(a[5]+180)/360,my:my(a[4]),k:"ap"}});
 var API={};AP.forEach(function(a){API[a.icao]=a});
 function my(la){la=Math.max(-85,Math.min(85,la));return.5-Math.log(Math.tan(Math.PI/4+la*D/2))/(2*Math.PI)}
 var FARBE={civ:["#ffe3a0","#d9a94e"],mil:["#ff8a5c","#d8451f"],gov:["#d9b0ff","#9b5fe0"],pol:["#8ad2ff","#3a92dc"],res:["#8cf0c6","#35b588"]};
@@ -44,11 +44,14 @@ function hol(u,sig){return fetch("https://r.jina.ai/"+u,{headers:{Accept:"applic
   if(j&&(j.ac||j.trace||Array.isArray(j)))return j;throw{fmt:1}})}
 function auftrag(id,prio,urls){for(var i=0;i<Q.length;i++)if(Q[i].id===id){Q[i].urls=urls;Q[i].prio=prio;return Q[i].p}
  var o={id:id,prio:prio,urls:urls,v:0};o.p=new Promise(function(a,b){o.ja=a;o.nein=b});o.p.catch(function(){});Q.push(o);pumpe();return o.p}
-function pumpe(){var t=now();if(document.hidden||t<pause||!Q.length)return;zeiten=zeiten.filter(function(z){return t-z<6e4});
+function frei(t){zeiten=zeiten.filter(function(z){return t-z<6e4});return zeiten.length}
+function pumpe(){var t=now();frei(t);if(document.hidden||t<pause||!Q.length)return;
  if(lauf>=3)return;Q.sort(function(a,b){return b.prio-a.prio});var o=Q[0];if(zeiten.length>=(o.prio>=9?19:16))return;
  Q.shift();lauf++;zeiten.push(t);var ab=window.AbortController?new AbortController():null,to=setTimeout(function(){ab&&ab.abort()},22000);
- hol(o.urls[o.v%o.urls.length],ab&&ab.signal).then(function(j){netz.ok=now();netz.fehl=0;netz.txt="";o.ja(j)},function(e){
+ hol(o.urls[o.v%o.urls.length],ab&&ab.signal).then(function(j){netz.ok=now();netz.fehl=0;netz.hart=0;netz.txt="";o.ja(j)},function(e){
    if(e&&e.viele){pause=now()+15000;netz.txt="Zu viele Abrufe, kurze Pause";if(o.v<4){o.v++;Q.push(o)}else o.nein(e);return}
+   /* gar keine Antwort: kein verbrauchter Abruf, aber mit wachsender Pause neu versuchen */
+   if(e&&(e.name==="TypeError"||e.name==="AbortError")){zeiten.pop();netz.hart=(netz.hart||0)+1;if(netz.hart>1)pause=now()+Math.min(12000,1500*netz.hart)}
    o.v++;if(o.v<Math.min(3,o.urls.length)){o.prio+=.5;Q.push(o)}else{netz.fehl++;if(netz.fehl>1&&now()-netz.ok>15000)netz.txt=navigator.onLine===false?"Kein Internet":"Flugdaten gerade nicht erreichbar";o.nein(e)}
  }).then(function(){clearTimeout(to);lauf--;stat();setTimeout(pumpe,60)});
  setTimeout(pumpe,250)}
@@ -109,8 +112,8 @@ function zeichne(){if(!W)return;var t=now(),z=map.getZoom();rahmen();cx.setTrans
  if(S.ringe)ringe(z);if(S.flugh)haefen(z);if(sel)spur(t);
  var L=[],n=0;AC.forEach(function(p){if(!sichtbar(p))return;var o=ort(p,t),x=px((o[1]+180)/360),y=py(my(o[0]));if(x<-40||y<-40||x>W+40||y>H+40)return;if(x>=0&&y>=0&&x<=W&&y<=H)n++;L.push({p:p,x:x,y:y})});inBild=n;
  var RG={civ:0,res:1,pol:1,mil:2,gov:3};L.sort(function(a,b){return(a.p===sel)-(b.p===sel)||(a.p.not?1:0)-(b.p.not?1:0)||RG[a.p.kat]-RG[b.p.kat]||a.y-b.y});
- var g0=z<4?6.5:z<6?8:z<8?10:z<10?12.5:z<12?14.5:17;if(L.length>700&&z<7)g0*=.85;
- L.forEach(function(o){var p=o.p,s=p===sel,g=Math.round((p.kat==="civ"?g0:g0*1.14)*(p.grund?.72:1)*(s?1.22:1)),a=alter(p,t);
+ var g0=z<4?6.5:z<6?8:z<8?10:z<10?12.5:z<12?14.5:17;if(z<8)g0=Math.max(4.6,g0*Math.min(1,Math.sqrt(W*H/(260*(n||1)))));
+ L.forEach(function(o){var p=o.p,s=p===sel,g=Math.round((p.kat==="civ"?g0:Math.max(7,g0*1.14))*(p.grund?.72:1)*(s?1.22:1)),a=alter(p,t);
   cx.globalAlpha=s?1:p.grund?.72:a>90?.62:1;
   if(p.not||s){cx.beginPath();cx.arc(o.x,o.y,g*1.55+Math.sin(t/300)*1.5+3,0,7);cx.strokeStyle=p.not?"#ff4d5e":"rgba(255,255,255,.55)";cx.lineWidth=p.not?2.5:1.4;cx.stroke()}
   cx.save();cx.translate(o.x,o.y);cx.rotate(p.tr*D);
@@ -162,16 +165,16 @@ function plan(){if(document.hidden||!W)return;var t=now(),A=ausschnitt();
 var zellInfo="";
 function zellen(A,t){if(t-wahlT<500)return;var L=[],dl=5.6;for(var r=Math.floor(Math.max(-72,A.s)/dl);r*dl<Math.min(76,A.n);r++){var la=(r+.5)*dl,n=Math.max(4,Math.round(360*Math.cos(la*D)/5.6)),dw=360/n;for(var c=Math.floor(A.w/dw);c*dw<A.o&&L.length<900;c++){var lo=(c+.5)*dw,id=r+"_"+((c%n)+n)%n;L.push({id:id,la:la,lo:lo,d:dist(la,lo,A.c.lat,A.c.lng)})}}
  var U={};L=L.filter(function(z){return U[z.id]?0:U[z.id]=1}).sort(function(a,b){return a.d-b.d});var alle=L.length;L=L.slice(0,26);var fertig=0,best=null,bw=0;
- L.forEach(function(z,i){var e=ZE[z.id],a=e?t-e.t:1e9;if(a<24e4)fertig++;var min=e&&e.n===0?3e5:7e4;if(a<min)return;var w=(e?a/6e4:100)-i*.3;if(!best||w>bw){best=z;bw=w}});
+ L.forEach(function(z,i){var e=ZE[z.id],a=e?t-e.t:1e9;if(a<24e4)fertig++;var min=e&&e.n===0?3e5:Math.max(7e4,L.length*5500);if(a<min)return;var w=(e?a/6e4:100)-i*.3;if(!best||w>bw){best=z;bw=w}});
  zellInfo=alle>26&&fertig>=26?"groß":fertig<L.length?fertig+"/"+L.length:"";
- if(best&&!Q.some(function(q){return q.id[0]==="z"})&&zeiten.length<14){var z=best,v=ZE[z.id];ZE[z.id]={t:t,n:v?v.n:1};auftrag("z"+z.id,3,uKreis(z.la,z.lo,235)).then(function(j){var s=rein(j,2e5);if(s)ZE[z.id]={t:now(),n:s.size}},function(){delete ZE[z.id]})}}
+ if(best&&!Q.some(function(q){return q.id[0]==="z"})&&frei(t)<14){var z=best,v=ZE[z.id];ZE[z.id]={t:t,n:v?v.n:1};auftrag("z"+z.id,3,uKreis(z.la,z.lo,235)).then(function(j){var s=rein(j,2e5);if(s)ZE[z.id]={t:now(),n:s.size}},function(){delete ZE[z.id]})}}
 function aufraeumen(){var t=now();AC.forEach(function(p,h){if(p!==sel&&t>p.exp)AC.delete(h)})}
 setInterval(function(){plan();aufraeumen();stat()},500);
 map.on("move",function(){wahlT=now()});
 map.on("moveend",function(){var c=map.unproject([W/2,H/2]);S.v={c:[wrap(c.lng),c.lat],z:map.getZoom()};clearTimeout(merk.t);merk.t=setTimeout(merk,800)});
 map.on("dragstart",function(e){if(e.originalEvent&&treu){treu=false;blattWerte()}});
 document.addEventListener("visibilitychange",function(){if(!document.hidden){letzt.v=letzt.mil=0;letzt.gov=Math.min(letzt.gov,now()-1e5);pumpe();plan();neuPruef()}});
-addEventListener("online",function(){netz.txt="";letzt.v=0});
+addEventListener("online",function(){netz.txt="";netz.hart=0;pause=0;letzt.v=0;pumpe()});
 
 /* ---------- Statuszeile ---------- */
 function stat(){var pu=$("puls"),tx=$("stText"),t=now();if(netz.txt&&t-netz.ok>12000){pu.className="schlecht";tx.textContent=netz.txt;return}
@@ -182,10 +185,10 @@ function anzahl(){var n=0;AC.forEach(function(p){if(sichtbar(p))n++});return n}
 var mT;function meldeWeg(){$("melde").classList.remove("zeig")}function melde(s,f,ms){var m=$("melde");m.textContent=s;m.onclick=function(){m.classList.remove("zeig");f&&f()};m.classList.add("zeig");clearTimeout(mT);mT=setTimeout(function(){m.classList.remove("zeig")},ms||5000)}
 
 /* Besonderes in der Nähe */
-setInterval(function(){if(!S.nah||document.hidden||body.classList.contains("gross")||!$("treffer").hidden||$("melde").classList.contains("zeig"))return;var h=heim(),t=now();AC.forEach(function(p){if((p.kat==="mil"||p.kat==="gov")&&!p.grund&&!gesehen[p.hex]&&alter(p,t)<40){var o=ort(p,t),d=dist(h[0],h[1],o[0],o[1]);if(d<120&&!$("melde").classList.contains("zeig")){gesehen[p.hex]=1;if(p!==sel)melde(KATN[p.kat]+" in deiner Nähe: "+name(p)+(p.ty?", "+typName(p.ty):"")+", "+km(d)+" entfernt",function(){waehle(p,1)},8000)}}})},4000);
+setInterval(function(){if(!S.nah||document.hidden||body.classList.contains("gross")||!$("treffer").hidden||!$("ebenen").hidden||$("melde").classList.contains("zeig"))return;var h=heim(),t=now();AC.forEach(function(p){if((p.kat==="mil"||p.kat==="gov")&&!p.grund&&!gesehen[p.hex]&&alter(p,t)<40){var o=ort(p,t),d=dist(h[0],h[1],o[0],o[1]);if(d<120&&!$("melde").classList.contains("zeig")){gesehen[p.hex]=1;if(p!==sel)melde(KATN[p.kat]+" in deiner Nähe: "+name(p)+(p.ty?", "+typName(p.ty):"")+", "+km(d)+" entfernt",function(){waehle(p,1)},8000)}}})},4000);
 
 /* ---------- Infoblatt ---------- */
-function auf(html,zeig){var b=$("blatt");$("inhalt").innerHTML=html;$("inhalt").scrollTop=0;b.hidden=false;body.classList.add("blatt");$("treffer").hidden=true;$("ebenen").hidden=true;$("bEb").setAttribute("aria-expanded","false")}
+function auf(html,zeig){var b=$("blatt");$("inhalt").innerHTML=html;$("inhalt").scrollTop=0;b.hidden=false;such.value="";$("suchx").hidden=true;body.classList.add("blatt");$("treffer").hidden=true;$("ebenen").hidden=true;$("bEb").setAttribute("aria-expanded","false")}
 function gross_(g){if(g)meldeWeg();$("blatt").classList.toggle("gross",g);body.classList.toggle("gross",g)}
 function schliess(){sel=null;treu=false;liste="";$("blatt").hidden=true;gross_(false);body.classList.remove("blatt");map.setPadding({top:0,bottom:0,left:0,right:0});zeichne()}
 $("zu").onclick=schliess;
@@ -220,7 +223,7 @@ function ganz(p){treu=false;var o=ort(p,now()),L=[[o[1],o[0]]];(p.weg||[]).forEa
 /* Strecke: Datenbank von adsb.lol, sonst adsbdb.com. Passt der Ort nicht dazu, wird sie nicht als sicher gezeigt. */
 var RC={};
 function holRoute(p){var cs=p.cs;if(!cs||p.mil||!/^[A-Z]{2,3}\d/.test(cs)){p.route=null;return}if(RC[cs]){p.route=RC[cs];passt(p);malRoute(p);return}p.route={lade:1};
- var ab=function(u){return fetch(u).then(function(r){if(!r.ok)throw 0;return r.json()})},f=function(a){return{icao:a.icao||a.icao_code,iata:a.iata||a.iata_code,ort:a.location||a.municipality||a.name,n:a.name,lat:+(a.lat||a.latitude),lon:+(a.lon||a.longitude),cc:a.countryiso2||a.country_iso_name}};
+ var ab=function(u){return fetch(u).then(function(r){if(!r.ok)throw 0;return r.json()})},f=function(a){return{icao:a.icao||a.icao_code,iata:a.iata||a.iata_code,ort:stadt(a.location||a.municipality||a.name),n:a.name,lat:+(a.lat||a.latitude),lon:+(a.lon||a.longitude),cc:a.countryiso2||a.country_iso_name}};
  ab("https://vrs-standing-data.adsb.lol/routes/"+cs.slice(0,2)+"/"+encodeURIComponent(cs)+".json").then(function(j){if(!j._airports||j._airports.length<2)throw 0;return j._airports.map(f)}).catch(function(){return ab("https://api.adsbdb.com/v0/callsign/"+encodeURIComponent(cs)).then(function(j){var r=j.response.flightroute;return[f(r.origin),f(r.destination)]})})
  .then(function(L){RC[cs]={L:L}},function(){RC[cs]={L:[]}}).then(function(){p.route=RC[cs];passt(p);malRoute(p);zeichne()})}
 function passt(p){var r=p.route;if(!r||!r.L)return;r=p.route={L:r.L};var o=ort(p,now()),b=null;for(var i=0;i+1<r.L.length;i++){var a=r.L[i],c=r.L[i+1],g=dist(a.lat,a.lon,c.lat,c.lon),d1=dist(a.lat,a.lon,o[0],o[1]),d2=dist(c.lat,c.lon,o[0],o[1]),um=d1+d2-g;
@@ -252,7 +255,7 @@ function malProfil(p){if(sel!==p||!$("iP")||!p.weg)return;var T=p.weg,a=T[0][2],
 /* ---------- Flughafen ---------- */
 function hafen(a,flug){gross_(false);auf("<h2><span>"+esc(a.iata||a.icao)+'</span></h2><div class="unter">'+flagge(a.cc)+esc(a.n)+'</div><div id="iW" class="wetter">Hole das Wetter …</div><div id="iN" class="block"></div><div class="block">'+zl("Ort",esc(a.ort))+zl("Land",esc(landName(a.cc)))+zl("Kürzel",esc([a.iata,a.icao].filter(Boolean).join(" / ")))+zl("Höhe über dem Meer",zahl(a.el*.3048)+" m")+zl("Von dir",km(dist(heim()[0],heim()[1],a.lat,a.lon)))+"</div>");
  zuSehen(a,flug);nahe(a);if(!/^[A-Z]{4}$/.test(a.icao)){$("iW").textContent="";return}
- auftrag("metar",8.5,["https://aviationweather.gov/api/data/metar?ids="+a.icao+"&format=json&_="+Math.floor(now()/3e5)]).then(function(j){if(sel!==a)return;var m=Array.isArray(j)?j[0]:null;if(!m)throw 0;var w=[];if(m.temp!=null)w.push("<b>"+zahl(m.temp)+" °C</b>");
+ auftrag("metar",9,["https://aviationweather.gov/api/data/metar?ids="+a.icao+"&format=json&_="+Math.floor(now()/3e5)]).then(function(j){if(sel!==a)return;var m=Array.isArray(j)?j[0]:null;if(!m)throw 0;var w=[];if(m.temp!=null)w.push("<b>"+zahl(m.temp)+" °C</b>");
   var x=String(m.wxString||""),g=WX.filter(function(q){return x.indexOf(q[0])>=0})[0];var c=(m.clouds||[]).map(function(q){return q.cover}),bed=c.indexOf("OVC")>=0?"bedeckt":c.indexOf("BKN")>=0?"stark bewölkt":c.indexOf("SCT")>=0?"aufgelockert bewölkt":c.indexOf("FEW")>=0?"leicht bewölkt":m.cover==="CAVOK"||m.cover==="CLR"||m.cover==="NCD"||m.cover==="NSC"||m.cover==="SKC"?"klar":"";
   if(g)w.push(g[1]);if(bed)w.push(bed);if(m.wspd!=null)w.push(m.wspd?"Wind "+zahl(m.wspd*NM)+" km/h"+(typeof m.wdir==="number"?" aus "+richt(m.wdir):""):"windstill");if(m.visib!=null){var s=parseFloat(m.visib);w.push("Sicht "+(/\+/.test(m.visib)||s>=6?"über 10 km":km(s*1.609)))}$("iW").innerHTML=w.join(", ")+(m.obsTime?' <span style="color:var(--leise)">(Stand '+uhr(m.obsTime*1000)+")</span>":"")}).catch(function(){if(sel===a&&$("iW"))$("iW").textContent="Kein aktuelles Flughafenwetter gemeldet."})}
 function nahe(a){if(sel!==a||!$("iN"))return;var t=now(),L=[];AC.forEach(function(p){var o=ort(p,t),d=dist(o[0],o[1],a.lat,a.lon);if(d<45)L.push([d,p])});L.sort(function(x,y){return x[0]-y[0]});
@@ -277,8 +280,8 @@ var such=$("such"),suT;
 function norm(s){return String(s||"").toUpperCase().replace(/[\s\-+]/g,"")}
 function suche(){var q=norm(such.value),e=$("treffer");$("suchx").hidden=!such.value;if(q.length<2){e.hidden=true;return}
  var A=[],h=heim(),t=now(),m=/^([A-Z0-9]{2})(\d{1,4}[A-Z]?)$/.exec(q),alt=m&&DIA[m[1]]?DIA[m[1]]+m[2]:"";
- AC.forEach(function(p){var c=norm(p.cs),r=norm(p.reg),s=c===q||r===q||c===alt?0:c.indexOf(q)===0||r.indexOf(q)===0||alt&&c.indexOf(alt)===0?1:p.ty===q?2:q.length>2&&(norm(typName(p.ty)).indexOf(q)>=0||norm(wer(p)).indexOf(q)>=0)?3:p.hex.toUpperCase()===q?0:9;if(s<9){var o=ort(p,t);A.push([s,dist(h[0],h[1],o[0],o[1]),p])}});A.sort(function(a,b){return a[0]-b[0]||a[1]-b[1]});
- var P=AP.map(function(a){var s=a.iata===q||a.icao===q?0:norm(a.ort).indexOf(q)===0?1:q.length>2&&(norm(a.n).indexOf(q)>=0||norm(a.ort).indexOf(q)>=0)?2:9;return[s,-a.g,a]}).filter(function(x){return x[0]<9}).sort(function(a,b){return a[0]-b[0]||a[1]-b[1]}).slice(0,A.length?4:8);
+ AC.forEach(function(p){var c=norm(p.cs),r=norm(p.reg),s=c===q||r===q||alt&&c===alt?0:c.indexOf(q)===0||r.indexOf(q)===0||alt&&c.indexOf(alt)===0?1:p.ty===q?2:q.length>2&&(norm(typName(p.ty)).indexOf(q)>=0||norm(wer(p)).indexOf(q)>=0)?3:p.hex.toUpperCase()===q?0:9;if(s<9){var o=ort(p,t);A.push([s,dist(h[0],h[1],o[0],o[1]),p])}});A.sort(function(a,b){return a[0]-b[0]||a[1]-b[1]});
+ var P=AP.map(function(a){var s=a.iata===q||a.icao===q?0:norm(a.ort).indexOf(q)===0?1:q.length>2&&(norm(a.n).indexOf(q)>=0||norm(a.ort).indexOf(q)>=0)?2:9;return[s,-a.g,a]}).filter(function(x){return x[0]<9}).sort(function(a,b){return a[0]-b[0]||a[1]-b[1]});if(P.length&&P[0][0]===0)P=P.filter(function(x){return x[0]<2});P=P.slice(0,A.length?4:8);
  var f=document.createDocumentFragment();A.slice(0,12).forEach(function(x){var r=reihe(x[2],x[2].grund?"am Boden":"",km(x[1])),o=r.onclick;r.onclick=function(){such.blur();e.hidden=true;o()};f.appendChild(r)});
  P.forEach(function(x){var a=x[2],b=document.createElement("button");b.className="reihe";b.innerHTML='<span class="ap"><svg viewBox="0 0 24 24"><path d="M4 21h16M9 21V9h6v12M8 5h8l-1 4H9z"/></svg></span><span><b>'+esc((a.iata||a.icao)+" "+a.ort)+"</b><small>"+esc(a.n)+'</small></span><span class="r">'+flagge(a.cc)+"</span>";b.onclick=function(){such.blur();e.hidden=true;waehle(a,1)};f.appendChild(b)});
  if(/\d/.test(q)&&q.length>2){var w=document.createElement("button");w.className="reihe";w.innerHTML='<span class="ap"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 2.6 3 14.4 0 17M12 3.5c-3 2.6-3 14.4 0 17"/></svg></span><span><b>Weltweit nach „'+esc(such.value.trim())+"“ suchen</b><small>Flugnummer oder Kennzeichen</small></span><span></span>";w.onclick=function(){weltSuche(q,alt)};f.appendChild(w)}
@@ -300,7 +303,7 @@ $("bOrt").onclick=function(){var hin=function(){var h=heim();treu=false;map.ease
  navigator.geolocation.getCurrentPosition(function(p){S.home=[+p.coords.latitude.toFixed(4),+p.coords.longitude.toFixed(4)];merk();hin()},function(){hin();melde(S.home?"Standort nicht verfügbar, ich nehme den letzten.":"Standort nicht freigegeben, ich nehme die Dresdner Altstadt.")},{timeout:9000,maximumAge:6e4})};
 var EB=[["namen","Namen am Flugzeug"],["flugh","Flughäfen"],["ringe","Entfernungsringe"],["boden","Flugzeuge am Boden"],["regen","Regenradar"],["nah","Melden, wenn Militär oder Regierung in der Nähe ist"]];
 function ebZu(){$("ebenen").hidden=true;$("bEb").setAttribute("aria-expanded","false")}
-$("bEb").onclick=function(){var e=$("ebenen");if(!e.hidden){ebZu();return}e.innerHTML=EB.map(function(x){return"<label>"+x[1]+'<input type="checkbox" data-s="'+x[0]+'"'+(S[x[0]]?" checked":"")+"></label>"}).join("")+'<div class="hoehe">Nur über <b id="hT"></b><input type="range" id="hR" min="0" max="12" step="1" value="'+S.hmin+'" aria-label="Mindesthöhe"></div><p>Flugdaten: adsb.fi und adsb.lol. Strecken: adsb.lol, adsbdb.com. Fotos: planespotters.net. Regen: RainViewer. Fassung '+VER+".</p>";
+$("bEb").onclick=function(){meldeWeg();var e=$("ebenen");if(!e.hidden){ebZu();return}e.innerHTML=EB.map(function(x){return"<label>"+x[1]+'<input type="checkbox" data-s="'+x[0]+'"'+(S[x[0]]?" checked":"")+"></label>"}).join("")+'<div class="hoehe">Nur über <b id="hT"></b><input type="range" id="hR" min="0" max="12" step="1" value="'+S.hmin+'" aria-label="Mindesthöhe"></div><p>Flugdaten: adsb.fi und adsb.lol. Strecken: adsb.lol, adsbdb.com. Fotos: planespotters.net. Regen: RainViewer. Fassung '+VER+".</p>";
  var hz=function(){$("hT").textContent=S.hmin?zahl(S.hmin*1000)+" m":"alle Höhen"};hz();$("hR").oninput=function(){S.hmin=+this.value;hz();merk();zeichne()};e.onchange=function(v){var k=v.target.dataset.s;if(!k)return;S[k]=v.target.checked;merk();if(k==="regen")regen();zeichne()};e.hidden=false;$("bEb").setAttribute("aria-expanded","true")};
 addEventListener("keydown",function(e){if(e.target===such)return;if(e.key==="Escape"){if(!$("ebenen").hidden)ebZu();else schliess()}if(e.key==="/"){e.preventDefault();such.focus()}});
 
