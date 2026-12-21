@@ -42,12 +42,9 @@ var TF={
  B.box(-5.7,59.4,5.7,61.2,"st2");
  B.box(-3.8,61.2,3.8,69.5,"st");B.arch(0,62.4,2.2,6,"win");
  B.box(-4.2,69.4,4.2,71,"st2");
- /* Spitze nach Katis Foto vom 19.12.2026 (grüne Kupferkuppel, Laterne, goldene Kugeln, Nadel, Wetterfahne); Zuordnung zur Hofkirche noch nicht sicher */
- B.sym([[71,3.4],[72.4,3.5],[73.8,3.1],[75.2,2.2],[76.3,1.2]],"cu");
- B.box(-.8,76.3,.8,78,"cu");B.arch(0,76.6,.7,1.1,"win");
- B.circ(0,78.4,.45,"au");
- B.sym([[78.8,.35],[82,.2],[84.4,.08]],"cu");
- B.circ(0,84.7,.33,"au");B.box(-.05,85,.05,86,"au");B.poly([[.05,85.3],[1.1,85.4],[.95,85.6],[1.1,85.8],[.05,85.9]],"au")},
+ /* Spitze nach Katis Nachtfoto vom 21.12.2026: helle, schlanke Haube, goldene Kugel und Kreuz */
+ B.sym([[71,3.6],[72.4,3.4],[74,2.3],[75.6,1.7],[77.5,1.15],[79.6,.8],[81,.75],[81.2,1],[81.7,1]],"pa");
+ B.sym([[81.7,.4],[82.7,.3]],"sl");B.circ(0,83.3,.62,"au");B.box(-.11,83.9,.11,86,"au");B.box(-.65,85,.65,85.25,"au")},
 "Kreuzkirche":function(B){
  B.box(-8.5,0,8.5,50,"st");B.arch(0,6,4.5,13,"win");B.arch(-4,28,2,8,"win");B.arch(4,28,2,8,"win");
  B.box(-9.3,49.5,9.3,52,"st2");
@@ -67,5 +64,20 @@ var TF={
  B.sym([[90,1.15],[93.5,1.05],[94,1.35],[94.6,1.1],[95.2,.6]],"cu");
  /* Rathausmann, 4,9 m, golden, mit ausgestrecktem Arm */
  B.poly([[-.45,95.2],[-.05,95.2],[-.02,97.3],[.02,97.3],[.05,95.2],[.45,95.2],[.4,97.4],[.5,99.1],[.9,99],[1.5,99.15],[1.5,99.35],[.6,99.4],[.3,99.35],[-.3,99.35],[-.55,99.1],[-.5,97.4]],"au");
- B.circ(0,99.7,.33,"au")}
+ B.circ(0,99.7,.33,"au")},
+"Schloss, Südwestturm":schlossturm,
+"Schloss, Südostturm":schlossturm
 };
+/* Runde Ecktürme an der Südseite des Schlosses. Obere Teile nach Katis Nachtfotos vom 21.12.2026 (kleine grüne Kuppel auf offener Laterne, Nadel, goldene Kugel, Wetterfahne). Große Kuppel nach dem Luftbild, der Schaft darunter vereinfacht. */
+function schlossturm(B){
+ B.box(-4.1,0,4.1,28.5,"st");
+ [6,13,20].forEach(function(y){[-2.2,0,2.2].forEach(function(x){B.arch(x,y,1,3,"win")})});
+ B.box(-4.5,28,4.5,29,"st2");
+ B.sym([[29,4],[30,4.1],[31,3.8],[32,3],[32.8,1.9],[33.3,1.35]],"cu");
+ B.box(-1.35,33.3,1.35,33.8,"cu");B.box(-1.1,33.8,1.1,35.8,"pa");
+ [-.62,0,.62].forEach(function(x){B.arch(x,34,.4,1.5,"win")});
+ B.box(-1.3,35.8,1.3,36.4,"pa");
+ B.sym([[36.4,.95],[37,.98],[37.5,.8],[37.9,.35],[38.1,.3],[38.3,.42],[38.6,.42],[38.8,.25],[39.6,.17],[42,.07]],"cu");
+ B.circ(0,42.2,.3,"au");B.box(-.03,42.5,.03,45,"cu");
+ B.poly([[-.5,43.1],[-.25,43.35],[-.45,43.7],[0,43.5],[.45,43.7],[.25,43.35],[.5,43.1],[0,43.25]],"cu");
+ B.poly([[-.55,44.2],[.1,44.3],[.75,44.35],[.75,44.45],[.1,44.65],[-.3,44.55],[-.6,44.6]],"cu")}

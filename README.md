@@ -11,6 +11,7 @@ Adresse: https://nachteule-kati.github.io/himmel/
 - Lage und Größe von Galaxien und Nebeln: [OpenNGC](https://github.com/mattiaverga/OpenNGC), CC BY-SA 4.0
 - Entfernungen: Wikipedia („List of Messier objects“ und die Artikel zu den einzelnen Nebeln, gerundet)
 - Missweisung des Kompasses: World Magnetic Model 2025 (NOAA/NCEI, gemeinfrei) über das npm-Paket geomagnetism
+- Lage der Türme am Schloss, der Hofkirche und der Frauenkirche: Luftbild (DOP), GeoSN, dl-de/by-2-0
 - Turmhöhen: dresden.de, Wikipedia; Ansichten nach Fotos vereinfacht selbst gezeichnet (tuerme.js)
 - Milchstraße: Panorama von Axel Mellinger (Universität Potsdam), über die Stellarium-Sammlung; Weitergabe und Bearbeitung mit Namensnennung erlaubt. Für die App in galaktische Koordinaten umgerechnet.
 - Flugzeuge live: [adsb.lol](https://adsb.lol) (Daten unter ODbL), Ersatz [adsb.fi](https://adsb.fi), Strecken und Fluggesellschaften: [adsbdb.com](https://www.adsbdb.com), abgerufen über den Lesedienst r.jina.ai; Flaggen: [flagcdn.com](https://flagcdn.com)
