@@ -503,8 +503,8 @@ function fill(){if(!sel)return;var I=info(),b=$("ib");b.textContent="";b.appendC
   w.appendChild(v);b.appendChild(w)});
  if(I.x)b.appendChild(el("p","text",I.x));
  if(I.a){
-  /* iPhone: eigenes Schema der Flightradar24-App (fr24://). Über den Web-Link ging nach der App sofort noch der Browser auf. Die Flugnummer kommt zusätzlich in die Zwischenablage. */
-  if(IOS){var nr=sel.o.cs||sel.o.reg,ap=el("a","fr24","In der Flightradar24-App öffnen");ap.href="fr24://"+encodeURIComponent(nr);ap.addEventListener("click",function(){try{navigator.clipboard.writeText(nr).then(function(){melde(nr+" ist kopiert, falls du in der App danach suchen musst.",5000)}).catch(function(){})}catch(e){}});b.appendChild(ap)}
+  /* iPhone: eigenes Schema der Flightradar24-App (fr24://). Bekommt die App einen Link nur mit Flugnummer, reicht sie ihn sofort an Safari weiter (ihre eigenen Links enthalten zusätzlich eine interne Flug-Kennung, die wir nicht haben). Deshalb ohne Flugnummer öffnen und sie in die Zwischenablage legen. */
+  if(IOS){var nr=sel.o.cs||sel.o.reg,ap=el("a","fr24","In der Flightradar24-App öffnen");ap.href="fr24://";ap.addEventListener("click",function(){try{navigator.clipboard.writeText(nr).then(function(){melde(nr+" ist kopiert. In Flightradar24 oben in die Suche einfügen.",5000)}).catch(function(){})}catch(e){}});b.appendChild(ap)}
   var lk=el("a",IOS?"fr24 web":"fr24",IOS?"Website öffnen":I.a[1]);lk.href=I.a[0];lk.target="_blank";lk.rel="noopener";b.appendChild(lk)}if(sel.k==="star"&&sel.o.ly&&sel.o.ly<3000){var a=el("button","gjb",SET.gj.length?"Geburtsjahre ändern":"Geburtsjahre eintragen");a.onclick=gjEdit;b.appendChild(a)}if(I.q)b.appendChild(el("p","quelle",I.q))}
 function gjEdit(){var t=window.prompt("Namen und Geburtsjahre, mit Komma getrennt.\nZum Beispiel: Kati 1985, Rob 1971\nSie bleiben nur auf diesem Gerät.",SET.gj.map(function(p){return p[0]+" "+p[1]}).join(", "));if(t===null)return;SET.gj=gjParse(t);save();fill();melde(SET.gj.length?SET.gj.length+" Geburtsjahre gespeichert.":"Geburtsjahre gelöscht.")}
 function selPos(){var h=hv(sel);return h&&proj(h)}
