@@ -76,11 +76,12 @@ function startSens(){sens.decl=declAt(ort.lat,ort.lon);
   return DeviceOrientationEvent.requestPermission().then(function(r){if(r==="granted")go();else{melde("Kompass nicht erlaubt. Du kannst mit dem Finger umschauen.");mode="hand";btn()}}).catch(function(){melde("Kompass gerade nicht verfügbar.");mode="hand";btn()});
  go();return Promise.resolve()}
 function wake(){try{if(navigator.wakeLock&&!lock)navigator.wakeLock.request("screen").then(function(l){lock=l;l.addEventListener("release",function(){lock=null})}).catch(function(){})}catch(e){}}
-function getOrt(){if(!navigator.geolocation)return;
+/* iOS merkt sich die Erlaubnis für Webseiten nicht dauerhaft. Deshalb nur fragen, wenn noch kein Standort gespeichert ist oder der Nutzer ihn neu bestimmen will (hand). */
+function getOrt(hand){if(!navigator.geolocation||(SET.ort&&!hand))return;if(hand)melde("Standort wird bestimmt …");
  navigator.geolocation.getCurrentPosition(function(p){var c=p.coords;ort.lat=c.latitude;ort.lon=c.longitude;ort.acc=c.accuracy;ort.echt=true;
   ort.el=(c.altitude!=null&&c.altitudeAccuracy!=null&&c.altitudeAccuracy<30)?c.altitude:(dist(DRESDEN.lat,DRESDEN.lon)<25000?DRESDEN.el:Math.max(0,c.altitude||100));
-  SET.ort={lat:+ort.lat.toFixed(5),lon:+ort.lon.toFixed(5),el:Math.round(ort.el)};save();setObs();sens.decl=declAt(ort.lat,ort.lon);R=null;planT=0;status()},
-  function(){status()},{enableHighAccuracy:true,timeout:20000,maximumAge:120000})}
+  SET.ort={lat:+ort.lat.toFixed(5),lon:+ort.lon.toFixed(5),el:Math.round(ort.el)};save();setObs();sens.decl=declAt(ort.lat,ort.lon);R=null;planT=0;FL.wait=0;status();if(hand)melde("Standort aktualisiert.")},
+  function(){status();if(hand)melde("Standort nicht bekommen. Der bisherige bleibt.")},{enableHighAccuracy:true,timeout:20000,maximumAge:120000})}
 function dist(la,lo){var dN=(la-ort.lat)*111133,dE=(lo-ort.lon)*111320*Math.cos(ort.lat*D);return Math.hypot(dN,dE)}
 
 /* ---------- WebGL ---------- */
@@ -442,6 +443,11 @@ $("passt").onclick=function(){if(!ausZiel||!tgt)return;var z=ausZiel;if(z.k!=="t
 /* ---------- Start ---------- */
 $("los").onclick=function(){$("start").hidden=true;getOrt();startSens()};
 $("ohne").onclick=function(){$("start").hidden=true;mode="hand";btn();getOrt()};
+$("status").onclick=function(){getOrt(true)};
+if(SET.ort){$("los").textContent="Kompass starten";$("ortNeu").hidden=false;$("ortNeu").onclick=function(){getOrt(true)};
+ /* Gilt die Kompass-Erlaubnis noch, geht es ohne Startkarte weiter. Ohne Fingertipp fragt iOS hier nicht nach, sondern lehnt ab, dann bleibt die Karte stehen. */
+ try{if(typeof DeviceOrientationEvent!=="undefined"&&typeof DeviceOrientationEvent.requestPermission==="function"&&!par.has("start"))
+  DeviceOrientationEvent.requestPermission().then(function(r){if(r==="granted"&&!$("start").hidden){$("start").hidden=true;startSens()}}).catch(function(){})}catch(e){}}
 if(par.get("start")==="0")$("start").hidden=true;
 
 /* ---------- Takt ---------- */
