@@ -206,7 +206,7 @@ function karteFlug(p){var w=wer(p),rolle=(p.mil||p.gov)&&(ROLLE[p.ty]||ROLLB[p.t
  malRoute(p);malFoto(p);malProfil(p);blattWerte()}
 function setz(k,v){var e=$("inhalt").querySelector('[data-w="'+k+'"]');if(e&&e.textContent!==v)e.textContent=v}
 function blattWerte(){var p=sel;if(!p||p.k!=="ac")return;var t=now(),o=ort(p,t),h=heim(),m=p.ft==null?null:p.ft*.3048,a=alter(p,t),d=dist(h[0],h[1],o[0],o[1]),v=p.vr*.00508;
- setz("h",p.grund?"Boden":m==null?"?":zahl(Math.round(m/10)*10)+" m");setz("hf",p.grund||m==null?"":zahl(p.ft)+" Fuß");setz("g",zahl(p.gs*NM)+");setz("gk",zahl(p.gs)+" Knoten");
+ setz("h",p.grund?"Boden":m==null?"?":zahl(Math.round(m/10)*10)+" m");setz("hf",p.grund||m==null?"":zahl(p.ft)+" Fuß");setz("g",zahl(p.gs*NM));setz("gk",zahl(p.gs)+" Knoten");
  var st=Math.abs(p.vr)<200||p.grund;$("iVn").textContent=st?"Steigen":p.vr>0?"Steigt":"Sinkt";setz("v",st?"0 m/s":zahl(Math.abs(v))+" m/s");setz("vt",st?p.grund?"am Boden":"hält Höhe":p.vr>0?"nach oben":"nach unten");
  setz("d",km(d));var b=(Math.atan2(Math.sin((o[1]-h[1])*D)*Math.cos(o[0]*D),Math.cos(h[0]*D)*Math.sin(o[0]*D)-Math.sin(h[0]*D)*Math.cos(o[0]*D)*Math.cos((o[1]-h[1])*D))/D+360)%360;setz("dr","im "+richt(b));
  setz("ri","nach "+richt(p.tr)+", "+Math.round(p.tr)+"°");setz("sq",p.sq||"keiner");setz("al",a<3?"gerade eben":a<100?"vor "+Math.round(a)+" Sekunden":"vor "+Math.round(a/60)+" Minuten");
