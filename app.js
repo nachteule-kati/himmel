@@ -301,7 +301,7 @@ function drawPlanes(day){if(!SET.flug||!live())return;var t=Date.now(),n=0;
   cx.save();cx.translate(p.x,p.y);cx.rotate(ang);cx.beginPath();FSH.forEach(function(s,k){k?cx.lineTo(s[0]*z,s[1]*z):cx.moveTo(s[0]*z,s[1]*z)});cx.closePath();
   cx.fillStyle="rgba("+c+","+al+")";cx.strokeStyle="rgba(4,10,24,.8)";cx.lineWidth=1.5;cx.stroke();cx.fill();cx.restore();
   if((t+parseInt(o.p.hex.slice(-2),16)*7)%1300<110)glow(p.x,p.y,12,"255,255,255",.9);
-  hits.push({x:p.x,y:p.y,r:28,k:"plane",o:o.p});
+  hits.push({x:p.x,y:p.y,r:42,k:"plane",o:o.p,l:SET.namen&&n<12?72:0});
   if(SET.namen&&n<12){txt(flName(o.p),p.x+z+5,p.y-7,.92*al,c,12,700);txt(km(q.r*1000),p.x+z+5,p.y+8,.72*al,"230,225,210",11,600);n++}})}
 /* Meldungen: fliegt gleich fast über dich hinweg, oder dicht am Mond vorbei (geradeaus weitergerechnet, höchstens 2 Minuten) */
 function mondH(d){var e=A.Equator("Moon",d,obs,true,true),h=A.Horizon(d,obs,e.ra,e.dec);return vAA(h.azimuth,h.altitude)}
@@ -507,7 +507,9 @@ function selPos(){var h=hv(sel);return h&&proj(h)}
 function zeig(h){panelZu();sel={k:h.k,o:h.o};fill();$("info").classList.add("zeig")}
 function zu(){sel=null;$("info").classList.remove("zeig")}
 $("ix").onclick=zu;setInterval(function(){if(sel&&!document.hidden)fill()},2000);
-function tapAt(x,y){var best=null,bd=1;hits.forEach(function(h){var r=Math.hypot(h.x-x,h.y-y)/h.r;if(r<bd){bd=r;best=h}});
+/* Flugzeuge haben Vorrang (auch über ihre Beschriftung), dann Satelliten, dann alles andere */
+function tapAt(x,y){var best=null,bd=1;["plane","sat"].forEach(function(k){if(best)return;hits.forEach(function(h){if(h.k!==k)return;var r=Math.hypot(x-Math.max(h.x,Math.min(h.x+(h.l||0),x)),h.y-y)/h.r;if(r<bd){bd=r;best=h}})});
+ if(!best)hits.forEach(function(h){var r=Math.hypot(h.x-x,h.y-y)/h.r;if(r<bd){bd=r;best=h}});
  if(!best){var l=lim(),bm=99,bi=-1;for(var i=0;i<STARS.length;i++){var s=STARS[i];if(s[2]>l)continue;var p=proj(hor(vRD(s[0],s[1])));if(!p||p.z<0)continue;var dd=Math.hypot(p.x-x,p.y-y);if(dd<22&&s[2]-dd/10<bm){bm=s[2]-dd/10;bi=i}}
   if(bi>=0)best={k:"fstar",o:{v:vRD(STARS[bi][0],STARS[bi][1]),m:STARS[bi][2]}}}
  if(best)zeig(best);else{if(offen)panelZu();zu();GUIDE=null}}
