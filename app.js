@@ -49,14 +49,16 @@ function on(p,m){return p&&p.z>0&&p.x>-m&&p.x<W+m&&p.y>-m&&p.y<H+m}
 var sens={ok:false,R:null,d0:null,cal:0,last:0,hd:0,decl:0},tgt=null;
 function declAt(la,lo){var i=(Math.max(-80,Math.min(79.99,la))+80)/5,j=(((lo+180)%360)+360)%360/5,i0=Math.floor(i),j0=Math.floor(j),fi=i-i0,fj=j-j0,j1=(j0+1)%73,g=function(a,b){return DECL[a*73+b]/10};
  return(g(i0,j0)*(1-fj)+g(i0,j1)*fj)*(1-fi)+(g(i0+1,j0)*(1-fj)+g(i0+1,j1)*fj)*fi}
-function onOri(e){if(e.alpha==null||e.beta==null||e.gamma==null)return;
+function onOri(e){sens.roh=true;if(e.alpha==null||e.beta==null||e.gamma==null)return;sens.ev=true;
  var a=e.alpha*D,b=e.beta*D,g=e.gamma*D,cA=Math.cos(a),sA=Math.sin(a),cB=Math.cos(b),sB=Math.sin(b),cG=Math.cos(g),sG=Math.sin(g);
  /* Spalten: Geräteachsen x (rechts), y (oben), z (aus dem Bildschirm) in Ost, Nord, Oben */
  var X=[cA*cG-sA*sB*sG,cG*sA+cA*sB*sG,-cB*sG],Y=[-cB*sA,cA*cB,sB],Z=[cA*sG+cG*sA*sB,sA*sG-cA*cG*sB,cB*cG];
- var hd=null;
- if(typeof e.webkitCompassHeading==="number"&&e.webkitCompassHeading>=0){if(cB>.34&&(e.webkitCompassAccuracy==null||e.webkitCompassAccuracy<0||e.webkitCompassAccuracy<40))hd=e.webkitCompassHeading+sens.decl}
+ var hd=null,grob=false;
+ if(typeof e.webkitCompassHeading==="number"&&e.webkitCompassHeading>=0){var gut=cB>.34&&(e.webkitCompassAccuracy==null||e.webkitCompassAccuracy<0||e.webkitCompassAccuracy<40);
+  /* Fast aufrecht oder ungenau: nur als vorläufige Richtung nehmen, bis eine gute kommt */
+  if(gut||(cB>.1&&!sens.n)){hd=e.webkitCompassHeading+sens.decl;grob=!gut}}
  else if(e.absolute===true||e.type==="deviceorientationabsolute"){hd=(360-e.alpha)%360;if(cB<.34)hd=null}
- if(hd!==null){var d0=hd+e.alpha;if(sens.d0===null)sens.d0=d0;else{var k=sens.n<20?.25:.02;sens.d0+=wrap(d0-sens.d0)*k}sens.n=(sens.n||0)+1}
+ if(hd!==null){var d0=hd+e.alpha;if(sens.d0===null||(!sens.n&&!grob))sens.d0=d0;else{var k=sens.n<20?.25:.02;sens.d0+=wrap(d0-sens.d0)*k}if(!grob)sens.n=(sens.n||0)+1}
  if(sens.d0===null)return;
  var ang=(screen.orientation&&typeof screen.orientation.angle==="number")?screen.orientation.angle:(window.orientation||0),ca=Math.cos(ang*D),sa=Math.sin(ang*D);
  var RR=[X[0]*ca-Y[0]*sa,X[1]*ca-Y[1]*sa,X[2]*ca-Y[2]*sa],UU=[X[0]*sa+Y[0]*ca,X[1]*sa+Y[1]*ca,X[2]*sa+Y[2]*ca],FF=[-Z[0],-Z[1],-Z[2]];
@@ -72,7 +74,12 @@ function lerp(a,b,k){return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2
 var hoert=false,lock=null;
 function startSens(){sens.decl=declAt(ort.lat,ort.lon);
  var go=function(){if(!hoert){hoert=true;addEventListener("deviceorientation",onOri);addEventListener("deviceorientationabsolute",onOri)}mode="sensor";btn();wake();
-  setTimeout(function(){if(!sens.ok){mode="hand";btn();melde("Kein Kompass gefunden. Du kannst mit dem Finger umschauen.")}},2500)};
+  warte(performance.now())};
+ /* Nicht vorschnell aufgeben: Bei aufrecht gehaltenem Handy liefert der Kompass keine brauchbare Richtung. Dann bitten, es kurz flach zu halten, und weiter warten. */
+ function warte(t0){clearTimeout(sens.w);sens.w=setTimeout(function(){if(mode!=="sensor"||sens.ok)return;var t=performance.now()-t0;
+  if(sens.ev){if(t<45000){melde("Halte das Handy kurz flach vor dich, wie beim Lesen. Dann findet es die Richtung.",3500);warte(t0);return}}
+  else if(t<7000){removeEventListener("deviceorientation",onOri);addEventListener("deviceorientation",onOri);warte(t0);return}
+  mode="hand";btn();melde(sens.ev?"Das Handy meldet keine Himmelsrichtung. Bewege es in einer Acht und tippe dann auf „Kompass“.":"Der Lagesensor liefert keine Daten"+(sens.roh?" (leere Werte)":"")+". Tippe noch einmal auf „Kompass“.",7000)},1500)}
  if(typeof DeviceOrientationEvent!=="undefined"&&typeof DeviceOrientationEvent.requestPermission==="function")
   return DeviceOrientationEvent.requestPermission().then(function(r){if(r==="granted")go();else{melde("Kompass nicht erlaubt. Du kannst mit dem Finger umschauen.");mode="hand";btn()}}).catch(function(){melde("Kompass gerade nicht verfügbar.");mode="hand";btn()});
  go();return Promise.resolve()}
