@@ -34,9 +34,9 @@ button:focus-visible{outline:2px solid var(--mond);outline-offset:2px}
 
 /* Leiste unten */
 #leiste{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 10px);display:flex;gap:2px;border-radius:20px;padding:4px;max-width:calc(100vw - 16px)}
-#leiste button{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:54px;min-height:52px;padding:6px 6px 4px;border-radius:16px;font-size:11px;color:var(--leise)}
-#leiste button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#leiste button[aria-pressed="true"]{color:var(--mond);background:rgba(255,230,163,.1)}
+#leiste button,.kacheln button{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:54px;min-height:52px;padding:6px 6px 4px;border-radius:16px;font-size:11px;color:var(--leise)}
+#leiste button svg,.kacheln button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#leiste button[aria-pressed="true"],.kacheln button[aria-pressed="true"]{color:var(--mond);background:rgba(255,230,163,.1)}
 
 /* Infokarte */
 #info{position:fixed;z-index:6;left:calc(var(--sl) + 10px);right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 76px);max-width:460px;margin:auto;border-radius:20px;padding:14px 16px 12px;transform:translateY(20px);opacity:0;pointer-events:none;transition:.2s;max-height:52vh;overflow:auto;touch-action:pan-y;-webkit-user-select:text;user-select:text}
@@ -78,6 +78,34 @@ body.align #aus{display:flex}
 body.align #kreuz{display:block}
 #melde{position:fixed;z-index:9;left:50%;top:calc(var(--st) + 60px);transform:translate(-50%,-10px);opacity:0;transition:.25s;border-radius:14px;padding:8px 14px;font-size:14px;pointer-events:none;max-width:88vw;text-align:center}
 #melde.zeig{opacity:1;transform:translate(-50%,0)}
+
+/* Blätter */
+.blatt{position:fixed;z-index:6;left:calc(var(--sl) + 10px);right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 80px);max-width:460px;margin:auto;border-radius:22px;padding:14px 16px;background:rgba(9,20,44,.86)}
+.blatt.hoch{top:calc(var(--st) + 60px);display:flex;flex-direction:column}
+.blatt[hidden],#rot[hidden],#zurueck[hidden]{display:none}
+.blatt h2{margin:0 40px 10px 0;font-size:21px;line-height:1.2}
+.blatt h3{margin:16px 0 4px;font-size:13px;color:var(--mond);font-weight:650}
+.px{position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:50%;font-size:22px;line-height:1;color:var(--leise)}
+.roll{flex:1;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;margin:0 -6px;padding:0 6px}
+input{font:inherit;font-size:16px;color:var(--ink);-webkit-user-select:text;user-select:text}
+#sFeld,#zDat{width:100%;min-height:44px;border-radius:14px;border:1px solid var(--rand);background:rgba(255,255,255,.07);padding:0 14px;-webkit-appearance:none;appearance:none}
+.chips{display:flex;gap:6px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none;margin:10px -4px;padding:0 4px;flex:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:40px;padding:0 13px;border-radius:20px;background:rgba(255,255,255,.08);font-size:14px;font-weight:600}
+.chip[aria-pressed="true"]{background:var(--mond);color:#14213f}
+.ez{display:flex;width:100%;gap:12px;align-items:center;justify-content:space-between;text-align:left;padding:9px 0;min-height:48px;border-top:1px solid var(--rand)}
+.el b{display:block;font-weight:650}.el small{display:block;color:var(--leise);font-size:13px;line-height:1.35}
+.er{flex:none;font-size:13px;color:var(--leise);font-variant-numeric:tabular-nums}button.ez .er{color:var(--mond)}.matt .er,.matt b{color:var(--leise)!important}
+.leer{color:var(--leise);font-size:13px;margin:8px 0}
+.reihe{display:flex;gap:8px;align-items:center;margin:10px 0}.reihe>.chip{flex:1;padding:0 6px}.reihe span{color:var(--leise);font-size:14px}
+#zReg{width:100%;height:40px;margin:0;accent-color:var(--mond);touch-action:none}
+#zJetzt{margin:4px 0 0}
+.kacheln{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+#zurueck{position:fixed;z-index:5;left:50%;transform:translateX(-50%);top:calc(var(--st) + 60px);min-height:40px;padding:0 18px;border-radius:20px;background:var(--mond);color:#14213f;font-weight:700;font-size:14px;white-space:nowrap}
+.blatt.hoch{top:calc(var(--st) + 108px)}
+#melde{top:calc(var(--st) + 110px)}
+#blick{white-space:nowrap;flex:none}#info .zeile span{flex-shrink:0;max-width:46%}
+/* Rotlicht: nur der Rotanteil bleibt übrig */
+#rot{position:fixed;inset:0;z-index:50;background:#f00;mix-blend-mode:multiply;pointer-events:none}
 </style>
 </head>
 <body>
@@ -94,11 +122,47 @@ body.align #kreuz{display:block}
 
 <nav id="leiste" class="glas" aria-label="Steuerung">
   <button id="bKompass" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Kompass</button>
+  <button id="bSuche" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>Suche</button>
+  <button id="bHeute" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>Heute</button>
+  <button id="bZeit" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>Zeit</button>
+  <button id="bMehr" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>Mehr</button>
+</nav>
+
+<section id="suche" class="glas blatt hoch" hidden><button class="px" type="button" aria-label="Schließen">×</button>
+  <h2>Suche</h2>
+  <form id="sForm" action="#"><input id="sFeld" type="search" placeholder="Andromeda, Jupiter, Orion …" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="Objekt suchen"></form>
+  <div id="sFilt" class="chips"></div>
+  <div id="sListe" class="roll"></div>
+</section>
+<section id="heute" class="glas blatt hoch" hidden><button class="px" type="button" aria-label="Schließen">×</button>
+  <h2 id="hTitel">Heute Abend</h2>
+  <div id="hInhalt" class="roll"></div>
+</section>
+<section id="zeit" class="glas blatt" hidden><button class="px" type="button" aria-label="Schließen">×</button>
+  <h2 id="zText">Jetzt</h2>
+  <input id="zReg" type="range" min="-720" max="720" step="1" value="0" aria-label="Zeit, 12 Stunden vor und zurück">
+  <div class="reihe"><button type="button" class="chip" data-d="-1">1 Tag zurück</button><button id="zFast" type="button" class="chip">Zeitraffer</button><button type="button" class="chip" data-d="1">1 Tag vor</button></div>
+  <label class="reihe" for="zDat"><span>Datum</span><input id="zDat" type="datetime-local" min="1900-01-02T00:00" max="2099-12-31T23:59"></label>
+  <div id="zChips" class="chips"></div>
+  <button id="zJetzt" type="button" class="zweit">Zurück zu jetzt</button>
+</section>
+<section id="mehr" class="glas blatt" hidden><button class="px" type="button" aria-label="Schließen">×</button>
+  <h2>Mehr</h2>
+  <div class="kacheln">
   <button id="bAus" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Ausrichten</button>
   <button id="bLinien" type="button" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="5" cy="17" r="1.6"/><circle cx="11" cy="9" r="1.6"/><circle cx="19" cy="6" r="1.6"/><circle cx="17" cy="16" r="1.6"/><path d="M6.2 15.6l3.6-5.2M12.5 8.5l5-2M11.9 10.3l4.4 4.6"/></svg>Linien</button>
-  <button id="bFlug" type="button" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M21 12.5l-8-3.5V4.5a1.5 1.5 0 0 0-3 0V9l-7 3.5V14l7-1.8V17l-2 1.3V20l3.5-1 3.5 1v-1.7L13 17v-4.8l8 1.8z"/></svg>Flugzeuge</button>
   <button id="bNamen" type="button" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M5 18L10 6l5 12M7 14h6M16 18h4M18 10v8"/></svg>Namen</button>
-</nav>
+  <button id="bFlug" type="button" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M21 12.5l-8-3.5V4.5a1.5 1.5 0 0 0-3 0V9l-7 3.5V14l7-1.8V17l-2 1.3V20l3.5-1 3.5 1v-1.7L13 17v-4.8l8 1.8z"/></svg>Flugzeuge</button>
+  <button id="bSat" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9.5 9.5l5 5M13 7l4 4-2.5 2.5-4-4zM4 8l3-3 3.5 3.5-3 3zM13.5 16.5l3-3L20 17l-3 3z"/><path d="M7 14a4 4 0 0 0 3 3"/></svg>Satelliten</button>
+  <button id="bFig" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20c2-6 1-9 4-11 0-3 2-5 4-5l1 3c4 0 6 3 6 6l-4-1c1 3-1 5-2 8"/></svg>Figuren</button>
+  <button id="bRot" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg>Rotlicht</button>
+  <button id="bOrt" type="button"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0C18.500 15 12 21 12 21z"/><circle cx="12" cy="10" r="2.3"/></svg>Standort</button>
+  <button id="bGj" type="button"><svg viewBox="0 0 24 24"><path d="M12 3l2.600 5.700 6.200.700-4.600 4.200 1.200 6.100L12 16.600 6.600 19.700l1.200-6.100L3.200 9.400l6.200-.700z"/></svg>Eure Sterne</button>
+  <button id="bNeu" type="button"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2-5M19 4v4h-4"/></svg>Neu laden</button>
+  </div>
+</section>
+<button id="zurueck" type="button" hidden>Zurück zu jetzt</button>
+<div id="rot" hidden></div>
 
 <section id="info" class="glas" aria-live="polite">
   <button id="ix" type="button" aria-label="Schließen">×</button>
@@ -118,16 +182,18 @@ body.align #kreuz{display:block}
     <button id="los" class="gross" type="button">Kompass und Standort nutzen</button>
     <button id="ohne" class="zweit" type="button">Ohne Kompass umschauen</button>
     <button id="ortNeu" class="zweit" type="button" hidden>Standort neu bestimmen</button>
-    <p class="klein">Dein genauer Standort bleibt auf diesem Handy. Für die Flugzeuge wird nur die Gegend abgefragt, auf etwa 10 km gerundet. <a href="https://github.com/nachteule-kati/himmel#quellen" style="color:inherit">Quellen und Lizenzen</a></p>
+    <p class="klein">Dein genauer Standort bleibt auf diesem Handy. Für Flugzeuge und Wolken wird nur die Gegend abgefragt, auf etwa 10 km gerundet. <a href="https://github.com/nachteule-kati/himmel#quellen" style="color:inherit">Quellen und Lizenzen</a></p>
   </div>
 </div>
 
 <div id="melde" class="glas" role="status"></div>
 
-<script src="astronomy.js"></script>
-<script src="sterne.js"></script>
-<script src="objekte.js"></script>
-<script src="tuerme.js"></script>
-<script src="app.js"></script>
+<script src="astronomy.js?v=20261221b"></script>
+<script src="sterne.js?v=20261221b"></script>
+<script src="objekte.js?v=20261221b"></script>
+<script src="tuerme.js?v=20261221b"></script>
+<script src="satellite.js?v=20261221b"></script>
+<script src="sagen.js?v=20261221b"></script>
+<script src="app.js?v=20261221b"></script>
 </body>
 </html>
