@@ -495,18 +495,21 @@ function info(){var o=frisch(sel).o,d=now(),I;
    a:o.cs?["https://www.flightradar24.com/"+encodeURIComponent(o.cs),"In Flightradar24 öffnen"]:o.reg?["https://www.flightradar24.com/data/aircraft/"+encodeURIComponent(o.reg.toLowerCase()),"In Flightradar24 öffnen"]:null}}
  else if(sel.k==="tower"){var g=tw(o);I={t:o.n,s:"Dresden",r:[["Höhe","etwa "+nf(o.h,1)+" m"],["Entfernung zu dir",km(g.d)],["Richtung",comp(g.az)+" ("+Math.round(g.az)+"°)"],["Spitze über dem Horizont",nf(g.alt,1)+"°"]],x:"Den Turm kannst du beim Ausrichten als Ziel nehmen.",q:"Quelle: "+o.q+". Umriss vereinfacht gezeichnet."}}
  return I}
+/* iPhone: Links ohne neues Fenster öffnen. Ein neues Fenster landet aus der Homescreen-App im eingebauten Browser, und der reicht Links nicht an installierte Apps weiter. */
+var IOS=/iPhone|iPad|iPod/.test(navigator.userAgent);
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function fill(){if(!sel)return;var I=info(),b=$("ib");b.textContent="";b.appendChild(el("h2","",I.t));b.appendChild(el("div","unter",I.s));
  I.r.forEach(function(r){var w=el("div","zeile");w.appendChild(el("span","",r[0]));var v=el("b","",r[1]);
   if(r[2]&&/^[A-Za-z]{2}$/.test(r[2])){var f=el("img","flagge");f.src="https://flagcdn.com/w40/"+r[2].toLowerCase()+".png";f.alt="";f.onerror=function(){f.remove()};v.insertBefore(f,v.firstChild)}
   w.appendChild(v);b.appendChild(w)});
  if(I.x)b.appendChild(el("p","text",I.x));
- if(I.a){var lk=el("a","fr24",I.a[1]);lk.href=I.a[0];lk.target="_blank";lk.rel="noopener";b.appendChild(lk)}if(sel.k==="star"&&sel.o.ly&&sel.o.ly<3000){var a=el("button","gjb",SET.gj.length?"Geburtsjahre ändern":"Geburtsjahre eintragen");a.onclick=gjEdit;b.appendChild(a)}if(I.q)b.appendChild(el("p","quelle",I.q))}
+ if(I.a){var lk=el("a","fr24",I.a[1]);lk.href=I.a[0];if(!IOS)lk.target="_blank";lk.rel="noopener";b.appendChild(lk)}if(sel.k==="star"&&sel.o.ly&&sel.o.ly<3000){var a=el("button","gjb",SET.gj.length?"Geburtsjahre ändern":"Geburtsjahre eintragen");a.onclick=gjEdit;b.appendChild(a)}if(I.q)b.appendChild(el("p","quelle",I.q))}
 function gjEdit(){var t=window.prompt("Namen und Geburtsjahre, mit Komma getrennt.\nZum Beispiel: Kati 1985, Rob 1971\nSie bleiben nur auf diesem Gerät.",SET.gj.map(function(p){return p[0]+" "+p[1]}).join(", "));if(t===null)return;SET.gj=gjParse(t);save();fill();melde(SET.gj.length?SET.gj.length+" Geburtsjahre gespeichert.":"Geburtsjahre gelöscht.")}
 function selPos(){var h=hv(sel);return h&&proj(h)}
 function zeig(h){panelZu();sel={k:h.k,o:h.o};fill();$("info").classList.add("zeig")}
 function zu(){sel=null;$("info").classList.remove("zeig")}
-$("ix").onclick=zu;setInterval(function(){if(sel&&!document.hidden)fill()},2000);
+$("ix").onclick=zu;var iT=0;["pointerdown","touchstart","touchmove","touchend"].forEach(function(n){$("info").addEventListener(n,function(){iT=Date.now()},{passive:true})});
+setInterval(function(){if(sel&&!document.hidden&&Date.now()-iT>4000)fill()},2000);
 /* Flugzeuge haben Vorrang (auch über ihre Beschriftung), dann Satelliten, dann alles andere */
 function tapAt(x,y){var best=null,bd=1;["plane","sat"].forEach(function(k){if(best)return;hits.forEach(function(h){if(h.k!==k)return;var r=Math.hypot(x-Math.max(h.x,Math.min(h.x+(h.l||0),x)),h.y-y)/h.r;if(r<bd){bd=r;best=h}})});
  if(!best)hits.forEach(function(h){var r=Math.hypot(h.x-x,h.y-y)/h.r;if(r<bd){bd=r;best=h}});
