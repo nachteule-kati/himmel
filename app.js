@@ -649,7 +649,14 @@ function zBsp(){var c=$("zChips");c.textContent="";demn(base()).forEach(function
 $("bSat").onclick=function(){SET.sat=!SET.sat;save();if(SET.sat){satLoad();melde("Satelliten an.")}else{if(sel&&sel.k==="sat")zu();melde("Satelliten aus.")}btn()};
 $("bFig").onclick=function(){SET.fig=!SET.fig;save();btn()};
 $("bRot").onclick=function(){SET.rot=!SET.rot;save();btn();if(SET.rot)melde("Rotlicht an. Stell die Bildschirmhelligkeit am besten auch herunter.")};
-$("bOrt").onclick=function(){getOrt(true)};$("bGj").onclick=gjEdit;$("bNeu").onclick=function(){location.reload()};
+$("bOrt").onclick=function(){getOrt(true)};$("bGj").onclick=gjEdit;/* Fassung: steht in index.html und in fassung.txt. Ist die auf dem Server neuer, erscheint ein Knopf. Geladen wird mit neuer Adresse, damit kein Zwischenspeicher die alte Seite liefert. */
+var VER=(document.querySelector('meta[name="fassung"]')||{}).content||"?",vNeu="";$("fass").textContent="Fassung "+VER;
+function verHol(){return fetch("fassung.txt?"+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){t=t.trim();if(!/^\d+$/.test(t))throw 0;return t})}
+function verLad(v){location.replace(location.pathname+"?f="+v+"-"+Date.now())}
+function verPruef(){if(document.hidden)return;verHol().then(function(v){vNeu=v;$("neuDa").hidden=!(Number(v)>Number(VER))}).catch(function(){})}
+$("neuDa").onclick=function(){verLad(vNeu)};
+$("bNeu").onclick=function(){melde("Wird geladen …");verHol().catch(function(){return VER}).then(verLad)};
+verPruef();setInterval(verPruef,3e5);document.addEventListener("visibilitychange",verPruef);
 
 /* ---------- Start ---------- */
 $("los").onclick=function(){$("start").hidden=true;getOrt();startSens()};

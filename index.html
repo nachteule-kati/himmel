@@ -11,6 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Himmel">
 <link rel="apple-touch-icon" href="bilder/icon.png">
 <link rel="manifest" href="manifest.json">
+<meta name="fassung" content="22">
 <title>Himmel</title>
 <style>
 :root{color-scheme:dark;--ink:#eef3ff;--leise:#aebde3;--mond:#ffe6a3;--glas:rgba(10,22,48,.72);--rand:rgba(170,195,255,.18);
@@ -101,6 +102,8 @@ input{font:inherit;font-size:16px;color:var(--ink);-webkit-user-select:text;user
 #zReg{width:100%;height:40px;margin:0;accent-color:var(--mond);touch-action:none}
 #zJetzt{margin:4px 0 0}
 .kacheln{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+#fass{font-size:13px;font-weight:400;color:var(--leise);margin-left:6px}
+#neuDa{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 84px);min-height:44px;padding:0 20px;border-radius:22px;background:var(--mond);color:#14213f;font-weight:700;font-size:15px;white-space:nowrap}#neuDa[hidden]{display:none}
 #zurueck{position:fixed;z-index:5;left:50%;transform:translateX(-50%);top:calc(var(--st) + 60px);min-height:40px;padding:0 18px;border-radius:20px;background:var(--mond);color:#14213f;font-weight:700;font-size:14px;white-space:nowrap}
 .blatt.hoch{top:calc(var(--st) + 108px)}
 #melde{top:calc(var(--st) + 110px)}
@@ -148,7 +151,7 @@ input{font:inherit;font-size:16px;color:var(--ink);-webkit-user-select:text;user
   <button id="zJetzt" type="button" class="zweit">Zurück zu jetzt</button>
 </section>
 <section id="mehr" class="glas blatt" hidden><button class="px" type="button" aria-label="Schließen">×</button>
-  <h2>Mehr</h2>
+  <h2>Mehr <small id="fass"></small></h2>
   <div class="kacheln">
   <button id="bAus" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Ausrichten</button>
   <button id="bLinien" type="button" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="5" cy="17" r="1.6"/><circle cx="11" cy="9" r="1.6"/><circle cx="19" cy="6" r="1.6"/><circle cx="17" cy="16" r="1.6"/><path d="M6.2 15.6l3.6-5.2M12.5 8.5l5-2M11.9 10.3l4.4 4.6"/></svg>Linien</button>
@@ -162,6 +165,7 @@ input{font:inherit;font-size:16px;color:var(--ink);-webkit-user-select:text;user
   <button id="bNeu" type="button"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2-5M19 4v4h-4"/></svg>Neu laden</button>
   </div>
 </section>
+<button id="neuDa" type="button" hidden>Neue Fassung da, jetzt laden</button>
 <button id="zurueck" type="button" hidden>Zurück zu jetzt</button>
 <div id="rot" hidden></div>
 
@@ -189,12 +193,12 @@ input{font:inherit;font-size:16px;color:var(--ink);-webkit-user-select:text;user
 
 <div id="melde" class="glas" role="status"></div>
 
-<script src="astronomy.js?v=20261221h"></script>
-<script src="sterne.js?v=20261221h"></script>
-<script src="objekte.js?v=20261221h"></script>
-<script src="tuerme.js?v=20261221h"></script>
-<script src="satellite.js?v=20261221h"></script>
-<script src="sagen.js?v=20261221h"></script>
-<script src="app.js?v=20261221h"></script>
+<script src="astronomy.js?v=22"></script>
+<script src="sterne.js?v=22"></script>
+<script src="objekte.js?v=22"></script>
+<script src="tuerme.js?v=22"></script>
+<script src="satellite.js?v=22"></script>
+<script src="sagen.js?v=22"></script>
+<script src="app.js?v=22"></script>
 </body>
 </html>
