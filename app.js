@@ -506,12 +506,14 @@ function fill(){if(!sel)return;var I=info(),b=$("ib");b.textContent="";b.appendC
  if(I.a){var lk=el("a","fr24",I.a[1]);lk.href=I.a[0];if(!IOS)lk.target="_blank";lk.rel="noopener";b.appendChild(lk)}if(sel.k==="star"&&sel.o.ly&&sel.o.ly<3000){var a=el("button","gjb",SET.gj.length?"Geburtsjahre ändern":"Geburtsjahre eintragen");a.onclick=gjEdit;b.appendChild(a)}if(I.q)b.appendChild(el("p","quelle",I.q))}
 function gjEdit(){var t=window.prompt("Namen und Geburtsjahre, mit Komma getrennt.\nZum Beispiel: Kati 1985, Rob 1971\nSie bleiben nur auf diesem Gerät.",SET.gj.map(function(p){return p[0]+" "+p[1]}).join(", "));if(t===null)return;SET.gj=gjParse(t);save();fill();melde(SET.gj.length?SET.gj.length+" Geburtsjahre gespeichert.":"Geburtsjahre gelöscht.")}
 function selPos(){var h=hv(sel);return h&&proj(h)}
-function zeig(h){panelZu();sel={k:h.k,o:h.o};fill();$("info").classList.add("zeig")}
+var zT=0;$("info").addEventListener("click",function(e){if(Date.now()-zT<350){e.preventDefault();e.stopPropagation()}},true);
+function zeig(h){panelZu();zT=Date.now();sel={k:h.k,o:h.o};fill();$("info").classList.add("zeig")}
 function zu(){sel=null;$("info").classList.remove("zeig")}
 $("ix").onclick=zu;var iT=0;["pointerdown","touchstart","touchmove","touchend"].forEach(function(n){$("info").addEventListener(n,function(){iT=Date.now()},{passive:true})});
 setInterval(function(){if(sel&&!document.hidden&&Date.now()-iT>4000)fill()},2000);
 /* Flugzeuge haben Vorrang (auch über ihre Beschriftung), dann Satelliten, dann alles andere */
-function tapAt(x,y){var best=null,bd=1;["plane","sat"].forEach(function(k){if(best)return;hits.forEach(function(h){if(h.k!==k)return;var r=Math.hypot(x-Math.max(h.x,Math.min(h.x+(h.l||0),x)),h.y-y)/h.r;if(r<bd){bd=r;best=h}})});
+function treffer(x,y){var best=null,bd=1;["plane","sat"].forEach(function(k){if(best)return;hits.forEach(function(h){if(h.k!==k)return;var r=Math.hypot(x-Math.max(h.x,Math.min(h.x+(h.l||0),x)),h.y-y)/h.r;if(r<bd){bd=r;best=h}})});return best}
+function tapAt(x,y,vor){var best=treffer(x,y)||vor,bd=1;
  if(!best)hits.forEach(function(h){var r=Math.hypot(h.x-x,h.y-y)/h.r;if(r<bd){bd=r;best=h}});
  if(!best){var l=lim(),bm=99,bi=-1;for(var i=0;i<STARS.length;i++){var s=STARS[i];if(s[2]>l)continue;var p=proj(hor(vRD(s[0],s[1])));if(!p||p.z<0)continue;var dd=Math.hypot(p.x-x,p.y-y);if(dd<22&&s[2]-dd/10<bm){bm=s[2]-dd/10;bi=i}}
   if(bi>=0)best={k:"fstar",o:{v:vRD(STARS[bi][0],STARS[bi][1]),m:STARS[bi][2]}}}
@@ -519,18 +521,21 @@ function tapAt(x,y){var best=null,bd=1;["plane","sat"].forEach(function(k){if(be
 
 /* ---------- Bedienung: ziehen, zoomen, antippen ---------- */
 var pts={},drag=null,pinch=null,moved=false;
-ov.addEventListener("pointerdown",function(e){if(e.button)return;ov.setPointerCapture(e.pointerId);pts[e.pointerId]={x:e.clientX,y:e.clientY};var k=Object.keys(pts);
- if(k.length===1){drag={x:e.clientX,y:e.clientY,f:unproj(e.clientX,e.clientY)};moved=false}
+/* Beim Wechsel in eine andere App kommt das Loslassen des Fingers manchmal nie an. Dann zählte jeder weitere Tipp als Zwei-Finger-Zoom. Deshalb aufräumen. */
+function loslassen(){pts={};drag=null;pinch=null}
+["pagehide","pageshow","blur"].forEach(function(n){addEventListener(n,loslassen)});document.addEventListener("visibilitychange",loslassen);
+ov.addEventListener("pointerdown",function(e){if(e.button)return;if(e.isPrimary)loslassen();try{ov.setPointerCapture(e.pointerId)}catch(x){}pts[e.pointerId]={x:e.clientX,y:e.clientY};var k=Object.keys(pts);
+ if(k.length===1){drag={x:e.clientX,y:e.clientY,f:unproj(e.clientX,e.clientY),t:Date.now(),h:treffer(e.clientX,e.clientY)};moved=false}
  else if(k.length===2){var a=pts[k[0]],b=pts[k[1]];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),fov:view.fov};drag=null;moved=true}});
 ov.addEventListener("pointermove",function(e){if(!pts[e.pointerId])return;pts[e.pointerId]={x:e.clientX,y:e.clientY};var k=Object.keys(pts);
  if(pinch&&k.length>=2){var a=pts[k[0]],b=pts[k[1]],d=Math.hypot(a.x-b.x,a.y-b.y);if(d>10)setFov(pinch.fov*pinch.d/d);return}
- if(!drag)return;if(!moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;
+ if(!drag)return;if(!moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<(mode==="sensor"?20:10))return;
  if(!moved){moved=true;schw=null;if(mode==="sensor"&&!body.classList.contains("align")){var q=aa(cam.f);view.az=q.az;view.alt=q.alt;mode="hand";GUIDE=null;btn();melde("Kompass aus. Tippe auf „Kompass“, um ihn wieder einzuschalten.")}}
  if(mode!=="hand")return;
  /* der angefasste Punkt bleibt unter dem Finger */
  var t=aa(drag.f),c=aa(unproj(e.clientX,e.clientY));view.az=(view.az+wrap(t.az-c.az)+360)%360;view.alt=Math.max(-30,Math.min(90,view.alt+(t.alt-c.alt)));cam=camFromView()});
 function up(e){if(!pts[e.pointerId])return;delete pts[e.pointerId];if(Object.keys(pts).length<2)pinch=null;
- if(drag&&!moved&&Object.keys(pts).length===0&&!body.classList.contains("align"))tapAt(e.clientX,e.clientY);if(!Object.keys(pts).length)drag=null}
+ if(drag&&!moved&&Object.keys(pts).length===0&&!body.classList.contains("align"))tapAt(e.clientX,e.clientY,drag.h);if(!Object.keys(pts).length)drag=null}
 ov.addEventListener("pointerup",up);ov.addEventListener("pointercancel",up);
 ov.addEventListener("wheel",function(e){e.preventDefault();setFov(view.fov*Math.exp(e.deltaY*.0015))},{passive:false});
 function setFov(f){view.fov=Math.max(.6,Math.min(115,f))}
@@ -656,7 +661,8 @@ if(par.get("start")==="0")$("start").hidden=true;
 
 /* ---------- Takt ---------- */
 function size(){DPR=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;[ov,$("gl")].forEach(function(c){c.width=Math.round(W*DPR);c.height=Math.round(H*DPR)})}
-var dayF=0;
+var dayF=0,raf=0;
+function weiter(){cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)}
 function frame(t){var dt=Math.min(100,t-(lastT||t));lastT=t;FDT=dt;if(FAST){setOff(OFF+dt*240);if(!(tick%8))zeitText()}schwenk(t);var d=now();
  if(!R||Math.abs(d.getTime()-Rt)>1000)updR(d);if(!planT||Math.abs(d.getTime()-planT)>5000)updPlan(d);
  if(mode==="sensor"&&tgt)smooth(dt);else{cam=camFromView();camS=null;lift=0}
@@ -665,12 +671,12 @@ function frame(t){var dt=Math.min(100,t-(lastT||t));lastT=t;FDT=dt;if(FAST){setO
  try{glDraw(t,dayF)}catch(e){}
  draw2D(d,dayF);
  var q=aa(cam.f);$("blick").textContent=C16[Math.round(q.az/22.5)%16]+" "+Math.round(q.az)+"° · "+Math.round(q.alt)+"° hoch";
- if(!document.hidden)requestAnimationFrame(frame)}
-document.addEventListener("visibilitychange",function(){if(!document.hidden){lastT=0;requestAnimationFrame(frame);if(mode==="sensor")wake()}});
+ if(!document.hidden)weiter()}
+document.addEventListener("visibilitychange",function(){if(!document.hidden){lastT=0;weiter();if(mode==="sensor")wake()}});
 addEventListener("resize",size);
 size();
 try{initGL()}catch(e){melde("Dieses Gerät kann den Sternenhimmel nicht zeichnen ("+e.message+").")}
-btn();requestAnimationFrame(frame);
+btn();weiter();addEventListener("pageshow",function(){lastT=0;FL.wait=0;weiter()});
 setInterval(flLoad,1000);setInterval(satLoad,60000);setTimeout(satLoad,600);setTimeout(flLoad,300);document.addEventListener("visibilitychange",function(){if(!document.hidden)FL.wait=0});
 window.__h={satPos:satPos,mondH:mondH,aa:aa,reise:reise,base:base,passes:passes,ST:ST,CONS:CONS,fuehre:fuehre,flMeld:flMeld,FL:FL,moon:function(){return moon},view:view,ort:ort,sens:sens,sel:function(){return sel},hits:function(){return hits},tap:tapAt};
 })();
