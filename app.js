@@ -607,15 +607,20 @@ $("sFeld").oninput=suchL;$("sForm").onsubmit=function(e){e.preventDefault();$("s
 
 /* Heute Abend */
 var WET={t:0,h:null,k:""};
-function wetter(cb){var k=ort.lat.toFixed(1)+","+ort.lon.toFixed(1);if(WET.k===k&&Date.now()-WET.t<18e5){return}WET={t:Date.now(),h:null,k:k};
- fetch("https://api.open-meteo.com/v1/forecast?latitude="+ort.lat.toFixed(1)+"&longitude="+ort.lon.toFixed(1)+"&hourly=cloud_cover&timeformat=unixtime&forecast_days=3").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){WET.h=j.hourly.time.map(function(t,i){return[t*1000,j.hourly.cloud_cover[i]]});cb()}).catch(function(){WET.t=0;WET.k=""})}
+/* Wolken: Open-Meteo, Ersatz Bright Sky (Daten des Deutschen Wetterdienstes) */
+function wetter(cb){var la=ort.lat.toFixed(1),lo=ort.lon.toFixed(1),k=la+","+lo;if(WET.k===k&&Date.now()-WET.t<(WET.h?18e5:6e4))return;WET={t:Date.now(),h:null,k:k,q:"",err:false};
+ var hol=function(u){return fetch(u).then(function(r){if(!r.ok)throw 0;return r.json()})},ok=function(q){return function(L){L=L.filter(function(x){return typeof x[1]==="number"});if(!L.length)throw 0;WET.h=L;WET.q=q}},t=Date.now()-36e5;
+ hol("https://api.open-meteo.com/v1/forecast?latitude="+la+"&longitude="+lo+"&hourly=cloud_cover&timeformat=unixtime&forecast_days=3").then(function(j){return j.hourly.time.map(function(t,i){return[t*1000,j.hourly.cloud_cover[i]]})}).then(ok("Open-Meteo"))
+ .catch(function(){return hol("https://api.brightsky.dev/weather?lat="+la+"&lon="+lo+"&date="+new Date(t).toISOString().slice(0,16)+"Z&last_date="+new Date(t+1728e5).toISOString().slice(0,16)+"Z").then(function(j){return j.weather.map(function(w){return[Date.parse(w.timestamp),w.cloud_cover]})}).then(ok("Deutscher Wetterdienst über Bright Sky"))})
+ .catch(function(){WET.err=true}).then(cb)}
 function nachtZeit(d){var a=d,s=altOf("Sun",d).altitude>-6?A.SearchAltitude("Sun",obs,-1,d,1,-6):null;if(s)a=s.date;var e=A.SearchAltitude("Sun",obs,1,a,1,-6);return{a:a,e:e?e.date:new Date(a.getTime()+8*36e5),da:!s}}
 function hin(k,o,d,f){return function(){reise(d.getTime()-base().getTime());fuehre(k,o(),f);$("zurueck").hidden=false}}
 function heute(){var b=$("hInhalt"),d=now(),N=nachtZeit(d);b.textContent="";b.scrollTop=0;var kopf=function(t){b.appendChild(el("h3","",t))},ab=function(z){b.appendChild(z)};
  $("hTitel").textContent=live()?(N.da?"Heute Nacht":"Heute Abend"):"Nacht am "+N.a.toLocaleDateString("de-DE",{day:"numeric",month:"numeric",year:"numeric"});
  ab(zeile("Dunkel",N.da?"Es ist schon dunkel.":"Ab dann sind die hellen Sterne zu sehen.",(N.da?"bis ":hm(N.a)+" bis ")+hm(N.e)));
  if(WET.h){var W1=WET.h.filter(function(x){return x[0]>=N.a-18e5&&x[0]<=N.e});if(W1.length){var mi=W1.reduce(function(a,c){return c[1]<a[1]?c:a}),av=W1.reduce(function(a,c){return a+c[1]},0)/W1.length;ab(zeile("Wolken",av<25?"Gute Aussichten!":mi[1]<40?"Am klarsten gegen "+hm(new Date(mi[0]))+" Uhr ("+mi[1]+" %).":"Eher ein Abend für drinnen.","im Schnitt "+Math.round(av)+" %"))}}
- wetter(function(){if(offen==="heute")heute()});
+ else if(WET.err)ab(zeile("Wolken","Vorhersage gerade nicht erreichbar.",""));
+ wetter(function(){if(offen==="heute"){var y=b.scrollTop;heute();b.scrollTop=y}});
  /* Mond */
  var mi2=A.Illumination("Moon",d),ph=A.MoonPhase(d),nm=ph<8||ph>352?"Neumond":ph<82?"Zunehmende Sichel":ph<98?"Erstes Viertel":ph<172?"Zunehmender Mond":ph<188?"Vollmond":ph<262?"Abnehmender Mond":ph<278?"Letztes Viertel":"Abnehmende Sichel",ma=altOf("Moon",d),mr=A.SearchRiseSet("Moon",obs,ma.altitude>0?-1:1,d,2);
  kopf("Mond und Planeten");ab(zeile(nm,Math.round(mi2.phase_fraction*100)+" % beleuchtet"+(mr?", "+(ma.altitude>0?"geht unter: ":"geht auf: ")+tag(mr.date)+", "+hm(mr.date)+" Uhr":""),"zeigen",function(){fuehre("moon",moon)}));
@@ -626,11 +631,11 @@ function heute(){var b=$("hInhalt"),d=now(),N=nachtZeit(d);b.textContent="";b.sc
  /* Raumstationen */
  kopf("Raumstationen");if(!SET.sat||!ST[0].rec)b.appendChild(el("p","leer",!SET.sat?"Satelliten sind ausgeschaltet.":satErr||"Bahndaten werden geladen …"));
  else ST.forEach(function(s){if(!s.rec)return;var P=passes(s,N.a>d?N.a:d,Math.max(1,(N.e-(N.a>d?N.a:d))/36e5),3);if(!P.length){var n=nextPass(s)[0];ab(zeile(s.n,n?"Heute Nacht nicht sichtbar. Nächstes Mal: "+passTxt(n)+", bis "+Math.round(n.alt)+"° hoch.":"In den nächsten Tagen kein gut sichtbarer Überflug.",n?"hinreisen":"",n?hin("sat",function(){return s},n.m):null))}
-  P.forEach(function(p){ab(zeile(s.n+", "+hm(p.a)+" Uhr",dauer(p)+" lang, von "+comp(p.az0)+" nach "+comp(p.az1)+", bis "+Math.round(p.alt)+"° hoch","ansehen",hin("sat",function(){return s},p.m)))})});
+  P.forEach(function(p){ab(zeile(s.n+", "+hm(p.a)+" Uhr",dauer(p)+" lang, "+(comp(p.az0)===comp(p.az1)?"im "+comp(p.az0):"von "+comp(p.az0)+" nach "+comp(p.az1))+", bis "+Math.round(p.alt)+"° hoch","ansehen",hin("sat",function(){return s},p.m)))})});
  /* Sternschnuppen */
  var ak=MET.filter(function(s){return metAkt(s,N.a)});if(ak.length){kopf("Sternschnuppen");ak.forEach(function(s){ab(zeile(s.n,"Höhepunkt: Nacht vom "+nacht(metAkt(s,N.a))+" Unter idealen Bedingungen bis "+s.z+" pro Stunde, in der Stadt viel weniger."+(mi2.phase_fraction>.6?" Der helle Mond stört.":""),"zeigen",function(){fuehre("met",s)}))})}
  kopf("Demnächst");demn(d).forEach(function(x){ab(zeile(x.n,x.u,x.d.toLocaleDateString("de-DE",{day:"numeric",month:"numeric",year:"numeric"}),hin(x.k,x.o,x.d,x.f)))});
- b.appendChild(el("p","leer","Tippe auf einen Eintrag, dann bringt dich die App hin. Zurück geht es mit „Zurück zu jetzt“. Wolken: Open-Meteo, Sternschnuppen: IMO."))}
+ b.appendChild(el("p","leer","Tippe auf einen Eintrag, dann bringt dich die App hin. Zurück geht es mit „Zurück zu jetzt“. Wolken: "+(WET.q||"Open-Meteo")+", Sternschnuppen: IMO."))}
 var DM={k:"",l:[]};
 function demn(d){var k=d.toDateString()+ort.lat.toFixed(1)+ort.lon.toFixed(1);if(DM.k===k)return DM.l;var L=[],mo=function(){return moon},so=function(){return sun},p=A.SearchMoonPhase(180,d,32);
  if(p){var km1=A.Equator("Moon",p.date,obs,true,true).dist*149597870.7,g=A.GeoMoon(p.date),gk=Math.hypot(g.x,g.y,g.z)*149597870.7;L.push({n:gk<360000?"Vollmond, besonders nah":"Vollmond",u:hm(p.date)+" Uhr, "+nf(Math.round(gk/100)*100)+" km entfernt"+(gk<360000?" („Supermond“)":""),d:p.date,k:"moon",o:mo})}

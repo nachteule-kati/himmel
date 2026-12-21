@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Himmel">
 <link rel="apple-touch-icon" href="bilder/icon.png">
 <link rel="manifest" href="manifest.json">
-<meta name="fassung" content="23">
+<meta name="fassung" content="24">
 <title>Himmel</title>
 <style>
 :root{color-scheme:dark;--ink:#eef3ff;--leise:#aebde3;--mond:#ffe6a3;--glas:rgba(10,22,48,.72);--rand:rgba(170,195,255,.18);
@@ -106,6 +106,8 @@ input{font:inherit;font-size:16px;color:var(--ink);-webkit-user-select:text;user
 #neuDa{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 84px);min-height:44px;padding:0 20px;border-radius:22px;background:var(--mond);color:#14213f;font-weight:700;font-size:15px;white-space:nowrap}#neuDa[hidden]{display:none}
 #zurueck{position:fixed;z-index:5;left:50%;transform:translateX(-50%);top:calc(var(--st) + 60px);min-height:40px;padding:0 18px;border-radius:20px;background:var(--mond);color:#14213f;font-weight:700;font-size:14px;white-space:nowrap}
 .blatt.hoch{top:calc(var(--st) + 108px)}
+#zeit,#mehr{max-height:calc(100dvh - var(--st) - var(--sb) - 92px);overflow-y:auto;touch-action:pan-y}
+@media(max-height:480px){.blatt.hoch{top:calc(var(--st) + 8px)}}
 #melde{top:calc(var(--st) + 110px)}
 #blick{white-space:nowrap;flex:none}#info .zeile span{flex-shrink:0;max-width:46%}
 /* Rotlicht: nur der Rotanteil bleibt übrig */
@@ -193,12 +195,12 @@ input{font:inherit;font-size:16px;color:var(--ink);-webkit-user-select:text;user
 
 <div id="melde" class="glas" role="status"></div>
 
-<script src="astronomy.js?v=23"></script>
-<script src="sterne.js?v=23"></script>
-<script src="objekte.js?v=23"></script>
-<script src="tuerme.js?v=23"></script>
-<script src="satellite.js?v=23"></script>
-<script src="sagen.js?v=23"></script>
-<script src="app.js?v=23"></script>
+<script src="astronomy.js?v=24"></script>
+<script src="sterne.js?v=24"></script>
+<script src="objekte.js?v=24"></script>
+<script src="tuerme.js?v=24"></script>
+<script src="satellite.js?v=24"></script>
+<script src="sagen.js?v=24"></script>
+<script src="app.js?v=24"></script>
 </body>
 </html>

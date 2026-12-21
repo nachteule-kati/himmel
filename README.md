@@ -16,7 +16,7 @@ Adresse: https://nachteule-kati.github.io/himmel/
 - Flugzeuge live: [adsb.lol](https://adsb.lol) (Daten unter ODbL), Ersatz [adsb.fi](https://adsb.fi), Strecken und Fluggesellschaften: [adsbdb.com](https://www.adsbdb.com), abgerufen über den Lesedienst r.jina.ai; Flaggen: [flagcdn.com](https://flagcdn.com)
 - Satelliten: Bahndaten von [CelesTrak](https://celestrak.org), gerechnet mit [satellite.js](https://github.com/shashwatak/satellite-js) (MIT-Lizenz)
 - Sternschnuppen: Meteorkalender der [International Meteor Organization](https://www.imo.net)
-- Wolken: [Open-Meteo](https://open-meteo.com), CC BY 4.0
+- Wolken: [Open-Meteo](https://open-meteo.com), CC BY 4.0; Ersatz: Deutscher Wetterdienst über [Bright Sky](https://brightsky.dev)
 - Sternbild-Figuren (bilder/figuren): Johan Meuris, aus [Stellarium](https://github.com/Stellarium/stellarium), [Free Art License](https://artlibre.org/licence/lal/en/), verkleinert und in WebP umgewandelt. Die Sagen sind selbst nacherzählt.
 - Mond: Albedo-Karte von Ruslan Kabatsayev aus LROC-WAC-Daten (NASA), über Stellarium, CC BY-SA 4.0; für die App als Vorderseite gezeichnet.
 
