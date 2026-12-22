@@ -12,18 +12,19 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
-<meta name="fassung" content="9">
+<meta name="fassung" content="10">
 <title>Wetterwarte</title>
 <link rel="preload" href="schrift.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="wetter.css?v=9">
+<link rel="stylesheet" href="wetter.css?v=10">
 </head>
 <body>
 <header id="kopf">
  <canvas class="hsky" aria-hidden="true"></canvas><canvas class="hvor" aria-hidden="true"></canvas>
  <div class="leiste">
   <button id="bOrt" class="rund lang" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.500 6.500 0 0113 0c0 5-6.500 11-6.500 11z"/><circle cx="12" cy="10" r="2.300"/></svg><span id="ortName">Dresden</span></button>
-  <span class="lr"><button id="bPlus" class="rund nurz" aria-label="Ort hinzufügen" title="Ort hinzufügen"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-  <button id="bKarte" class="rund lang"><svg viewBox="0 0 24 24"><path d="M3.500 6.500l5.500-2.300 6 2.300 5.500-2.300v13.300l-5.500 2.300-6-2.300-5.500 2.300zM9 4.200v13.300M15 6.500v13.300"/></svg><span>Karte</span></button></span>
+  <span class="lr"><button id="bHier" class="rund nurz" aria-label="Aktueller Standort" title="Aktueller Standort"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.800"/><circle cx="12" cy="12" r="2.200" fill="currentColor" stroke="none"/><path d="M12 1.800v3.400M12 18.800v3.400M1.800 12h3.400M18.800 12h3.400"/></svg></button>
+  <button id="bPlus" class="rund nurz" aria-label="Ort hinzufügen" title="Ort hinzufügen"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button id="bKarte" class="rund lang" aria-label="Karte" title="Karte"><svg viewBox="0 0 24 24"><path d="M3.500 6.500l5.500-2.300 6 2.300 5.500-2.300v13.300l-5.500 2.300-6-2.300-5.500 2.300zM9 4.200v13.300M15 6.500v13.300"/></svg><span>Karte</span></button></span>
  </div>
  <nav id="punkte" aria-label="Orte"></nav>
  <div class="jetzt" id="jetzt" aria-live="polite"></div>
@@ -35,10 +36,10 @@
 <div id="blattH" hidden><section id="blatt" role="dialog" aria-modal="true" aria-label="Ort wählen"></section></div>
 <div id="karte" hidden></div>
 <script src="../astronomy.js"></script>
-<script src="sterne.js?v=9"></script>
-<script src="himmelbild.js?v=9"></script>
-<script src="symbole.js?v=9"></script>
-<script src="quellen.js?v=9"></script>
-<script src="wetter.js?v=9"></script>
+<script src="sterne.js?v=10"></script>
+<script src="himmelbild.js?v=10"></script>
+<script src="symbole.js?v=10"></script>
+<script src="quellen.js?v=10"></script>
+<script src="wetter.js?v=10"></script>
 </body>
 </html>

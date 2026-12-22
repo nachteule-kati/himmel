@@ -125,3 +125,5 @@ th+th{padding-left:8px}
 @media(max-width:560px){#kacheln{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-height:480px) and (orientation:landscape){#kopf{height:min(100svh,360px)}.gross{font-size:72px}#jetzt:has(.dazu){display:flex;align-items:center;gap:18px}.jetzt{top:calc(var(--st) + 62px)}.lage{margin-top:4px}}
 #blatt li b:has(+em:last-child){grid-row:1/3}
+#punkte svg{width:10px;height:10px;fill:rgba(238,243,255,.5)}#punkte [aria-current] svg{fill:var(--mond)}#bHier.sucht{color:var(--mond)}
+@media(max-width:520px){#bKarte{width:44px;padding:0;justify-content:center}#bKarte span{display:none}}
