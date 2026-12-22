@@ -15,7 +15,7 @@ function richt(g){return RI[Math.round(g/45)%8]}
 var breit=function(){return innerWidth>=760};
 
 /* ---------- Einstellungen ---------- */
-var SK="nachtradar_v1",S={f:[],namen:true,ringe:true,flugh:true,regen:false,boden:true,land:true,tag:true,nah:true,hmin:0,home:null,v:null};
+var SK="nachtradar_v1",S={f:[],namen:true,ringe:true,flugh:true,regen:false,boden:true,temp:true,land:true,tag:true,nah:true,hmin:0,home:null,v:null};
 try{Object.assign(S,JSON.parse(localStorage.getItem(SK)||"{}"))}catch(e){}
 if(!Array.isArray(S.f))S.f=[];
 function merk(){try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}}
@@ -138,7 +138,7 @@ function zeichne(){if(!W)return;var t=now(),z=map.getZoom();rahmen();cx.setTrans
   cx.restore();cx.globalAlpha=1;o.g=g;treffer.push(o);
   if(S.land&&p.cc&&(p.mil||p.kat!=="civ"&&z>5))zeichenAn(p,o.x-g*.95,o.y+g*.85,(p.mil?z<4?11:z<7?14:17:9)*(s?1.15:1))});
  if(S.namen||z>11||sel){var bo=[],limit=breit()?90:45,voll=n<=limit||z>=8.5,k=0;
-  for(var i=L.length-1;i>=0&&k<limit;i--){var o=L[i],p=o.p,s=p===sel;if(!s&&(!S.namen||p.grund&&z<12))continue;if(!s&&!voll&&p.kat==="civ")continue;if(!s&&z<3.4&&!p.vip)continue;
+  for(var i=L.length-1;i>=0&&k<limit;i--){var o=L[i],p=o.p,s=p===sel;if(p.mil||!s&&(!S.namen||p.grund&&z<12))continue;if(!s&&!voll&&p.kat==="civ")continue;if(!s&&z<3.4&&!p.vip)continue;
    var f="700 "+(s?14:12)+"px "+FT,a=name(p),b=(p.ty||"")+(p.ft!=null&&!p.grund?"  "+zahl(Math.round(p.ft*.03048)*10)+" m":"");cx.font=f;var zw=z>=7.5||s,w=Math.max(cx.measureText(a).width,zw?b.length*5.7:0)+4,x=o.x+o.g+6,y=o.y-(zw?2:-4),h=zw?28:15;
    if(x+w>W-4)x=o.x-o.g-6-w;var fl=S.land&&p.kat==="civ"&&p.cc&&(z>=7||s)?17:0;if(fl&&x<o.x)x-=fl;var q=[x,y-11,x+w+fl,y-11+h];if(!s&&bo.some(function(r){return q[0]<r[2]&&q[2]>r[0]&&q[1]<r[3]&&q[3]>r[1]}))continue;bo.push(q);k++;
    if(fl)zeichenAn(p,x+6,y-4,9);text(a,x+fl,y,f,p.not?"#ff8d98":FARBE[p.kat][0]);if(zw)text(b,x,y+13,"500 11px "+FT,"#c0cdf0")}}
@@ -152,7 +152,7 @@ function wSym(e,x,y){if(e==="nebel"){cx.strokeStyle="#c3cfee";cx.lineWidth=1.7;c
 function wHtml(e){return e==="nebel"?'<svg class="nebel" viewBox="0 0 24 24"><path d="M3 7h14M7 12h14M4 17h13"/></svg>':e}
 function gradFarbe(t){return"hsl("+Math.round(t<=-10?265:t<0?265-(t+10)*5.5:t<12?210-t*5:t<30?150-(t-12)*6.4:Math.max(0,35-(t-30)*4))+",90%,74%)"}
 function haefen(z){if(z<3.8)return;var mg=z<6.8?3:z<8?2:1,nl=0,bx=[],soll=[],mx=z<5?34:60;for(var i=0;i<APS.length;i++){var a=APS[i],s=a===sel;if(a.g<mg&&!s)continue;if(z<4.8&&a.rang===500&&!s)continue;if(a.g===2&&z<8&&!a.iata&&!s)continue;var x=px(a.mx),y=py(a.my);if(x<-30||y<-30||x>W+30||y>H+30)continue;
-  var gr=(a.g===3||s)&&(a.iata||s),r=gr?3.4:2.6,w=WT[a.icao];
+  var gr=(a.g===3||s)&&(a.iata||s),r=gr?3.4:2.6,w=S.temp?WT[a.icao]:null;
   if(gr&&nl<mx){var b=[x-36,y-6,x+36,y+26];if(!s&&bx.some(function(q){return b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]})){if(z<6)continue}else{bx.push(b);nl++;soll.push(a);
     var n=a.iata||a.icao,gt=w?Math.round(w.t)+"°":"";cx.font="700 11px "+FT;var wn=cx.measureText(n).width,wg=gt?cx.measureText(gt).width:0,wb=wn+(gt?wg+22:0)+14;
     rund(x-wb/2,y+6,wb,18,9);cx.fillStyle=s?"rgba(255,230,163,.95)":"rgba(9,19,43,.82)";cx.fill();cx.lineWidth=1;cx.strokeStyle=s?"#fff":"rgba(157,180,245,.45)";cx.stroke();
@@ -163,11 +163,11 @@ function haefen(z){if(z<3.8)return;var mg=z<6.8?3:z<8?2:1,nl=0,bx=[],soll=[],mx=
  wtSoll=soll}
 /* Messwerte aller sichtbaren großen Flughäfen in einem einzigen Abruf */
 var mtT=0,mtV={};
-setInterval(function(){var t=now();if(document.hidden||!S.flugh||t<mtT||t-wahlT<1500)return;var L=wtSoll.filter(function(a){return/^[A-Z]{4}$/.test(a.icao)&&!(t-(mtV[a.icao]||0)<12e5)}).slice(0,60);if(!L.length)return;mtT=t+15000;
+setInterval(function(){var t=now();if(document.hidden||!S.flugh||!S.temp||t<mtT||t-wahlT<1500)return;var L=wtSoll.filter(function(a){return/^[A-Z]{4}$/.test(a.icao)&&!(t-(mtV[a.icao]||0)<12e5)}).slice(0,60);if(!L.length)return;mtT=t+15000;
  auftrag("mess",5.5,[MET+L.map(function(a){return a.icao}).join()+"&format=json"]).then(function(j){L.forEach(function(a){mtV[a.icao]=now()});if(Array.isArray(j))j.forEach(messung);zeichne()},function(){mtT=now()+45000})},900);
 /* Bis Messwerte da sind und wo es keine gibt: Open-Meteo.
    Temperaturen für die sichtbaren großen Flughäfen: Open-Meteo, alle auf einmal, je Flughafen höchstens alle 30 Minuten */
-setInterval(function(){if(document.hidden||!S.flugh||now()<wtLauf||now()-wahlT<900)return;var t=now(),L=wtSoll.filter(function(a){var w=WT[a.icao];return!w||t-w.z>18e5}).slice(0,50);if(!L.length)return;wtLauf=t+15000;
+setInterval(function(){if(document.hidden||!S.flugh||!S.temp||now()<wtLauf||now()-wahlT<900)return;var t=now(),L=wtSoll.filter(function(a){var w=WT[a.icao];return!w||t-w.z>18e5}).slice(0,50);if(!L.length)return;wtLauf=t+15000;
  fetch("https://api.open-meteo.com/v1/forecast?latitude="+L.map(function(a){return a.lat.toFixed(2)}).join()+"&longitude="+L.map(function(a){return a.lon.toFixed(2)}).join()+"&current=temperature_2m,weather_code,is_day").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){if(!Array.isArray(j))j=[j];j.forEach(function(q,i){if(q&&q.current&&L[i]&&!((WT[L[i].icao]||{}).m>now()-54e5))WT[L[i].icao]={t:q.current.temperature_2m,c:q.current.weather_code,d:q.current.is_day,z:now()}});wtLauf=now()+1200;zeichne()}).catch(function(){wtLauf=now()+6e4})},700);
 
 /* ---------- Länderzeichen: Militär mit Hoheitszeichen, alle anderen mit Flagge ---------- */
@@ -395,10 +395,14 @@ function holOrt(){var hin=function(){var h=heim();treu=false;map.easeTo({center:
  b.classList.add("sucht");navigator.geolocation.getCurrentPosition(function(p){b.classList.remove("sucht");S.home=[+p.coords.latitude.toFixed(4),+p.coords.longitude.toFixed(4)];S.homeT=now();merk();hin();melde("Standort aktualisiert.",null,2500)},function(){b.classList.remove("sucht");hin();melde(S.home?"Standort gerade nicht verfügbar, ich nehme den letzten.":"Standort nicht freigegeben, ich nehme die Dresdner Altstadt.")},{enableHighAccuracy:true,timeout:12000,maximumAge:0})}
 $("bOrt").onclick=holOrt;
 function ortText(){if(!S.home)return"Dresdner Altstadt";if(!S.homeT)return"gespeichert";var d=new Date(S.homeT),h=d.toDateString()===new Date().toDateString();return"von "+(h?"heute":d.toLocaleDateString("de-DE",{day:"numeric",month:"long"}))+", "+uhr(S.homeT)}
-var EB=[["namen","Namen am Flugzeug"],["land","Länderzeichen"],["flugh","Flughäfen mit Temperatur"],["ringe","Entfernungsringe"],["boden","Flugzeuge am Boden"],["tag","Tag und Nacht"],["regen","Regenradar"],["nah","Melden, wenn Militär oder Regierung in der Nähe ist"]];
+var EB=[["namen","Flugnummern (außer Militär)"],["land","Länderzeichen"],["flugh","Flughäfen"],["temp","Temperaturen an Flughäfen"],["ringe","Entfernungsringe"],["boden","Flugzeuge am Boden"],["tag","Tag und Nacht"],["regen","Regenradar"],["nah","Melden, wenn Militär oder Regierung in der Nähe ist"]];
+/* Ein Tipp blendet alle Temperaturen aus oder ein */
+function tempKnopf(){var an=S.temp&&S.flugh,b=$("bTemp");b.setAttribute("aria-pressed",an);b.title=an?"Temperaturen ausblenden":"Temperaturen einblenden";b.setAttribute("aria-label",b.title)}
+$("bTemp").onclick=function(){var an=!(S.temp&&S.flugh);S.temp=an;if(an)S.flugh=true;merk();tempKnopf();ebZu();zeichne();melde(an?"Temperaturen eingeblendet.":"Temperaturen ausgeblendet.",null,1800)};
+tempKnopf();
 function ebZu(){$("ebenen").hidden=true;$("bEb").setAttribute("aria-expanded","false")}
 $("bEb").onclick=function(){meldeWeg();var e=$("ebenen");if(!e.hidden){ebZu();return}e.innerHTML='<div class="ortz"><span>Dein Standort<small>'+ortText()+'</small></span><button class="knopf" id="bOrt2">Aktualisieren</button></div>'+EB.map(function(x){return"<label>"+x[1]+'<input type="checkbox" data-s="'+x[0]+'"'+(S[x[0]]?" checked":"")+"></label>"}).join("")+'<div class="hoehe">Nur über <b id="hT"></b><input type="range" id="hR" min="0" max="12" step="1" value="'+S.hmin+'" aria-label="Mindesthöhe"></div><p>Flugdaten: adsb.fi und adsb.lol. Strecken: adsb.lol, adsbdb.com. Fotos: planespotters.net, Wikimedia Commons. Regen: RainViewer. Wetter: Messwerte von aviationweather.gov, Vorhersage Open-Meteo. Fassung '+VER+".</p>";
- $("bOrt2").onclick=function(){ebZu();holOrt()};var hz=function(){$("hT").textContent=S.hmin?zahl(S.hmin*1000)+" m":"alle Höhen"};hz();$("hR").oninput=function(){S.hmin=+this.value;hz();merk();zeichne()};e.onchange=function(v){var k=v.target.dataset.s;if(!k)return;S[k]=v.target.checked;merk();if(k==="regen")regen();if(k==="tag"){map.triggerRepaint();ortsfarben()}zeichne()};e.hidden=false;$("bEb").setAttribute("aria-expanded","true")};
+ $("bOrt2").onclick=function(){ebZu();holOrt()};var hz=function(){$("hT").textContent=S.hmin?zahl(S.hmin*1000)+" m":"alle Höhen"};hz();$("hR").oninput=function(){S.hmin=+this.value;hz();merk();zeichne()};e.onchange=function(v){var k=v.target.dataset.s;if(!k)return;S[k]=v.target.checked;if(k==="temp"&&S.temp&&!S.flugh){S.flugh=true;e.querySelector('[data-s="flugh"]').checked=true}merk();tempKnopf();if(k==="regen")regen();if(k==="tag"){map.triggerRepaint();ortsfarben()}zeichne()};e.hidden=false;$("bEb").setAttribute("aria-expanded","true")};
 addEventListener("keydown",function(e){if(e.target===such)return;if(e.key==="Escape"){if(!$("ebenen").hidden)ebZu();else schliess()}if(e.key==="/"){e.preventDefault();such.focus()}});
 
 /* ---------- Regenradar (RainViewer) ---------- */
