@@ -1,5 +1,5 @@
 /* Startbild: Himmel über dem Ort, Blick nach Süden. Sonne, Mond, Planeten und Sterne stehen an der gerechneten Stelle,
-   Wolken, Regen, Schnee und Nebel folgen den Wetterdaten. In Dresden steht davor ein Foto der Altstadt (Tag oder Nacht), sonst nur Himmel. */
+   Wolken, Regen, Schnee und Nebel folgen den Wetterdaten. Für Orte in ORTB steht davor ein Foto, sonst nur Himmel. */
 var HB=(function(){
 "use strict";
 var R=Math.PI/180,A=window.Astronomy,box,cS,cV,gl,prog,U={},tex,W=0,H=0,yH=0,S=null,back=document.createElement("canvas"),bx=back.getContext("2d"),
@@ -47,20 +47,35 @@ function himmelMalen(){
    bx.globalAlpha=mix(.6,1,na);mondMalen(bx,z[0],z[1],r,il,be-Math.PI/2,qa,na*.12);bx.globalAlpha=1}}
 }
 
-/* ---------- Stadt: zwei Fotos vom Neustädter Ufer mit freigestelltem Himmel (Nachweis in LIESMICH.md) ---------- */
-var FOTO={},FA={gross:2560/587,klein:1290/448};
-function foto(n){var a=W<820?"klein":"gross",k=n+"-"+a,f=FOTO[k];if(!f){f=FOTO[k]=new Image();f.onload=function(){f.da=1;if(S&&S.dresden)neu()};f.src="dresden-"+k+".webp"}return f}
-function stadtHoehe(){return Math.round(W/FA[W<820?"klein":"gross"])}
-function stadtMalen(){L.stadt=false;if(!S.dresden)return;var nachts=L.h<-1.2,f=foto(nachts?"nacht":"tag");if(!f.da)return;
- var q=Math.min(devicePixelRatio||1,3),hs=stadtHoehe(),c;stadt.width=Math.round(W*q);stadt.height=Math.round(hs*q);c=stadt.getContext("2d");c.setTransform(q,0,0,q,0,0);c.clearRect(0,0,W,hs);c.imageSmoothingQuality="high";c.drawImage(f,0,0,W,hs);L.hs=hs;L.stadt=true;
+/* ---------- Ortsfotos mit freigestelltem Himmel (Nachweise in LIESMICH.md und unten in der App) ----------
+   km = Umkreis, in dem das Foto gilt. Ausschnitte g (PC) und k (Handy) sowie Horizont hz und Wiese w in Bildpunkten der Vorlage.
+   ab = Sonnenhöhe, unter der dieses Bild gilt; dunkel = Farbe, mit der es in tiefer Nacht abgedunkelt wird; mx = höchster Anteil am Startbild */
+var ORTB=[
+ {n:"Dresden",lat:51.052,lon:13.739,km:14,mx:.72,b:[
+  {f:"dresden-nacht",ab:-1.2,g:[0,0,3840,880],k:[461,0,2995,880],hz:546,dunkel:[214,218,236],w:[[0,880],[768,867],[1728,818],[2880,757],[3840,704]],q:["Nacht","Kolossos","Elberadweg-pano-DSC06346_Dresden_Altstadt_bei_Nacht.jpg","by/3.0"]},
+  {f:"dresden-tag",g:[0,0,3840,880],k:[461,0,2995,880],hz:546,w:[[0,827],[768,792],[1536,735],[2688,717],[3840,695]],q:["Tag","Ad Meskens","Dresden_Skyline_03.JPG","by-sa/4.0"]}]},
+ {n:"Berlin",lat:52.52,lon:13.405,km:24,mx:.95,b:[
+  {f:"berlin-nacht",ab:-1.2,g:[0,40,2739,1200],k:[380,40,2600,1260],hz:884,dunkel:[206,210,230],q:["Nacht","abbilder","Blick_von_der_Fischerinsel_auf_Berlin_-_Flickr_-_abbilder.jpg","by/2.0"]},
+  {f:"berlin-tag",g:[0,40,2972,960],k:[440,40,2420,900],hz:641,q:["Tag","ArildV","Berlin_Mitte_June_2023_01.jpg","by-sa/4.0"]}]},
+ {n:"Papstdorf",lat:50.897,lon:14.127,km:5,mx:.72,b:[
+  {f:"papstdorf-tag",g:[0,60,3339,800],k:[1080,60,2620,850],hz:560,dunkel:[66,80,126],w:[[0,612],[1113,622],[1900,642],[2730,630],[3339,588]],q:["","SchiDD","Papstdorf-Blick-6.jpg","by-sa/4.0"]}]},
+ {n:"Fehmarn",lat:54.45,lon:11.17,km:14,mx:.52,b:[
+  {f:"fehmarn-abend",ab:4,g:[0,20,2530,949],k:[240,20,2100,900],hz:70,dunkel:[92,106,156],q:["Abend","Thomas Woodtli","Fehmarn_(28694150125).jpg","by-sa/2.0"]},
+  {f:"fehmarn-tag",g:[0,30,2530,949],k:[240,30,1940,880],hz:85,q:["Tag","Thomas Woodtli","Fehmarn_(28694161535).jpg","by-sa/2.0"]}]}];
+var FOTO={},BO=null,BI=null,BA=null;
+function bildOrt(la,lo){for(var i=0;i<ORTB.length;i++){var o=ORTB[i];if(Math.hypot((la-o.lat)*111.2,(lo-o.lon)*111.2*Math.cos(la*R))<o.km)return o}return null}
+function foto(n){var k=n+(W<820?"-klein":"-gross"),f=FOTO[k];if(!f){f=FOTO[k]=new Image();f.onload=function(){f.da=1;if(S&&BI&&BI.f===n)neu()};f.src=k+".webp"}return f}
+function stadtMalen(){L.stadt=false;if(!BI)return;var f=foto(BI.f);if(!f.da)return;
+ var q=Math.min(devicePixelRatio||1,3),hs=L.hs,c,nachts=BI.ab===-1.2;stadt.width=Math.round(W*q);stadt.height=Math.round(hs*q);c=stadt.getContext("2d");c.setTransform(q,0,0,q,0,0);c.clearRect(0,0,W,hs);c.imageSmoothingQuality="high";c.drawImage(f,0,0,W,hs);L.stadt=true;
  function ton(farbe,art){c.globalCompositeOperation=art||"multiply";c.fillStyle=farbe;c.fillRect(0,0,W,hs)}
- if(!nachts){var tr=weich(.45,1,S.tief),nah=1-weich(1,11,L.h);if(tr>0)ton("rgba(128,134,146,"+.5*tr+")","saturation");ton(rgb(m3([255,255,255],[176,184,200],tr*.75)));if(nah>0)ton(rgb(m3([255,255,255],m3([255,206,164],[196,190,204],tr),nah*.85)));if(nah>0)ton(rgb(m3([255,255,255],[150,146,168],1-weich(-1.2,5,L.h))))}
- else{var tz=weich(-4,-13,L.h);ton(rgb(m3([255,255,255],[214,218,236],tz)))}
  /* Schneedecke auf den Wiesen */
- if(S.decke>=.01){c.globalCompositeOperation="source-over";var g=c.createLinearGradient(0,hs*.76,0,hs),w=nachts?"70,88,132":"232,238,248",a=cl(.34+S.decke*2,.4,.62);g.addColorStop(0,"rgba("+w+",0)");g.addColorStop(.32,"rgba("+w+","+a+")");g.addColorStop(1,"rgba("+w+","+a+")");c.fillStyle=g;c.beginPath();
-  var P=nachts?[[0,1],[.2,.985],[.45,.93],[.75,.86],[1,.8]]:[[0,.94],[.2,.9],[.4,.835],[.7,.815],[1,.79]],kl=W<820;P=P.map(function(p){return[kl?(p[0]-.12)/.66:p[0],p[1]]});c.moveTo(P[0][0]*W,P[0][1]*hs);P.forEach(function(p){c.lineTo(p[0]*W,p[1]*hs)});c.lineTo(P[4][0]*W,hs);c.lineTo(P[0][0]*W,hs);c.fill()}
+ if(S.decke>=.01&&BI.w){var yo=1e9,X=function(p){return(p[0]-BA[0])/(BA[2]-BA[0])*W},Y=function(p){return(p[1]-BA[1])/(BA[3]-BA[1])*hs};BI.w.forEach(function(p){yo=Math.min(yo,Y(p))});var g=c.createLinearGradient(0,yo,0,yo+(hs-yo)*.3),w=nachts?"70,88,132":"232,238,248",a=cl((BO.n==="Papstdorf"?.5:.34)+S.decke*2,.4,BO.n==="Papstdorf"?.74:.62);g.addColorStop(0,"rgba("+w+","+a*.35+")");g.addColorStop(1,"rgba("+w+","+a+")");c.fillStyle=g;c.beginPath();var P=BI.w;c.moveTo(X(P[0]),Y(P[0]));P.forEach(function(p){c.lineTo(X(p),Y(p))});c.lineTo(X(P[P.length-1]),hs+2);c.lineTo(X(P[0]),hs+2);c.fill()}
+ var tr=weich(.45,1,S.tief),nah=1-weich(1,11,L.h),tz=weich(-3,-12,L.h);
+ if(!nachts){if(tr>0)ton("rgba(128,134,146,"+.5*tr+")","saturation");ton(rgb(m3([255,255,255],[176,184,200],tr*.75)));if(nah>0&&BI.ab==null)ton(rgb(m3([255,255,255],m3([255,206,164],[196,190,204],tr),nah*.85*(1-tz))));if(nah>0&&BI.ab==null)ton(rgb(m3([255,255,255],[150,146,168],(1-weich(-1.2,5,L.h))*(1-tz))))}
+ if(BI.dunkel&&tz>0){var mh=(L.mondhell||0)*(1-S.tief)*.45;ton(rgb(m3([255,255,255],BI.dunkel.map(function(v){return Math.min(255,v*(nachts?1:1+mh))}),tz)))}
  /* Blenden wirken auch auf den freien Himmel, deshalb am Ende wieder ausstanzen */
  c.globalCompositeOperation="destination-in";c.drawImage(f,0,0,W,hs);c.globalCompositeOperation="source-over"}
+function nachweis(la,lo){var o=bildOrt(la,lo);if(!o)return"";return"Fotos "+o.n+", bearbeitet: "+o.b.slice().reverse().map(function(b){var q=b.q;return(q[0]?q[0]+" ":"")+'<a href="https://commons.wikimedia.org/wiki/File:'+encodeURI(q[2])+'">'+q[1]+'</a>, <a href="https://creativecommons.org/licenses/'+q[3]+'">CC '+q[3].toUpperCase().replace("/"," ")+"</a>"}).join(". ")+"."}
 
 /* ---------- Wolken (WebGL) ---------- */
 var FS="precision highp float;uniform vec2 r;uniform float t,tief,hoch,yh,nebel,blitz,nacht;uniform vec2 so,wind;uniform vec3 hl,sc,hz;uniform sampler2D bild;"+
@@ -86,7 +101,7 @@ function glMalen(t){if(!gl)return;var q=cS.width/W;gl.viewport(0,0,cS.width,cS.h
  var v=cl(S.wind,3,60)*.00042;gl.uniform2f(U.wind,-v*Math.sin((S.windr-180)*R)*(S.lat<0?-1:1)*-1,v*.35);gl.uniform3fv(U.hl,L.hl);gl.uniform3fv(U.sc,L.sc);gl.uniform3fv(U.hz,L.hz);gl.uniform1i(U.bild,0);gl.drawArrays(gl.TRIANGLES,0,3)}
 
 /* ---------- Vordergrund: Stadt, Fluss, Regen, Schnee, Nebel ---------- */
-function vorn(t,dt){var q=cV.width/W;vx.setTransform(q,0,0,q,0,0);vx.clearRect(0,0,W,H);
+function vorn(t,dt){var q=cV.width/W,tg=weich(-5,5,L.h);vx.setTransform(q,0,0,q,0,0);vx.clearRect(0,0,W,H);
  if(!gl){vx.globalAlpha=S.tief*.75;vx.fillStyle=rgb(L.hz.map(function(v){return v*235}));vx.fillRect(0,0,W,H);vx.globalAlpha=1}
  var g;if(L.stadt)vx.drawImage(stadt,0,L.oben,W,L.hs);
  if(S.nebel>.02){var nc=m3(L.hz,L.hl,.3).map(function(v){return v*240}),a=L.stadt?L.oben-10:H*.55;g=vx.createLinearGradient(0,a,0,H);g.addColorStop(0,rgb(nc,0));g.addColorStop(.4,rgb(nc,.55*S.nebel));g.addColorStop(1,rgb(nc,.85*S.nebel));vx.fillStyle=g;vx.fillRect(0,a,W,H-a)}
@@ -105,11 +120,12 @@ function bild(jetzt){if(!laeuft)return;requestAnimationFrame(bild);var dt=jetzt-
 function schalten(){var an=!!S&&sichtbar&&!document.hidden&&W>0;if(an&&ruhig.matches){glMalen(40);vorn(40,.4);laeuft=false;return}if(an&&!laeuft){laeuft=true;letzt=performance.now()-40;requestAnimationFrame(bild)}else if(!an)laeuft=false}
 function groesse(){if(!box)return;var w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;W=w;H=h;K=Math.max(355,Math.min(W/2.4,H*.95));var q=Math.min(devicePixelRatio||1,2);
  cV.width=Math.round(W*q);cV.height=Math.round(H*q);var g=Math.min(1,900/W)*.9;cS.width=Math.round(W*g);cS.height=Math.round(H*g);var bq=Math.min(q,1800/W);back.width=Math.round(W*bq);back.height=Math.round(H*bq);if(S)neu()}
-/* Horizont: bei der Stadt an der Kaimauer, sonst am unteren Rand. Auf breiten Schirmen wird unten etwas Wiese abgeschnitten */
-function lage(){if(S.dresden){var hs=stadtHoehe(),ab=W<820?0:Math.max(hs*.1,hs-H*.72);L.oben=Math.round(H-hs+ab);yH=L.oben+hs*.62}else yH=H}
+/* Passendes Bild wählen, Horizont festlegen. Auf breiten Schirmen wird unten etwas abgeschnitten */
+function lage(){BO=bildOrt(S.lat,S.lon);BI=null;if(!BO){yH=H;return}var h=ort("Sun",S.zeit).alt,i;for(i=0;i<BO.b.length;i++)if(BO.b[i].ab==null||h<BO.b[i].ab){BI=BO.b[i];break}
+ var kl=W<820,hs,ab;BA=kl?BI.k:BI.g;hs=W*(BA[3]-BA[1])/(BA[2]-BA[0]);ab=kl?0:Math.max(hs*.08,hs-H*BO.mx);L.hs=hs;L.oben=Math.round(H-hs+ab);yH=L.oben+hs*(BI.hz-BA[1])/(BA[3]-BA[1])}
 function neu(){if(!W||!S)return;lage();himmelMalen();licht();stadtMalen();if(gl){gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,back)}else{var c=cS.getContext("2d");c&&c.drawImage(back,0,0,cS.width,cS.height)}laeuft=false;setTimeout(schalten,0)}
 return{start:function(el){box=el;cS=el.querySelector(".hsky");cV=el.querySelector(".hvor");vx=cV.getContext("2d");glAn();cS.addEventListener("webglcontextlost",function(e){e.preventDefault()});cS.addEventListener("webglcontextrestored",function(){glAn();neu()});
   new ResizeObserver(groesse).observe(el);new IntersectionObserver(function(e){sichtbar=e[0].isIntersecting;schalten()}).observe(el);document.addEventListener("visibilitychange",schalten);groesse()},
- setze:function(s){S=Object.assign({lat:51.05,lon:13.74,zeit:new Date(),stunde:12,tief:.3,hoch:.3,regen:0,art:"regen",gewitter:false,nebel:0,wind:10,windr:270,decke:0,dresden:true},s);if(!W)groesse();else neu()},
- mond:mondMalen,wennMond:function(f){if(mond.complete&&mond.naturalWidth)f();else mond.addEventListener("load",f,{once:true})},stand:function(){return{S:S,L:L,gl:!!gl}}};
+ setze:function(s){S=Object.assign({lat:51.05,lon:13.74,zeit:new Date(),stunde:12,tief:.3,hoch:.3,regen:0,art:"regen",gewitter:false,nebel:0,wind:10,windr:270,decke:0},s);if(!W)groesse();else neu()},
+ mond:mondMalen,nachweis:nachweis,wennMond:function(f){if(mond.complete&&mond.naturalWidth)f();else mond.addEventListener("load",f,{once:true})},stand:function(){return{S:S,L:L,gl:!!gl}}};
 })();

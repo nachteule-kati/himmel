@@ -18,7 +18,7 @@ Der Standort bleibt auf dem Gerät und wird für die Abfragen auf etwa 1 km geru
 
 Die Wettersymbole sind selbst gezeichnet.
 
-## Fotos der Altstadt
+## Ortsfotos
 
 Himmel und Kräne entfernt, Farben angepasst, zugeschnitten:
 
@@ -28,3 +28,9 @@ Himmel und Kräne entfernt, Farben angepasst, zugeschnitten:
 ## Dateien
 
 wetter.js (Ablauf und Anzeige), quellen.js (Abrufe), himmelbild.js (Startbild), karte.js (Regen, Wolken, Warnungen), symbole.js, sterne.js. Bei jeder Änderung die Fassung hochzählen: fassung.txt, meta fassung und ?v= in index.html.
+- berlin-tag-*.webp: [Berlin Mitte June 2023 01](https://commons.wikimedia.org/wiki/File:Berlin_Mitte_June_2023_01.jpg) von ArildV, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0)
+- berlin-nacht-*.webp: [Blick von der Fischerinsel auf Berlin](https://commons.wikimedia.org/wiki/File:Blick_von_der_Fischerinsel_auf_Berlin_-_Flickr_-_abbilder.jpg) von abbilder, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0)
+- papstdorf-tag-*.webp: [Papstdorf-Blick-6](https://commons.wikimedia.org/wiki/File:Papstdorf-Blick-6.jpg) von SchiDD, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0)
+- fehmarn-tag-*.webp und fehmarn-abend-*.webp: [Fehmarn (28694161535)](https://commons.wikimedia.org/wiki/File:Fehmarn_(28694161535).jpg) und [Fehmarn (28694150125)](https://commons.wikimedia.org/wiki/File:Fehmarn_(28694150125).jpg) von Thomas Woodtli, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0)
+
+Bearbeitungen von Fotos unter CC BY-SA stehen unter derselben Lizenz. Neue Orte: Liste ORTB in himmelbild.js.

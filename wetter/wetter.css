@@ -112,7 +112,7 @@ footer{max-width:1240px;margin:0 auto;padding:20px calc(var(--sr) + 20px) calc(v
 
 @media(max-width:360px){.gross{font-size:98px}.tag>button{grid-template-columns:46px 30px 48px 30px 1fr 30px;gap:6px}}
 @media(min-width:820px){
- #kopf{height:clamp(540px,72svh,820px)}.leiste{max-width:1216px;margin:0 auto;left:20px;right:20px}
+ #kopf{height:clamp(540px,82svh,860px)}.leiste{max-width:1216px;margin:0 auto;left:20px;right:20px}
  .jetzt{max-width:1200px;margin:0 auto;left:28px;right:28px;top:78px}.gross{font-size:128px}#jetzt:has(.dazu){display:flex;align-items:center;gap:28px}.dazu .lage{margin-top:0}.lage b{font-size:28px}.satz{font-size:18px}
  #inhalt{grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);gap:16px;padding-left:20px;padding-right:20px}#warnungen,#kacheln{grid-column:1/-1}.sp,#kacheln{gap:16px}.feld{padding:18px 22px}.bildf{padding:0}.roll{margin:0 -22px;padding:0 22px;scrollbar-width:thin;scrollbar-color:#33477f transparent}
  #blattH,#blattH.oben{align-items:center}#blattH.oben #blatt{border-radius:26px;padding-top:18px}#blatt{border-radius:26px;padding:18px 22px 22px}.tag>button{grid-template-columns:64px 36px 70px 40px 1fr 40px;gap:12px;padding:0 10px}.tag>button:hover,.kn button:hover{background:var(--feld2)}#kacheln{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}}
