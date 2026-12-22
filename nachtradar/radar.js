@@ -46,7 +46,7 @@ function auftrag(id,prio,urls){for(var i=0;i<Q.length;i++)if(Q[i].id===id){Q[i].
  var o={id:id,prio:prio,urls:urls,v:0};o.p=new Promise(function(a,b){o.ja=a;o.nein=b});o.p.catch(function(){});Q.push(o);pumpe();return o.p}
 function frei(t){zeiten=zeiten.filter(function(z){return t-z<6e4});return zeiten.length}
 /* Antippen und Suche dürfen fast alles, dann kommt der sichtbare Ausschnitt. Weltweites Militär darf ihm nie den Platz wegnehmen. */
-function grenze(o){return o.prio>=9?19:o.prio>=6?17:o.id==="mess"||o.id[0]==="z"?14:nurWelt()?15:9}
+function grenze(o){return o.prio>=9?19:o.prio>=6?17:o.id==="mess"||o.id[0]==="z"?14:nurWelt()||liste?15:11}
 function pumpe(){var t=now();frei(t);if(document.hidden||t<pause||!Q.length)return;
  /* Sicherung: nach dem Aufwachen des Handys bleiben Abrufe manchmal ohne Antwort hängen */
  if(lauf&&t-laufT>30000)lauf=0;if(lauf>=3)return;Q.sort(function(a,b){return b.prio-a.prio});
