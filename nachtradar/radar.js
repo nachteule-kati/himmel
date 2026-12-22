@@ -111,7 +111,7 @@ function sonne(t){var s=SONNE.ort(t),x=px((s[1]+180)/360),y=py(my(s[0]));if(x<-6
 var ov=$("ov"),cx=ov.getContext("2d"),W=0,H=0,R=1;
 function gross(){R=Math.min(3,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;var b=$("karte").getBoundingClientRect();W=b.width;H=b.height;ov.width=Math.round(W*R);ov.height=Math.round(H*R);SPR={};zeichne()}
 var SPR={};
-function sprite(form,kat,g,s){var k=form+kat+g+(s?1:0),c=SPR[k];if(c)return c;var r=Math.ceil(g*1.75+4);c=document.createElement("canvas");c.width=c.height=2*r*R;c.r=r;var x=c.getContext("2d");x.scale(R,R);x.translate(r,r);FORM.zeichne(x,form,FARBE[kat],g,null,s);SPR[k]=c;return c}
+function sprite(form,kat,g,s){var k=form+kat+g+(s?1:0),c=SPR[k];if(c)return c;var r=Math.ceil(g*1.75+4);c=document.createElement("canvas");c.width=c.height=2*r*R;c.r=r;var x=c.getContext("2d");x.scale(R,R);x.translate(r,r);FORM.zeichne(x,form,FARBE[kat],g,form==="heli"?.5:null,s);SPR[k]=c;return c}
 var proj={};
 function rahmen(){var p=map.project([0,0]);proj.ws=512*Math.pow(2,map.getZoom());proj.x=p.x;proj.y=p.y}
 function px(mx){var x=proj.x+(mx-.5)*proj.ws;return x-proj.ws*Math.round((x-W/2)/proj.ws)}
