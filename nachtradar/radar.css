@@ -109,6 +109,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-l
 .hz{height:28px;width:auto;max-width:46px;border-radius:2px;flex:none;filter:drop-shadow(0 0 2px rgba(4,9,24,.9))}.hz.hell{background:#f2f6ff;border-radius:50%;padding:1px}
 .reihe b .hz{height:17px;max-width:30px;vertical-align:-3px;margin-right:6px}
 .jetzt{display:flex;align-items:center;gap:12px;margin:11px 0 0}.jetzt span{font-size:42px;line-height:1}.jetzt b{font-size:34px;font-weight:750;line-height:1;white-space:nowrap}.jetzt small{font-size:14px;color:var(--leise);line-height:1.35}
+.nebel{width:1em;height:1em;color:#c3cfee;vertical-align:-.1em}
 .stunden{display:flex;gap:2px;margin:13px 0 0;border-radius:16px;background:rgba(170,195,255,.07);padding:9px 4px}.stunden div{flex:1;text-align:center}.stunden span{display:block;font-size:20px;line-height:1.35}.stunden b{font-size:15px}.stunden small{display:block;font-size:11px;color:var(--leise);white-space:nowrap}
 
 /* Listen */

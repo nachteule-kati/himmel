@@ -145,13 +145,15 @@ function ringe(z){if(z<4.5)return;var h=heim(),x=px((h[1]+180)/360),y=py(my(h[0]
  cx.beginPath();cx.arc(x,y,5,0,7);cx.fillStyle="#ffe6a3";cx.fill();cx.lineWidth=2.5;cx.strokeStyle="#0a1530";cx.stroke();cx.beginPath();cx.arc(x,y,9,0,7);cx.strokeStyle="rgba(255,230,163,.45)";cx.lineWidth=1.5;cx.stroke()}
 var WT={},wtLauf=0,wtSoll=[];
 function rund(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
+function wSym(e,x,y){if(e==="nebel"){cx.strokeStyle="#c3cfee";cx.lineWidth=1.7;cx.lineCap="round";for(var i=0;i<3;i++){cx.beginPath();cx.moveTo(x+(i%2?3:1),y-8+i*3.4);cx.lineTo(x+(i%2?14:11),y-8+i*3.4);cx.stroke()}return}cx.font="11px "+FT;cx.fillStyle="#fff";cx.fillText(e,x,y)}
+function wHtml(e){return e==="nebel"?'<svg class="nebel" viewBox="0 0 24 24"><path d="M3 7h14M7 12h14M4 17h13"/></svg>':e}
 function gradFarbe(t){return"hsl("+Math.round(t<=-10?265:t<0?265-(t+10)*5.5:t<12?210-t*5:t<30?150-(t-12)*6.4:Math.max(0,35-(t-30)*4))+",90%,74%)"}
 function haefen(z){if(z<3.8)return;var mg=z<6.8?3:z<8?2:1,nl=0,bx=[],soll=[],mx=z<5?34:60;for(var i=0;i<APS.length;i++){var a=APS[i],s=a===sel;if(a.g<mg&&!s)continue;if(z<4.8&&a.rang===500&&!s)continue;if(a.g===2&&z<8&&!a.iata&&!s)continue;var x=px(a.mx),y=py(a.my);if(x<-30||y<-30||x>W+30||y>H+30)continue;
   var gr=(a.g===3||s)&&(a.iata||s),r=gr?3.4:2.6,w=WT[a.icao];
   if(gr&&nl<mx){var b=[x-36,y-6,x+36,y+26];if(!s&&bx.some(function(q){return b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]})){if(z<6)continue}else{bx.push(b);nl++;soll.push(a);
     var n=a.iata||a.icao,gt=w?Math.round(w.t)+"°":"";cx.font="700 11px "+FT;var wn=cx.measureText(n).width,wg=gt?cx.measureText(gt).width:0,wb=wn+(gt?wg+22:0)+14;
     rund(x-wb/2,y+6,wb,18,9);cx.fillStyle=s?"rgba(255,230,163,.95)":"rgba(9,19,43,.82)";cx.fill();cx.lineWidth=1;cx.strokeStyle=s?"#fff":"rgba(157,180,245,.45)";cx.stroke();
-    cx.textAlign="left";cx.fillStyle=s?"#0a1530":"#c6d4ff";cx.fillText(n,x-wb/2+7,y+19);if(gt){cx.font="11px "+FT;cx.fillText(wmo(w.c,w.d)[0],x-wb/2+9+wn,y+19);cx.font="700 11px "+FT;cx.fillStyle=s?"#0a1530":gradFarbe(w.t);cx.fillText(gt,x-wb/2+wn+26,y+19)}
+    cx.textAlign="left";cx.fillStyle=s?"#0a1530":"#c6d4ff";cx.fillText(n,x-wb/2+7,y+19);if(gt){wSym(wmo(w.c,w.d)[0],x-wb/2+9+wn,y+19);cx.font="700 11px "+FT;cx.fillStyle=s?"#0a1530":gradFarbe(w.t);cx.fillText(gt,x-wb/2+wn+26,y+19)}
     treffer.push({p:a,x:x,y:y+15,g:6,ap:1})}}
   else if(!gr&&z>7.4&&nl<70){nl++;text(a.iata||a.icao,x,y+r+11,"600 10px "+FT,"#a9bdf5","center")}
   cx.beginPath();cx.rect(x-r,y-r,2*r,2*r);cx.fillStyle=s?"#ffe6a3":"#0a1530";cx.fill();cx.lineWidth=1.6;cx.strokeStyle=s?"#fff":"#9db4f5";cx.stroke();treffer.push({p:a,x:x,y:y,g:6,ap:1})}
@@ -164,9 +166,9 @@ setInterval(function(){if(document.hidden||!S.flugh||now()<wtLauf||now()-wahlT<9
 var BILD={};
 function land(p){return p.mil&&/NATO/.test(p.op||"")&&p.cc==="lu"?"nato":p.cc}
 function zUrl(p,b){var l=land(p);if(!l)return"";return p.mil&&HOHEIT[l]?"https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(HOHEIT[l]+".svg")+"?width="+b:"https://flagcdn.com/w40/"+(l==="nato"?"lu":l)+".png"}
-function bild(u){var b=BILD[u];if(!b){b=BILD[u]={i:new Image(),ok:false,t:0};b.i.onload=function(){b.ok=b.i.naturalWidth>0};b.i.onerror=function(){delete BILD[u]};if(b.t<now())b.i.src=u}return b.ok?b.i:null}
+function ladBild(u){var b=BILD[u];if(!b){b=BILD[u]={i:new Image(),ok:false,t:0};b.i.onload=function(){b.ok=b.i.naturalWidth>0};b.i.onerror=function(){delete BILD[u]};if(b.t<now())b.i.src=u}return b.ok?b.i:null}
 /* mittig bei x,y, höchstens h hoch und 1,5 h breit */
-function zeichenAn(p,x,y,h){var u=zUrl(p,60);if(!u)return 0;var i=bild(u);if(!i)return 0;var w=i.naturalWidth/i.naturalHeight*h;if(w>h*1.7){h*=h*1.7/w;w=h*i.naturalWidth/i.naturalHeight}
+function zeichenAn(p,x,y,h){var u=zUrl(p,60);if(!u)return 0;var i=ladBild(u);if(!i)return 0;var w=i.naturalWidth/i.naturalHeight*h;if(w>h*1.7){h*=h*1.7/w;w=h*i.naturalWidth/i.naturalHeight}
  if(land(p)==="nato"&&p.mil){cx.beginPath();cx.arc(x,y,h*.56,0,7);cx.fillStyle="#f2f6ff";cx.fill()}
  if(!p.mil){cx.fillStyle="rgba(4,9,24,.9)";cx.fillRect(x-w/2-1,y-h/2-1,w+2,h+2)}else{cx.shadowColor="rgba(4,9,24,.95)";cx.shadowBlur=4*R}
  cx.drawImage(i,x-w/2,y-h/2,w,h);cx.shadowBlur=0;return w}
@@ -318,8 +320,8 @@ function malProfil(p){if(sel!==p||!$("iP")||!p.weg)return;var T=p.weg,a=T[0][2],
 /* ---------- Flughafen ---------- */
 /* Vorschau: aktuelles Bild und die nächsten Stunden von Open-Meteo */
 function hafenVor(a){fetch("https://api.open-meteo.com/v1/forecast?latitude="+a.lat+"&longitude="+a.lon+"&current=temperature_2m,apparent_temperature,weather_code,is_day&hourly=temperature_2m,weather_code,is_day,precipitation_probability&forecast_hours=16&daily=sunrise,sunset&forecast_days=1&timezone=auto").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var c=j.current,w=wmo(c.weather_code,c.is_day);WT[a.icao]={t:c.temperature_2m,c:c.weather_code,d:c.is_day,z:now()};if(sel!==a||!$("iV"))return;
-  $("iV").innerHTML='<div class="jetzt"><span>'+w[0]+"</span><b>"+zahl(c.temperature_2m)+" °C</b><small>"+w[1]+"<br>gefühlt "+zahl(c.apparent_temperature)+" °C</small></div>";
-  var h=j.hourly,s="";for(var i=2;i<h.time.length&&i<16;i+=2){var x=wmo(h.weather_code[i],h.is_day[i]),p=h.precipitation_probability&&h.precipitation_probability[i];s+="<div><small>"+esc(h.time[i].slice(11,13))+" Uhr</small><span>"+x[0]+"</span><b>"+zahl(h.temperature_2m[i])+"°</b><small>"+(p>=10?p+" %":"&nbsp;")+"</small></div>"}
+  $("iV").innerHTML='<div class="jetzt"><span>'+wHtml(w[0])+"</span><b>"+zahl(c.temperature_2m)+" °C</b><small>"+w[1]+"<br>gefühlt "+zahl(c.apparent_temperature)+" °C</small></div>";
+  var h=j.hourly,s="";for(var i=2;i<h.time.length&&i<16;i+=2){var x=wmo(h.weather_code[i],h.is_day[i]),p=h.precipitation_probability&&h.precipitation_probability[i];s+="<div><small>"+esc(h.time[i].slice(11,13))+" Uhr</small><span>"+wHtml(x[0])+"</span><b>"+zahl(h.temperature_2m[i])+"°</b><small>"+(p>=10?p+" %":"&nbsp;")+"</small></div>"}
   $("iS").innerHTML='<div class="stunden">'+s+"</div><p class=\"hinweis\">Sonnenaufgang "+esc(j.daily.sunrise[0].slice(11))+", Sonnenuntergang "+esc(j.daily.sunset[0].slice(11))+" Uhr Ortszeit. Vorhersage: Open-Meteo.</p>";
   var z=$("zZeit");z.hidden=false;z.querySelector("b").textContent=new Date(now()+j.utc_offset_seconds*1000).toISOString().slice(11,16)+" Uhr"}).catch(function(){})}
 /* Foto aus dem Wikipedia-Artikel, bevorzugt Luftbild oder Außenansicht */
