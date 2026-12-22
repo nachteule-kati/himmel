@@ -224,7 +224,7 @@ function setz(k,v){var e=$("inhalt").querySelector('[data-w="'+k+'"]');if(e&&e.t
 function blattWerte(){var p=sel;if(!p||p.k!=="ac")return;var t=now(),o=ort(p,t),h=heim(),m=p.ft==null?null:p.ft*.3048,a=alter(p,t),d=dist(h[0],h[1],o[0],o[1]),v=p.vr*.00508;
  setz("h",p.grund?"Boden":m==null?"?":zahl(Math.round(m/10)*10)+" m");setz("hf",p.grund||m==null?"":zahl(p.ft)+" Fuß");setz("g",zahl(p.gs*NM));setz("gk",zahl(p.gs)+" Knoten");
  var st=Math.abs(p.vr)<200||p.grund;$("iVn").textContent=st?"Steigen":p.vr>0?"Steigt":"Sinkt";setz("v",st?"0 m/s":zahl(Math.abs(v))+" m/s");setz("vt",st?p.grund?"am Boden":"hält Höhe":p.vr>0?"nach oben":"nach unten");
- setz("d",km(d));var b=(Math.atan2(Math.sin((o[1]-h[1])*D)*Math.cos(o[0]*D),Math.cos(h[0]*D)*Math.sin(o[0]*D)-Math.sin(h[0]*D)*Math.cos(o[0]*D)*Math.cos((o[1]-h[1])*D))/D+360)%360;setz("dr","im "+richt(b));
+ setz("d",km(d));var b=(Math.atan2(Math.sin((o[1]-h[1])*D)*Math.cos(o[0]*D),Math.cos(h[0]*D)*Math.sin(o[0]*D)-Math.sin(h[0]*D)*Math.cos(o[0]*D)*Math.cos((o[1]-h[1])*D))/D+360)%360;setz("dr",richt(b));
  setz("ri","nach "+richt(p.tr)+", "+Math.round(p.tr)+"°");setz("sq",p.sq||"keiner");setz("al",a<3?"gerade eben":a<100?"vor "+Math.round(a)+" Sekunden":"vor "+Math.round(a/60)+" Minuten");
  var lu=[];if(p.oat!=null&&!p.grund)lu.push(p.oat+" °C");if(p.ws!=null&&!p.grund)lu.push("Wind "+zahl(p.ws*NM)+" km/h aus "+richt(p.wd||0));$("zLuft").hidden=!lu.length;setz("lu",lu.join(", "));
  var T=$("bTreu");T.setAttribute("aria-pressed",treu);T.textContent=treu?"Folge gerade":"Verfolgen";if(p.route&&p.route.zu&&t-(p.rT||0)>5000)malRoute(p)}
@@ -270,9 +270,9 @@ function holWeg(p){if(p.wegT&&now()-p.wegT<12e4||p.hex[0]==="~"){malProfil(p);re
  /* Den neuesten Teil nur nachladen, wenn die große Aufzeichnung nicht bis jetzt reicht */
  hole("full",9.2).then(function(){var a=teile.full,l=a&&a.length?a[a.length-1][2]:0;if(sel===p&&now()-l>75000)return hole("recent",9)}).then(function(){p.wegF=1;if(!p.weg)p.wegT=now()-9e4;wegInfo(p)});wegInfo(p)}
 function wegInfo(p){if(sel!==p||!$("iP")||p.weg)return;$("iP").innerHTML='<small class="hinweis">'+(p.wegF?"Für diesen Flug gibt es noch keine aufgezeichnete Spur.":"Lade die Flugspur …")+"</small>"}
-function malProfil(p){if(sel!==p||!$("iP")||!p.weg)return;var T=p.weg,a=T[0][2],e=T[T.length-1][2],mx=0,i;T.forEach(function(x){if(x[3]>mx)mx=x[3]});if(e-a<12e4||mx<500)return;
+function malProfil(p){if(sel!==p||!$("iP")||!p.weg)return;var T=p.weg,a=T[0][2],e=T[T.length-1][2],mx=0,i;T.forEach(function(x){if(x[3]>mx)mx=x[3]});if(e-a<12e4||mx<500){$("iP").innerHTML="";return}
  var st="",n=140,step=Math.max(1,Math.floor(T.length/n)),P=[];for(i=0;i<T.length;i+=step)if(T[i][3]!=null)P.push([(T[i][2]-a)/(e-a)*340,70-T[i][3]/mx*60,T[i][3]]);for(i=1;i<P.length;i++)st+='<path d="M'+P[i-1][0].toFixed(1)+" "+P[i-1][1].toFixed(1)+"L"+P[i][0].toFixed(1)+" "+P[i][1].toFixed(1)+'" stroke="'+hoehenFarbe(P[i][2])+'"/>';
- if(P.length<3)return;var fl="M"+P[0][0].toFixed(1)+" 74"+P.map(function(q){return"L"+q[0].toFixed(1)+" "+q[1].toFixed(1)}).join("")+"L"+P[P.length-1][0].toFixed(1)+" 74Z",s0=null;for(i=1;i<T.length;i++)if(T[i][3]>0&&T[i-1][3]===0){s0=T[i][2];break}
+ if(P.length<3){$("iP").innerHTML="";return}var fl="M"+P[0][0].toFixed(1)+" 74"+P.map(function(q){return"L"+q[0].toFixed(1)+" "+q[1].toFixed(1)}).join("")+"L"+P[P.length-1][0].toFixed(1)+" 74Z",s0=null;for(i=1;i<T.length;i++)if(T[i][3]>0&&T[i-1][3]===0){s0=T[i][2];break}
  $("iP").innerHTML='<svg class="profil" viewBox="0 0 340 76" preserveAspectRatio="none" role="img" aria-label="Höhenverlauf"><path d="'+fl+'" fill="rgba(140,170,255,.12)" stroke="none"/>'+st+'</svg><small><span>'+(s0?"Gestartet "+uhr(s0):"Seit "+uhr(a))+"</span><span>Höhenverlauf, höchstens "+zahl(Math.round(mx*.3048/100)*100)+" m</span></small>"}
 
 /* ---------- Flughafen ---------- */
