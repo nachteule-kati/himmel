@@ -1,0 +1,9 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Prüfung</title><pre id="o">läuft
+</pre><script>
+var o=document.getElementById("o"),A={Accept:"application/json"};
+async function t(n,u,h){var a=performance.now(),r,s;try{r=await fetch("https://r.jina.ai/"+u+"?_="+Date.now(),{headers:h||A,signal:AbortSignal.timeout(40000)});s=await r.text()}catch(e){o.textContent+=n+" | FEHLER "+e.name+" "+e.message+" "+Math.round(performance.now()-a)+"ms\n";return}
+var x="";try{var j=JSON.parse(s),c=j.data&&j.data.content;x+=" code "+j.code+(j.data&&j.data.warning?" WARN "+j.data.warning:"")+(j.message?" MSG "+String(j.message).slice(0,200):"");if(typeof c==="string"){x+=" inhalt "+c.length;try{var k=JSON.parse(c);x+=" OK N="+(k.ac||[]).length+" alter "+Math.round((Date.now()-k.now)/1000)+"s"}catch(e){var p=+(/position (\d+)/.exec(e.message)||[])[1]||0;x+=" JSONFEHLER "+e.message.slice(0,90)+" >>"+c.slice(Math.max(0,p-120),p+60)+"<< ENDE "+c.slice(-80)}}}catch(e){x=" kein JSON: "+s.slice(0,200)}
+o.textContent+=n+" | "+r.status+" | "+s.length+" B | "+Math.round(performance.now()-a)+"ms |"+x+"\n"}
+(async()=>{for(var nm of [60,120,180,236,250]){await t("fi "+nm,"https://opendata.adsb.fi/api/v3/lat/51.05/lon/13.74/dist/"+nm);await t("lol "+nm,"https://api.adsb.lol/v2/point/51.05/13.74/"+nm)}
+await t("fi 250 mitte","https://opendata.adsb.fi/api/v3/lat/50.40/lon/8.00/dist/250");await t("lol 250 mitte","https://api.adsb.lol/v2/point/50.40/8.00/250");await t("mil","https://api.adsb.lol/v2/mil");o.textContent+="fertig"})()
+</script></html>
