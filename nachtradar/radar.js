@@ -45,11 +45,14 @@ function hol(u,sig){return fetch("https://r.jina.ai/"+u,{headers:{Accept:"applic
 function auftrag(id,prio,urls){for(var i=0;i<Q.length;i++)if(Q[i].id===id){Q[i].urls=urls;Q[i].prio=prio;return Q[i].p}
  var o={id:id,prio:prio,urls:urls,v:0};o.p=new Promise(function(a,b){o.ja=a;o.nein=b});o.p.catch(function(){});Q.push(o);pumpe();return o.p}
 function frei(t){zeiten=zeiten.filter(function(z){return t-z<6e4});return zeiten.length}
+/* Antippen und Suche dürfen fast alles, dann kommt der sichtbare Ausschnitt. Weltweites Militär darf ihm nie den Platz wegnehmen. */
+function grenze(o){return o.prio>=9?19:o.prio>=6?17:o.id==="mess"||o.id[0]==="z"?14:nurWelt()?15:9}
 function pumpe(){var t=now();frei(t);if(document.hidden||t<pause||!Q.length)return;
  /* Sicherung: nach dem Aufwachen des Handys bleiben Abrufe manchmal ohne Antwort hängen */
- if(lauf&&t-laufT>30000)lauf=0;if(lauf>=3)return;Q.sort(function(a,b){return b.prio-a.prio});var o=Q[0];/* Antippen und Suche dürfen fast alles, dann kommt der sichtbare Ausschnitt. Weltweites Militär darf ihm nie den Platz wegnehmen. */
- if(zeiten.length>=(o.prio>=9?19:o.prio>=6?17:o.prio<4&&o.id[0]==="z"?14:nurWelt()?15:9))return;
- Q.shift();lauf++;laufT=t;zeiten.push(t);var ab=window.AbortController?new AbortController():null,to=setTimeout(function(){ab&&ab.abort()},22000);
+ if(lauf&&t-laufT>30000)lauf=0;if(lauf>=3)return;Q.sort(function(a,b){return b.prio-a.prio});
+ /* Der wichtigste Auftrag, der noch in sein Kontingent passt. Wer warten muss, versperrt den anderen nicht den Weg. */
+ var o=null;for(var k=0;k<Q.length&&!o;k++)if(zeiten.length<grenze(Q[k]))o=Q[k];if(!o)return;
+ Q.splice(Q.indexOf(o),1);lauf++;laufT=t;zeiten.push(t);var ab=window.AbortController?new AbortController():null,to=setTimeout(function(){ab&&ab.abort()},22000);
  hol(o.urls[o.v%o.urls.length],ab&&ab.signal).then(function(j){netz.ok=now();netz.fehl=0;netz.hart=0;netz.txt="";o.ja(j)},function(e){
    if(e&&e.viele){pause=now()+15000;netz.txt="Zu viele Abrufe, kurze Pause";if(o.v<4){o.v++;Q.push(o)}else o.nein(e);return}
    /* gar keine Antwort: kein verbrauchter Abruf, aber mit wachsender Pause neu versuchen */
@@ -160,7 +163,7 @@ function haefen(z){if(z<3.8)return;var mg=z<6.8?3:z<8?2:1,nl=0,bx=[],soll=[],mx=
  wtSoll=soll}
 /* Messwerte aller sichtbaren großen Flughäfen in einem einzigen Abruf */
 var mtT=0,mtV={};
-setInterval(function(){var t=now();if(document.hidden||!S.flugh||t<mtT||t-wahlT<1500)return;var L=wtSoll.filter(function(a){return/^[A-Z]{4}$/.test(a.icao)&&!(t-(mtV[a.icao]||0)<12e5)}).slice(0,60);if(!L.length||frei(t)>8&&L.length<3)return;mtT=t+15000;
+setInterval(function(){var t=now();if(document.hidden||!S.flugh||t<mtT||t-wahlT<1500)return;var L=wtSoll.filter(function(a){return/^[A-Z]{4}$/.test(a.icao)&&!(t-(mtV[a.icao]||0)<12e5)}).slice(0,60);if(!L.length)return;mtT=t+15000;
  auftrag("mess",5.5,[MET+L.map(function(a){return a.icao}).join()+"&format=json"]).then(function(j){L.forEach(function(a){mtV[a.icao]=now()});if(Array.isArray(j))j.forEach(messung);zeichne()},function(){mtT=now()+45000})},900);
 /* Bis Messwerte da sind und wo es keine gibt: Open-Meteo.
    Temperaturen für die sichtbaren großen Flughäfen: Open-Meteo, alle auf einmal, je Flughafen höchstens alle 30 Minuten */
