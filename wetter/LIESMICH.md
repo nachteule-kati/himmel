@@ -32,5 +32,8 @@ wetter.js (Ablauf und Anzeige), quellen.js (Abrufe), himmelbild.js (Startbild), 
 - berlin-nacht-*.webp: [Blick von der Fischerinsel auf Berlin](https://commons.wikimedia.org/wiki/File:Blick_von_der_Fischerinsel_auf_Berlin_-_Flickr_-_abbilder.jpg) von abbilder, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0)
 - papstdorf-tag-*.webp: [Papstdorf-Blick-6](https://commons.wikimedia.org/wiki/File:Papstdorf-Blick-6.jpg) von SchiDD, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0)
 - fehmarn-tag-*.webp und fehmarn-abend-*.webp: [Fehmarn (28694161535)](https://commons.wikimedia.org/wiki/File:Fehmarn_(28694161535).jpg) und [Fehmarn (28694150125)](https://commons.wikimedia.org/wiki/File:Fehmarn_(28694150125).jpg) von Thomas Woodtli, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0)
+- heringsdorf-tag-*.webp: [Heringsdorf, Germany (9)](https://commons.wikimedia.org/wiki/File:Heringsdorf,_Germany_-_panoramio_(9).jpg) von hh oldman, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0)
+- heringsdorf-nacht-*.webp: [Seebrücke Heringsdorf](https://commons.wikimedia.org/wiki/File:Seebr%C3%BCcke_Heringsdorf_(204453787).jpeg) von Ivan Záruba, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0)
+- volarice-tag-*.webp: eigene Aufnahme der Betreiberin, alle Rechte vorbehalten, nicht zur Weiterverwendung freigegeben
 
 Bearbeitungen von Fotos unter CC BY-SA stehen unter derselben Lizenz. Neue Orte: Liste ORTB in himmelbild.js.

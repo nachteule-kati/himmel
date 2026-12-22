@@ -61,7 +61,13 @@ var ORTB=[
   {f:"papstdorf-tag",g:[0,60,3339,800],k:[1080,60,2620,850],hz:560,dunkel:[66,80,126],w:[[0,612],[1113,622],[1900,642],[2730,630],[3339,588]],q:["","SchiDD","Papstdorf-Blick-6.jpg","by-sa/4.0"]}]},
  {n:"Fehmarn",lat:54.45,lon:11.17,km:14,mx:.52,b:[
   {f:"fehmarn-abend",ab:4,g:[0,20,2530,949],k:[240,20,2100,900],hz:70,dunkel:[92,106,156],q:["Abend","Thomas Woodtli","Fehmarn_(28694150125).jpg","by-sa/2.0"]},
-  {f:"fehmarn-tag",g:[0,30,2530,949],k:[240,30,1940,880],hz:85,q:["Tag","Thomas Woodtli","Fehmarn_(28694161535).jpg","by-sa/2.0"]}]}];
+  {f:"fehmarn-tag",g:[0,30,2530,949],k:[240,30,1940,880],hz:85,q:["Tag","Thomas Woodtli","Fehmarn_(28694161535).jpg","by-sa/2.0"]}]},
+ {n:"Heringsdorf",lat:53.954,lon:14.168,km:2,mx:.52,b:[
+  {f:"heringsdorf-nacht",ab:-1.2,mx:.86,g:[0,220,1895,1130],k:[60,230,1660,1080],hz:762,dunkel:[178,186,214],q:["Nacht","Ivan Záruba","Seebrücke_Heringsdorf_(204453787).jpeg","by/3.0"]},
+  {f:"heringsdorf-tag",g:[0,110,3339,1040],k:[430,110,2480,1030],hz:336,q:["Tag","hh oldman","Heringsdorf,_Germany_-_panoramio_(9).jpg","by/3.0"]}]},
+ /* Volarice: Die Ortsdatenbank nennt das Dorf im Gebirge (566 m), das Foto zeigt den Strand. strand = dorthin verlegen */
+ {n:"Volarice",lat:44.916,lon:14.914,km:5,mx:.72,strand:"Strand bei Sveti Juraj, Kroatien",b:[
+  {f:"volarice-tag",g:[0,195,2000,808],k:[760,195,2000,808],hz:347,dunkel:[84,98,146],eigen:1}]}];
 var FOTO={},BO=null,BI=null,BA=null;
 function bildOrt(la,lo){for(var i=0;i<ORTB.length;i++){var o=ORTB[i];if(Math.hypot((la-o.lat)*111.2,(lo-o.lon)*111.2*Math.cos(la*R))<o.km)return o}return null}
 function foto(n){var k=n+(W<820?"-klein":"-gross"),f=FOTO[k];if(!f){f=FOTO[k]=new Image();f.onload=function(){f.da=1;if(S&&BI&&BI.f===n)neu()};f.src=k+".webp"}return f}
@@ -75,7 +81,7 @@ function stadtMalen(){L.stadt=false;if(!BI)return;var f=foto(BI.f);if(!f.da)retu
  if(BI.dunkel&&tz>0){var mh=(L.mondhell||0)*(1-S.tief)*.45;ton(rgb(m3([255,255,255],BI.dunkel.map(function(v){return Math.min(255,v*(nachts?1:1+mh))}),tz)))}
  /* Blenden wirken auch auf den freien Himmel, deshalb am Ende wieder ausstanzen */
  c.globalCompositeOperation="destination-in";c.drawImage(f,0,0,W,hs);c.globalCompositeOperation="source-over"}
-function nachweis(la,lo){var o=bildOrt(la,lo);if(!o)return"";return"Fotos "+o.n+", bearbeitet: "+o.b.slice().reverse().map(function(b){var q=b.q;return(q[0]?q[0]+" ":"")+'<a href="https://commons.wikimedia.org/wiki/File:'+encodeURI(q[2])+'">'+q[1]+'</a>, <a href="https://creativecommons.org/licenses/'+q[3]+'">CC '+q[3].toUpperCase().replace("/"," ")+"</a>"}).join(". ")+"."}
+function nachweis(la,lo){var o=bildOrt(la,lo);if(!o)return"";if(o.b[0].eigen)return"Foto "+o.n+": eigene Aufnahme, nicht zur Weitergabe freigegeben.";return"Fotos "+o.n+", bearbeitet: "+o.b.slice().reverse().map(function(b){var q=b.q;return(q[0]?q[0]+" ":"")+'<a href="https://commons.wikimedia.org/wiki/File:'+encodeURI(q[2])+'">'+q[1]+'</a>, <a href="https://creativecommons.org/licenses/'+q[3]+'">CC '+q[3].toUpperCase().replace("/"," ")+"</a>"}).join(". ")+"."}
 
 /* ---------- Wolken (WebGL) ---------- */
 var FS="precision highp float;uniform vec2 r;uniform float t,tief,hoch,yh,nebel,blitz,nacht;uniform vec2 so,wind;uniform vec3 hl,sc,hz;uniform sampler2D bild;"+
@@ -122,10 +128,10 @@ function groesse(){if(!box)return;var w=box.clientWidth,h=box.clientHeight;if(!w
  cV.width=Math.round(W*q);cV.height=Math.round(H*q);var g=Math.min(1,900/W)*.9;cS.width=Math.round(W*g);cS.height=Math.round(H*g);var bq=Math.min(q,1800/W);back.width=Math.round(W*bq);back.height=Math.round(H*bq);if(S)neu()}
 /* Passendes Bild wählen, Horizont festlegen. Auf breiten Schirmen wird unten etwas abgeschnitten */
 function lage(){BO=bildOrt(S.lat,S.lon);BI=null;if(!BO){yH=H;return}var h=ort("Sun",S.zeit).alt,i;for(i=0;i<BO.b.length;i++)if(BO.b[i].ab==null||h<BO.b[i].ab){BI=BO.b[i];break}
- var kl=W<820,hs,ab;BA=kl?BI.k:BI.g;hs=W*(BA[3]-BA[1])/(BA[2]-BA[0]);ab=kl?0:Math.max(hs*.08,hs-H*BO.mx);L.hs=hs;L.oben=Math.round(H-hs+ab);yH=L.oben+hs*(BI.hz-BA[1])/(BA[3]-BA[1])}
+ var kl=W<820,hs,ab;BA=kl?BI.k:BI.g;hs=W*(BA[3]-BA[1])/(BA[2]-BA[0]);ab=kl?0:Math.max(hs*.08,hs-H*(BI.mx||BO.mx));L.hs=hs;L.oben=Math.round(H-hs+ab);yH=L.oben+hs*(BI.hz-BA[1])/(BA[3]-BA[1])}
 function neu(){if(!W||!S)return;lage();himmelMalen();licht();stadtMalen();if(gl){gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,back)}else{var c=cS.getContext("2d");c&&c.drawImage(back,0,0,cS.width,cS.height)}laeuft=false;setTimeout(schalten,0)}
 return{start:function(el){box=el;cS=el.querySelector(".hsky");cV=el.querySelector(".hvor");vx=cV.getContext("2d");glAn();cS.addEventListener("webglcontextlost",function(e){e.preventDefault()});cS.addEventListener("webglcontextrestored",function(){glAn();neu()});
   new ResizeObserver(groesse).observe(el);new IntersectionObserver(function(e){sichtbar=e[0].isIntersecting;schalten()}).observe(el);document.addEventListener("visibilitychange",schalten);groesse()},
  setze:function(s){S=Object.assign({lat:51.05,lon:13.74,zeit:new Date(),stunde:12,tief:.3,hoch:.3,regen:0,art:"regen",gewitter:false,nebel:0,wind:10,windr:270,decke:0},s);if(!W)groesse();else neu()},
- mond:mondMalen,nachweis:nachweis,wennMond:function(f){if(mond.complete&&mond.naturalWidth)f();else mond.addEventListener("load",f,{once:true})},stand:function(){return{S:S,L:L,gl:!!gl}}};
+ mond:mondMalen,nachweis:nachweis,hat:function(la,lo){return!!bildOrt(la,lo)},strand:function(o){var b=bildOrt(o.lat,o.lon);if(b&&b.strand&&b.n===o.n&&(o.lat!==b.lat||o.lon!==b.lon)){o.lat=b.lat;o.lon=b.lon;o.u=b.strand;return true}return false},wennMond:function(f){if(mond.complete&&mond.naturalWidth)f();else mond.addEventListener("load",f,{once:true})},stand:function(){return{S:S,L:L,gl:!!gl}}};
 })();
