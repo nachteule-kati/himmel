@@ -36,7 +36,7 @@ function typName(t){var d=DTYP[t];return d?d[0]:t||""}
 
 /* ---------- Abrufe: Warteschlange mit Bremse ----------
    Der Lesedienst erlaubt ohne Konto etwa 20 Abrufe pro Minute. Hier höchstens 16, dringende bis 19. */
-var Q=[],lauf=0,zeiten=(function(){try{var t=now();return JSON.parse(localStorage.getItem("nachtradar_z")||"[]").filter(function(z){return z<=t&&t-z<6e4})}catch(e){return[]}})(),pause=0,skew=null,quelle=0,netz={ok:0,fehl:0,txt:""};
+var Q=[],lauf=0,laufT=0,zeiten=(function(){try{var t=now();return JSON.parse(localStorage.getItem("nachtradar_z")||"[]").filter(function(z){return z<=t&&t-z<6e4})}catch(e){return[]}})(),pause=0,skew=null,quelle=0,netz={ok:0,fehl:0,txt:""};
 var FI="https://opendata.adsb.fi/api/",LOL="https://api.adsb.lol/v2/";
 function hol(u,sig){return fetch("https://r.jina.ai/"+u,{headers:{Accept:"application/json"},signal:sig}).then(function(r){if(r.status===429)throw{viele:1};return r.text()}).then(function(t){
   var j=null;try{j=JSON.parse(t)}catch(e){throw{fmt:1}}
@@ -46,14 +46,15 @@ function auftrag(id,prio,urls){for(var i=0;i<Q.length;i++)if(Q[i].id===id){Q[i].
  var o={id:id,prio:prio,urls:urls,v:0};o.p=new Promise(function(a,b){o.ja=a;o.nein=b});o.p.catch(function(){});Q.push(o);pumpe();return o.p}
 function frei(t){zeiten=zeiten.filter(function(z){return t-z<6e4});return zeiten.length}
 function pumpe(){var t=now();frei(t);if(document.hidden||t<pause||!Q.length)return;
- if(lauf>=3)return;Q.sort(function(a,b){return b.prio-a.prio});var o=Q[0];if(zeiten.length>=(o.prio>=9?19:16))return;
- Q.shift();lauf++;zeiten.push(t);var ab=window.AbortController?new AbortController():null,to=setTimeout(function(){ab&&ab.abort()},22000);
+ /* Sicherung: nach dem Aufwachen des Handys bleiben Abrufe manchmal ohne Antwort hängen */
+ if(lauf&&t-laufT>30000)lauf=0;if(lauf>=3)return;Q.sort(function(a,b){return b.prio-a.prio});var o=Q[0];if(zeiten.length>=(o.prio>=9?19:16))return;
+ Q.shift();lauf++;laufT=t;zeiten.push(t);var ab=window.AbortController?new AbortController():null,to=setTimeout(function(){ab&&ab.abort()},22000);
  hol(o.urls[o.v%o.urls.length],ab&&ab.signal).then(function(j){netz.ok=now();netz.fehl=0;netz.hart=0;netz.txt="";o.ja(j)},function(e){
    if(e&&e.viele){pause=now()+15000;netz.txt="Zu viele Abrufe, kurze Pause";if(o.v<4){o.v++;Q.push(o)}else o.nein(e);return}
    /* gar keine Antwort: kein verbrauchter Abruf, aber mit wachsender Pause neu versuchen */
    if(e&&(e.name==="TypeError"||e.name==="AbortError")){zeiten.pop();netz.hart=(netz.hart||0)+1;if(netz.hart>1)pause=now()+Math.min(12000,1500*netz.hart)}
    o.v++;if(o.v<Math.min(3,o.urls.length)){o.prio+=.5;Q.push(o)}else{netz.fehl++;if(netz.fehl>1&&now()-netz.ok>15000)netz.txt=navigator.onLine===false?"Kein Internet":"Flugdaten gerade nicht erreichbar";o.nein(e)}
- }).then(function(){clearTimeout(to);lauf--;stat();setTimeout(pumpe,60)});
+ }).then(function(){clearTimeout(to);lauf=Math.max(0,lauf-1);stat();setTimeout(pumpe,60)});
  setTimeout(pumpe,250)}
 setInterval(pumpe,700);
 /* Beide Anbieter abwechselnd fragen, der andere springt bei Fehlern ein */
