@@ -31,7 +31,7 @@ function jetzt(){var i=jetztH(),a=H[i],b=H[i+1]||a,f=cl((Date.now()-a.t)/STD,0,1
  r.k=k;r.nacht=hoehe("Sun",Date.now())<-.8;r.wo=a.wo;return r}
 function radFr(){return D.rad?D.rad.R:D.icon&&D.icon.q.length?D.icon.q.map(function(x){return{t:x.t,v:x.v,m:x.v}}):[]}
 function radEnde(){var R=D.rad.R;return R[R.length-1].t}
-function radJetzt(){var R=D.rad&&D.rad.R,t=Date.now(),b=null;if(!R)return null;R.forEach(function(r){if(r.t<=t+15e4&&t-r.t<12e5&&r.v!=null)b=r.v});return b}
+function radJetzt(){var R=D.rad&&D.rad.R,t=Date.now(),b=null;if(!R){radFr().forEach(function(r){if(r.t<=t&&t-r.t<9e5)b=r.v});return b}R.forEach(function(r){if(r.t<=t+15e4&&t-r.t<12e5&&r.v!=null)b=r.v});return b}
 function nassWort(T,c){return c==="snow"||T<=.4?"Schnee":c==="sleet"||T<=1.6?"Schneeregen":"Regen"}
 
 /* ---------- Ein Satz zur Lage ---------- */
@@ -61,7 +61,7 @@ function warnName(n){var w=String(n).toLowerCase().split(" ");return w.map(funct
 function warn(){var a=D.al;if(!a)return"";var L=a.A.filter(function(x){return!x.e||x.e>Date.now()}).sort(function(p,q){var o=["minor","moderate","severe","extreme"];return o.indexOf(q.s)-o.indexOf(p.s)});if(!L.length)return"";
  return'<div id="warnungen">'+L.map(function(x,i){var s=SF[x.s]||SF.minor,n=warnName(x.n),fr=Date.now()<x.a?"ab "+wtK(x.a)+" "+uhr(x.a)+(x.e?" bis "+(ts(x.e)===ts(x.a)?"":wtK(x.e)+" ")+um(x.e):""):x.e?"bis "+(ts(x.e)===ts(Date.now())?"":wtL(x.e)+" ")+um(x.e):"";
   return'<button class="warn" data-w="'+i+'" style="--c:'+s[0]+'" aria-expanded="'+(warnAuf===i)+'"><i></i><span><b>'+esc(n)+"</b> "+fr+'<small>'+s[1]+", amtlich vom DWD</small>"+(warnAuf===i?'<em>'+esc(x.x)+(x.i?"<br><br>"+esc(x.i):"")+"</em>":"")+"</span></button>"}).join("")+"</div>"}
-function regen(){var R=radFr().filter(function(r){return r.t>=Date.now()-25e4});if(R.length<4)return"";var mx=Math.max.apply(null,R.map(function(r){return r.v||0})),nah=Math.max.apply(null,R.map(function(r){return r.m||0})),a=R[0].t,e=R[R.length-1].t,T=H.length?jetzt():{T:5,h:{}},w=nassWort(T.T,T.h.cc),s,i,b=-1,en=-1;
+function regen(){var R=radFr().filter(function(r){return r.t>=Date.now()-(D.rad?25e4:899e3)});if(R.length<4)return"";var mx=Math.max.apply(null,R.map(function(r){return r.v||0})),nah=Math.max.apply(null,R.map(function(r){return r.m||0})),a=R[0].t,e=R[R.length-1].t,T=H.length?jetzt():{T:5,h:{}},w=nassWort(T.T,T.h.cc),s,i,b=-1,en=-1;
  for(i=0;i<R.length;i++)if(R[i].v>=.1){b=i;break}if(b>=0)for(i=b;i<R.length;i++)if(R[i].v<.05&&(!R[i+1]||R[i+1].v<.05)){en=i;break}
  if(b<0)s=nah>=.1?"Bei dir trocken bis mindestens "+um(e)+", in der Nähe zieht "+w+" vorbei.":"Trocken bis mindestens "+um(e)+".";else if(b===0)s=en>0?w+" hört gegen "+um(R[en].t)+" auf.":w+" bis mindestens "+um(e)+".";else s=w+" ab etwa "+um(R[b].t)+(en>0?" bis "+um(R[en].t):"")+".";
  var g="";if(b>=0){var B=268/R.length;g='<svg class="rchart" viewBox="0 0 300 84" role="img" aria-label="'+esc(s)+'">'+[[.5,"leicht"],[2.5,"mäßig"],[10,"stark"]].map(function(q){var y=68-hh(q[0]);return'<path d="M0 '+y+'H268" class="gl"/><text x="273" y="'+(y+3)+'" class="gt">'+q[1]+"</text>"}).join("")+R.map(function(r,i){var h=hh(r.v||0);return h>.5?'<rect x="'+(i*B+.7).toFixed(1)+'" y="'+(68-h).toFixed(1)+'" width="'+(B-1.4).toFixed(1)+'" height="'+h.toFixed(1)+'" rx="1.6" fill="'+(r.v>=10?"#c48bff":r.v>=2.5?"#4f9dff":"#6cc4ff")+'"/>':'<rect x="'+(i*B+.7).toFixed(1)+'" y="66.6" width="'+(B-1.4).toFixed(1)+'" height="1.4" rx=".7" fill="#31467d"/>'}).join("")+ti(R,82,268)+"</svg>"}
