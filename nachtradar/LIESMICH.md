@@ -14,6 +14,8 @@ Der eigene Standort bleibt auf dem Gerät. Abgefragt wird nur der sichtbare Kart
 - Karte: [OpenFreeMap](https://openfreemap.org), © OpenMapTiles, © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende; Darstellung mit [MapLibre GL JS](https://maplibre.org) (BSD-3-Clause, siehe maplibre-LICENSE.txt)
 - Regenradar: [RainViewer](https://www.rainviewer.com)
 - Flughafenwetter: [Aviation Weather Center](https://aviationweather.gov) (NOAA)
+- Temperaturen und Vorschau an Flughäfen: [Open-Meteo](https://open-meteo.com), CC BY 4.0
+- Hoheitszeichen der Luftstreitkräfte und Flughafenfotos: Wikimedia Commons, Fotos mit Urheber und Lizenz im Infoblatt
 - Flaggen: [flagcdn.com](https://flagcdn.com)
 
 daten.js enthält aufbereitete Auszüge aus:
