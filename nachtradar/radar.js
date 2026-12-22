@@ -14,6 +14,12 @@ var RI=["Norden","Nordosten","Osten","Südosten","Süden","Südwesten","Westen",
 function richt(g){return RI[Math.round(g/45)%8]}
 var breit=function(){return innerWidth>=760};
 
+/* iPhone, App vom Homescreen: Die gemeldete Höhe ist um die Statusleiste zu klein, unten bliebe ein leerer Streifen.
+   Dann gilt die echte Bildschirmhöhe. Größere Lücken (Tastatur, geteilter Bildschirm) bleiben unberührt. */
+function hoehe(){var el=document.documentElement;if(!navigator.standalone){el.style.removeProperty("--hoch");return}var q=innerWidth>innerHeight,b=q?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height),d=b-innerHeight;
+ if(document.activeElement&&document.activeElement.tagName==="INPUT"&&d>100)return;if(d>0&&d<=100)el.style.setProperty("--hoch",b+"px");else el.style.removeProperty("--hoch")}
+hoehe();addEventListener("resize",hoehe);addEventListener("orientationchange",function(){setTimeout(hoehe,300)});addEventListener("focusout",function(){setTimeout(function(){scrollTo(0,0);hoehe()},120)});
+
 /* ---------- Einstellungen ---------- */
 var SK="nachtradar_v1",S={f:[],namen:true,ringe:true,flugh:true,regen:false,boden:true,temp:true,land:true,tag:true,nah:true,hmin:0,home:null,v:null};
 try{Object.assign(S,JSON.parse(localStorage.getItem(SK)||"{}"))}catch(e){}
