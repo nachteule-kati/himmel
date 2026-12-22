@@ -14,7 +14,7 @@ var STIL=(function(){
  {id:"wald",type:"fill",source:"o","source-layer":"landcover",filter:["in",["get","class"],["literal",["wood","grass","wetland"]]],paint:{"fill-color":"#13274a","fill-opacity":ip(5,.3,9,.75)}},
  {id:"eis",type:"fill",source:"o","source-layer":"landcover",filter:["==",["get","class"],"ice"],paint:{"fill-color":"#22335c","fill-opacity":.6}},
  {id:"stadt",type:"fill",source:"o","source-layer":"landuse",filter:["in",["get","class"],["literal",["residential","suburb","neighbourhood","commercial","industrial","retail"]]],paint:{"fill-color":"#1b2c55","fill-opacity":ip(5,.6,12,.45)}},
- {id:"wasser",type:"fill",source:"o","source-layer":"water",paint:{"fill-color":"#070f25"}},
+ {id:"wasser",type:"fill",source:"o","source-layer":"water",paint:{"fill-color":"#070f25","fill-opacity":.999}},
  li("fluss","waterway",["in",["get","class"],["literal",["river","canal"]]],"#0a1531",ip(6,.8,12,3),6),
  {id:"flugplatz",type:"fill",source:"o","source-layer":"aeroway",minzoom:9,filter:["==",["geometry-type"],"Polygon"],paint:{"fill-color":"#22345f","fill-opacity":.8}},
  li("rollweg","aeroway",["==",["get","class"],"taxiway"],"#3c5088",ip(10,.6,15,8),10.5),

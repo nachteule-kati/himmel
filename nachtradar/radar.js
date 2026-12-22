@@ -99,8 +99,12 @@ map.on("error",function(){});
 /* Tag und Nacht */
 function lage(){var p=map.project([0,0]),ws=512*Math.pow(2,map.getZoom());return[.5-p.x/ws,.5-p.y/ws,W/ws,H/ws]}
 function tagAn(){return S.tag}
-map.on("style.load",function(){if(!map.getLayer("tag1")){map.addLayer(SONNE.schicht("tag1",0,tagAn,lage),"wasser");map.addLayer(SONNE.schicht("tag2",1,tagAn,lage),"fluss")}});
-setInterval(function(){if(S.tag&&!document.hidden)map.triggerRepaint()},3e4);
+map.on("style.load",function(){if(!map.getLayer("tag1")){map.addLayer(SONNE.schicht("tag1",0,tagAn,lage),"wasser");map.addLayer(SONNE.schicht("tag2",1,tagAn,lage),"fluss");ortsfarben()}});
+setInterval(function(){if(S.tag&&!document.hidden){map.triggerRepaint();ortsfarben()}},3e4);
+/* Ortsnamen auf der hellen Tagseite kräftiger */
+var hellAlt=null,OF={dorf:"#8194c6",klein:"#93a6d8",gross:"#b3c3ee",staat:"#8ea3dd",meer:"#4a62a5"};
+function ortsfarben(){if(!map.getLayer("staat"))return;var c=map.getCenter(),h=S.tag&&SONNE.hoehe(c.lat,c.lng,now())>-1;if(h===hellAlt)return;hellAlt=h;for(var k in OF){map.setPaintProperty(k,"text-color",h?(k==="meer"?"#a9d2f5":"#f1f6ff"):OF[k]);map.setPaintProperty(k,"text-halo-color",h?"rgba(16,42,74,.8)":k==="meer"?"#070f25":"#0a1530")}}
+map.on("moveend",ortsfarben);
 function sonne(t){var s=SONNE.ort(t),x=px((s[1]+180)/360),y=py(my(s[0]));if(x<-60||y<-60||x>W+60||y>H+60)return;var g=cx.createRadialGradient(x,y,4,x,y,58);g.addColorStop(0,"rgba(255,244,200,.95)");g.addColorStop(.18,"rgba(255,226,130,.6)");g.addColorStop(1,"rgba(255,214,110,0)");cx.fillStyle=g;cx.beginPath();cx.arc(x,y,58,0,7);cx.fill();
  cx.strokeStyle="#ffe9a8";cx.lineWidth=2.2;cx.lineCap="round";for(var i=0;i<12;i++){var w=i*Math.PI/6;cx.beginPath();cx.moveTo(x+Math.cos(w)*17,y+Math.sin(w)*17);cx.lineTo(x+Math.cos(w)*(i%2?22:26),y+Math.sin(w)*(i%2?22:26));cx.stroke()}
  cx.beginPath();cx.arc(x,y,12,0,7);cx.fillStyle="#fff3c4";cx.fill();cx.strokeStyle="#f3bf4e";cx.lineWidth=2;cx.stroke();treffer.push({p:{k:"sonne"},x:x,y:y,g:12})}
@@ -323,7 +327,7 @@ $("bOrt").onclick=function(){var hin=function(){var h=heim();treu=false;map.ease
 var EB=[["namen","Namen am Flugzeug"],["flugh","Flughäfen"],["ringe","Entfernungsringe"],["boden","Flugzeuge am Boden"],["tag","Tag und Nacht"],["regen","Regenradar"],["nah","Melden, wenn Militär oder Regierung in der Nähe ist"]];
 function ebZu(){$("ebenen").hidden=true;$("bEb").setAttribute("aria-expanded","false")}
 $("bEb").onclick=function(){meldeWeg();var e=$("ebenen");if(!e.hidden){ebZu();return}e.innerHTML=EB.map(function(x){return"<label>"+x[1]+'<input type="checkbox" data-s="'+x[0]+'"'+(S[x[0]]?" checked":"")+"></label>"}).join("")+'<div class="hoehe">Nur über <b id="hT"></b><input type="range" id="hR" min="0" max="12" step="1" value="'+S.hmin+'" aria-label="Mindesthöhe"></div><p>Flugdaten: adsb.fi und adsb.lol. Strecken: adsb.lol, adsbdb.com. Fotos: planespotters.net, Wikimedia Commons. Regen: RainViewer. Fassung '+VER+".</p>";
- var hz=function(){$("hT").textContent=S.hmin?zahl(S.hmin*1000)+" m":"alle Höhen"};hz();$("hR").oninput=function(){S.hmin=+this.value;hz();merk();zeichne()};e.onchange=function(v){var k=v.target.dataset.s;if(!k)return;S[k]=v.target.checked;merk();if(k==="regen")regen();if(k==="tag")map.triggerRepaint();zeichne()};e.hidden=false;$("bEb").setAttribute("aria-expanded","true")};
+ var hz=function(){$("hT").textContent=S.hmin?zahl(S.hmin*1000)+" m":"alle Höhen"};hz();$("hR").oninput=function(){S.hmin=+this.value;hz();merk();zeichne()};e.onchange=function(v){var k=v.target.dataset.s;if(!k)return;S[k]=v.target.checked;merk();if(k==="regen")regen();if(k==="tag"){map.triggerRepaint();ortsfarben()}zeichne()};e.hidden=false;$("bEb").setAttribute("aria-expanded","true")};
 addEventListener("keydown",function(e){if(e.target===such)return;if(e.key==="Escape"){if(!$("ebenen").hidden)ebZu();else schliess()}if(e.key==="/"){e.preventDefault();such.focus()}});
 
 /* ---------- Regenradar (RainViewer) ---------- */
