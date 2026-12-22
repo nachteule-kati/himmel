@@ -15,7 +15,7 @@ function richt(g){return RI[Math.round(g/45)%8]}
 var breit=function(){return innerWidth>=760};
 
 /* ---------- Einstellungen ---------- */
-var SK="nachtradar_v1",S={f:[],namen:true,ringe:true,flugh:true,regen:false,boden:true,nah:true,hmin:0,home:null,v:null};
+var SK="nachtradar_v1",S={f:[],namen:true,ringe:true,flugh:true,regen:false,boden:true,tag:true,nah:true,hmin:0,home:null,v:null};
 try{Object.assign(S,JSON.parse(localStorage.getItem(SK)||"{}"))}catch(e){}
 if(!Array.isArray(S.f))S.f=[];
 function merk(){try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}}
@@ -96,6 +96,14 @@ var start=S.v||{c:[13.74,51.05],z:breit()?7.6:7};
 var map=window.map_=new maplibregl.Map({container:"karte",style:STIL,center:start.c,zoom:start.z,minZoom:1.6,maxZoom:16,attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false,fadeDuration:150,maxPitch:0});
 map.touchZoomRotate.disableRotation();map.keyboard.disableRotation();
 map.on("error",function(){});
+/* Tag und Nacht */
+function lage(){var p=map.project([0,0]),ws=512*Math.pow(2,map.getZoom());return[.5-p.x/ws,.5-p.y/ws,W/ws,H/ws]}
+function tagAn(){return S.tag}
+map.on("style.load",function(){if(!map.getLayer("tag1")){map.addLayer(SONNE.schicht("tag1",0,tagAn,lage),"wasser");map.addLayer(SONNE.schicht("tag2",1,tagAn,lage),"fluss")}});
+setInterval(function(){if(S.tag&&!document.hidden)map.triggerRepaint()},3e4);
+function sonne(t){var s=SONNE.ort(t),x=px((s[1]+180)/360),y=py(my(s[0]));if(x<-60||y<-60||x>W+60||y>H+60)return;var g=cx.createRadialGradient(x,y,4,x,y,58);g.addColorStop(0,"rgba(255,244,200,.95)");g.addColorStop(.18,"rgba(255,226,130,.6)");g.addColorStop(1,"rgba(255,214,110,0)");cx.fillStyle=g;cx.beginPath();cx.arc(x,y,58,0,7);cx.fill();
+ cx.strokeStyle="#ffe9a8";cx.lineWidth=2.2;cx.lineCap="round";for(var i=0;i<12;i++){var w=i*Math.PI/6;cx.beginPath();cx.moveTo(x+Math.cos(w)*17,y+Math.sin(w)*17);cx.lineTo(x+Math.cos(w)*(i%2?22:26),y+Math.sin(w)*(i%2?22:26));cx.stroke()}
+ cx.beginPath();cx.arc(x,y,12,0,7);cx.fillStyle="#fff3c4";cx.fill();cx.strokeStyle="#f3bf4e";cx.lineWidth=2;cx.stroke();treffer.push({p:{k:"sonne"},x:x,y:y,g:12})}
 var ov=$("ov"),cx=ov.getContext("2d"),W=0,H=0,R=1;
 function gross(){R=Math.min(3,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;var b=$("karte").getBoundingClientRect();W=b.width;H=b.height;ov.width=Math.round(W*R);ov.height=Math.round(H*R);SPR={};zeichne()}
 var SPR={};
@@ -109,7 +117,7 @@ function hoehenFarbe(ft){if(ft==null)return"#9fb2e6";var m=ft*.3048,h=m<=0?20:m<
 function text(s,x,y,f,c,al){cx.font=f;cx.textAlign=al||"left";cx.lineWidth=3.4;cx.strokeStyle="rgba(6,14,34,.9)";cx.lineJoin="round";cx.strokeText(s,x,y);cx.fillStyle=c;cx.fillText(s,x,y)}
 var FT='-apple-system,system-ui,"Segoe UI",sans-serif';
 function zeichne(){if(!W)return;var t=now(),z=map.getZoom();rahmen();cx.setTransform(R,0,0,R,0,0);cx.clearRect(0,0,W,H);treffer=[];
- if(S.ringe)ringe(z);if(S.flugh)haefen(z);if(sel)spur(t);
+ if(S.tag)sonne(t);if(S.ringe)ringe(z);if(S.flugh)haefen(z);if(sel)spur(t);
  var L=[],n=0;AC.forEach(function(p){if(!sichtbar(p))return;var o=ort(p,t),x=px((o[1]+180)/360),y=py(my(o[0]));if(x<-40||y<-40||x>W+40||y>H+40)return;if(x>=0&&y>=0&&x<=W&&y<=H)n++;L.push({p:p,x:x,y:y})});inBild=n;
  var RG={civ:0,res:1,pol:1,mil:2,gov:3};L.sort(function(a,b){return(a.p===sel)-(b.p===sel)||(a.p.not?1:0)-(b.p.not?1:0)||RG[a.p.kat]-RG[b.p.kat]||a.y-b.y});
  var g0=z<4?6.5:z<6?8:z<8?10:z<10?12.5:z<12?14.5:17;if(z<8)g0=Math.max(4.6,g0*Math.min(1,Math.sqrt(W*H/(260*(n||1)))));
@@ -195,7 +203,7 @@ function schliess(){sel=null;treu=false;liste="";$("blatt").hidden=true;gross_(f
 $("zu").onclick=schliess;
 (function(){var y0=null,g=$("griff");g.onclick=function(){if(y0!=="zog")gross_(!$("blatt").classList.contains("gross"));y0=null};
  g.addEventListener("pointerdown",function(e){y0=e.clientY;try{g.setPointerCapture(e.pointerId)}catch(x){}});g.addEventListener("pointerup",function(e){if(typeof y0!=="number")return;var d=e.clientY-y0;if(d<-25){gross_(true);y0="zog"}else if(d>25){if($("blatt").classList.contains("gross"))gross_(false);else schliess();y0="zog"}})})();
-function waehle(p,flug){meldeWeg();liste="";sel=p;treu=false;if(p.k==="ap")return hafen(p,flug);gross_(false);karteFlug(p);holWeg(p);holRoute(p);holFoto(p);letzt.sel=0;zuSehen(p,flug)}
+function waehle(p,flug){meldeWeg();if(sel&&sel!==p&&!sel.weg)sel.wegT=0;Q=Q.filter(function(q){return q.id.slice(0,3)!=="weg"&&q.id!=="metar"});liste="";sel=p;treu=false;if(p.k==="ap")return hafen(p,flug);gross_(false);karteFlug(p);holWeg(p);holRoute(p);holFoto(p);letzt.sel=0;zuSehen(p,flug)}
 function zuSehen(p,flug){var o=p.k==="ap"?[p.lat,p.lon]:ort(p,now());rahmen();var x=px((o[1]+180)/360),y=py(my(o[0])),q=pad(),z=map.getZoom();
  if(flug||x<q.left+30||x>W-60||y<q.top+30||y>H-q.bottom-40)map[flug&&dist(o[0],o[1],map.getCenter().lat,map.getCenter().lng)>4000?"jumpTo":"easeTo"]({center:[o[1],o[0]],zoom:flug?Math.max(z,p.k==="ap"?10.5:6.8):z,padding:q,duration:700});zeichne()}
 function zl(a,b){return b?'<div class="zeile"><span>'+a+"</span><b>"+b+"</b></div>":""}
@@ -249,12 +257,14 @@ function beispiel(p){var k=p.ty+(p.mil?"m":"");if(!p.ty||!DTYP[p.ty]){return}var
 function malFoto(p){if(sel!==p||!$("iF")||!p.foto)return;var f=p.foto;$("iF").innerHTML='<a class="foto" target="_blank" rel="noopener" href="'+esc(f.l)+'"><img alt="'+esc(f.a)+'" src="'+esc(f.b)+'" onerror="this.parentNode.remove()">'+(f.bsp?'<em>Beispielfoto, gleicher Typ</em>':"")+"<span>"+esc(f.t)+"</span></a>"}
 
 /* Weg seit dem Start: Aufzeichnung von adsb.lol */
-function holWeg(p){if(p.wegT&&now()-p.wegT<12e4||p.hex[0]==="~"){malProfil(p);return}p.wegT=now();var u="https://adsb.lol/data/traces/"+p.hex.slice(-2)+"/trace_",f="_"+p.hex+".json?_="+now(),teile={},offen=2;p.wegF=0;
+function holWeg(p){if(p.wegT&&now()-p.wegT<12e4||p.hex[0]==="~"){malProfil(p);return}p.wegT=now();var u="https://adsb.lol/data/traces/"+p.hex.slice(-2)+"/trace_",f="_"+p.hex+".json?_="+now(),teile={};p.wegF=0;
  var fertig=function(){var a=teile.full||[],b=teile.recent||[],l=a.length?a[a.length-1][2]:0,T=a.concat(b.filter(function(x){return x[2]>l+500}));
   /* nur der aktuelle Flug: ab letzter Etappe oder langer Pause am Boden */
   var s=0;for(var i=1;i<T.length;i++){if(T[i][5]&2||(T[i][2]-T[i-1][2]>18e5&&(T[i-1][3]===0||(T[i-1][3]||0)<4000)))s=i}T=T.slice(s);
   if(T.length>1){p.weg=T;malProfil(p);zeichne()}};
- ["full","recent"].forEach(function(w,i){auftrag("weg"+w,9.2-i*.2,[u+w+f,u+w+f]).then(function(j){if(!j||!Array.isArray(j.trace))return;var b=Number(j.timestamp)*1000;teile[w]=j.trace.filter(function(x){return typeof x[1]==="number"&&typeof x[2]==="number"}).map(function(x){return[x[1],x[2],b+x[0]*1000,x[3]==="ground"?0:typeof x[3]==="number"?x[3]:null,x[4],x[6]||0]});fertig();wegInfo(p)},function(){}).then(function(){if(--offen===0){p.wegF=1;if(!p.weg)p.wegT=now()-9e4;wegInfo(p)}})});wegInfo(p)}
+ var hole=function(w,prio){return auftrag("weg"+w,prio,[u+w+f,u+w+f]).then(function(j){if(!j||!Array.isArray(j.trace))return;var b=Number(j.timestamp)*1000;teile[w]=j.trace.filter(function(x){return typeof x[1]==="number"&&typeof x[2]==="number"}).map(function(x){return[x[1],x[2],b+x[0]*1000,x[3]==="ground"?0:typeof x[3]==="number"?x[3]:null,x[4],x[6]||0]});fertig()},function(){})};
+ /* Den neuesten Teil nur nachladen, wenn die große Aufzeichnung nicht bis jetzt reicht */
+ hole("full",9.2).then(function(){var a=teile.full,l=a&&a.length?a[a.length-1][2]:0;if(sel===p&&now()-l>75000)return hole("recent",9)}).then(function(){p.wegF=1;if(!p.weg)p.wegT=now()-9e4;wegInfo(p)});wegInfo(p)}
 function wegInfo(p){if(sel!==p||!$("iP")||p.weg)return;$("iP").innerHTML='<small class="hinweis">'+(p.wegF?"Für diesen Flug gibt es noch keine aufgezeichnete Spur.":"Lade die Flugspur …")+"</small>"}
 function malProfil(p){if(sel!==p||!$("iP")||!p.weg)return;var T=p.weg,a=T[0][2],e=T[T.length-1][2],mx=0,i;T.forEach(function(x){if(x[3]>mx)mx=x[3]});if(e-a<12e4||mx<500)return;
  var st="",n=140,step=Math.max(1,Math.floor(T.length/n)),P=[];for(i=0;i<T.length;i+=step)if(T[i][3]!=null)P.push([(T[i][2]-a)/(e-a)*340,70-T[i][3]/mx*60,T[i][3]]);for(i=1;i<P.length;i++)st+='<path d="M'+P[i-1][0].toFixed(1)+" "+P[i-1][1].toFixed(1)+"L"+P[i][0].toFixed(1)+" "+P[i][1].toFixed(1)+'" stroke="'+hoehenFarbe(P[i][2])+'"/>';
@@ -305,15 +315,15 @@ $("suchx").onclick=function(){such.value="";suche();such.focus()};
 function chips(){document.querySelectorAll("#chips button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.f==="alle"?!S.f.length:S.f.indexOf(b.dataset.f)>=0)})}
 $("chips").onclick=function(e){var b=e.target.closest("button");if(!b)return;var f=b.dataset.f,i=S.f.indexOf(f);if(f==="alle")S.f=[];else if(i>=0)S.f.splice(i,1);else S.f.push(f);chips();merk();zeichne();if(nurWelt()){letzt.mil=Math.min(letzt.mil,now()-2e4)}stat()};
 function finde(x,y,r){var b=null,bd=r;for(var i=treffer.length-1;i>=0;i--){var o=treffer[i],d=Math.hypot(o.x-x,o.y-y)+(o.ap?9:0);if(d<bd){bd=d;b=o}}return b}
-map.on("click",function(e){such.blur();$("treffer").hidden=true;if(!$("ebenen").hidden){ebZu();return}var o=finde(e.point.x,e.point.y,28);if(o)waehle(o.p);else if(sel||liste)schliess()});
+map.on("click",function(e){such.blur();$("treffer").hidden=true;if(!$("ebenen").hidden){ebZu();return}var o=finde(e.point.x,e.point.y,28);if(o&&o.p.k==="sonne")melde("Hier steht die Sonne gerade genau senkrecht am Himmel.");else if(o)waehle(o.p);else if(sel||liste)schliess()});
 if(matchMedia("(hover:hover)").matches)map.on("mousemove",function(e){map.getCanvas().style.cursor=finde(e.point.x,e.point.y,20)?"pointer":""});
 $("bPlus").onclick=function(){map.zoomIn()};$("bMinus").onclick=function(){map.zoomOut()};
 $("bOrt").onclick=function(){var hin=function(){var h=heim();treu=false;map.easeTo({center:[h[1],h[0]],zoom:Math.max(8,Math.min(10,map.getZoom())),padding:pad(),duration:800})};if(!navigator.geolocation){hin();return}
  navigator.geolocation.getCurrentPosition(function(p){S.home=[+p.coords.latitude.toFixed(4),+p.coords.longitude.toFixed(4)];merk();hin()},function(){hin();melde(S.home?"Standort nicht verfügbar, ich nehme den letzten.":"Standort nicht freigegeben, ich nehme die Dresdner Altstadt.")},{timeout:9000,maximumAge:6e4})};
-var EB=[["namen","Namen am Flugzeug"],["flugh","Flughäfen"],["ringe","Entfernungsringe"],["boden","Flugzeuge am Boden"],["regen","Regenradar"],["nah","Melden, wenn Militär oder Regierung in der Nähe ist"]];
+var EB=[["namen","Namen am Flugzeug"],["flugh","Flughäfen"],["ringe","Entfernungsringe"],["boden","Flugzeuge am Boden"],["tag","Tag und Nacht"],["regen","Regenradar"],["nah","Melden, wenn Militär oder Regierung in der Nähe ist"]];
 function ebZu(){$("ebenen").hidden=true;$("bEb").setAttribute("aria-expanded","false")}
 $("bEb").onclick=function(){meldeWeg();var e=$("ebenen");if(!e.hidden){ebZu();return}e.innerHTML=EB.map(function(x){return"<label>"+x[1]+'<input type="checkbox" data-s="'+x[0]+'"'+(S[x[0]]?" checked":"")+"></label>"}).join("")+'<div class="hoehe">Nur über <b id="hT"></b><input type="range" id="hR" min="0" max="12" step="1" value="'+S.hmin+'" aria-label="Mindesthöhe"></div><p>Flugdaten: adsb.fi und adsb.lol. Strecken: adsb.lol, adsbdb.com. Fotos: planespotters.net, Wikimedia Commons. Regen: RainViewer. Fassung '+VER+".</p>";
- var hz=function(){$("hT").textContent=S.hmin?zahl(S.hmin*1000)+" m":"alle Höhen"};hz();$("hR").oninput=function(){S.hmin=+this.value;hz();merk();zeichne()};e.onchange=function(v){var k=v.target.dataset.s;if(!k)return;S[k]=v.target.checked;merk();if(k==="regen")regen();zeichne()};e.hidden=false;$("bEb").setAttribute("aria-expanded","true")};
+ var hz=function(){$("hT").textContent=S.hmin?zahl(S.hmin*1000)+" m":"alle Höhen"};hz();$("hR").oninput=function(){S.hmin=+this.value;hz();merk();zeichne()};e.onchange=function(v){var k=v.target.dataset.s;if(!k)return;S[k]=v.target.checked;merk();if(k==="regen")regen();if(k==="tag")map.triggerRepaint();zeichne()};e.hidden=false;$("bEb").setAttribute("aria-expanded","true")};
 addEventListener("keydown",function(e){if(e.target===such)return;if(e.key==="Escape"){if(!$("ebenen").hidden)ebZu();else schliess()}if(e.key==="/"){e.preventDefault();such.focus()}});
 
 /* ---------- Regenradar (RainViewer) ---------- */
@@ -327,5 +337,5 @@ function neuPruef(){fetch("fassung.txt?"+now(),{cache:"no-store"}).then(function
 setTimeout(neuPruef,4000);
 
 chips();gross();if(S.regen)regen();plan();
-window.__r={AC:AC,S:S,map:map,waehle:waehle,netz:netz,zeiten:function(){return zeiten},Q:Q,sel:function(){return sel},rein:rein};
+window.__r={AC:AC,S:S,map:map,waehle:waehle,netz:netz,zeiten:function(){return zeiten},Q:function(){return Q},sel:function(){return sel},rein:rein};
 })();
