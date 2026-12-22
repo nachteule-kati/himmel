@@ -10,7 +10,7 @@ Der eigene Standort bleibt auf dem Gerät. Abgefragt wird nur der sichtbare Kart
 
 - Flugdaten: [adsb.fi](https://adsb.fi) und [adsb.lol](https://adsb.lol) (ODbL), abgerufen über den Lesedienst r.jina.ai
 - Flugspuren und Strecken: adsb.lol (Strecken: vradarserver/standing-data), Ersatz [adsbdb.com](https://www.adsbdb.com)
-- Fotos: [planespotters.net](https://www.planespotters.net), jeweils mit Fotograf und Link
+- Fotos: [planespotters.net](https://www.planespotters.net), jeweils mit Fotograf und Link; Beispielfotos: Wikimedia Commons, mit Urheber und Lizenz
 - Karte: [OpenFreeMap](https://openfreemap.org), © OpenMapTiles, © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende; Darstellung mit [MapLibre GL JS](https://maplibre.org) (BSD-3-Clause, siehe maplibre-LICENSE.txt)
 - Regenradar: [RainViewer](https://www.rainviewer.com)
 - Flughafenwetter: [Aviation Weather Center](https://aviationweather.gov) (NOAA)
