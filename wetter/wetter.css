@@ -24,6 +24,7 @@ a{color:var(--mond)}h2,p,dl,dd,ul{margin:0;padding:0}ul{list-style:none}
 .satz{margin-top:7px;font-size:16.5px;line-height:1.38;max-width:30em;text-wrap:balance}
 .warte{padding-top:30px;font-size:17px;color:var(--ink)}
 
+#kopf::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;background:var(--nacht)}
 /* Felder */
 #inhalt{padding:2px calc(var(--sr) + 12px) 0 calc(var(--sl) + 12px);display:grid;gap:12px;max-width:1240px;margin:0 auto}
 .sp{display:grid;gap:12px;align-content:start}
@@ -107,8 +108,8 @@ footer{max-width:1240px;margin:0 auto;padding:20px calc(var(--sr) + 20px) calc(v
 
 @media(max-width:360px){.gross{font-size:98px}.tag>button{grid-template-columns:46px 30px 48px 30px 1fr 30px;gap:6px}}
 @media(min-width:820px){
- #kopf{height:clamp(470px,60svh,620px)}.leiste{max-width:1216px;margin:0 auto;left:20px;right:20px}
- .jetzt{max-width:1200px;margin:0 auto;left:28px;right:28px;top:78px}.gross{font-size:138px}.lage b{font-size:28px}.satz{font-size:18px}
+ #kopf{height:clamp(540px,72svh,820px)}.leiste{max-width:1216px;margin:0 auto;left:20px;right:20px}
+ .jetzt{max-width:1200px;margin:0 auto;left:28px;right:28px;top:78px}.gross{font-size:128px}#jetzt:has(.dazu){display:flex;align-items:center;gap:28px}.dazu .lage{margin-top:0}.lage b{font-size:28px}.satz{font-size:18px}
  #inhalt{grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);gap:16px;padding-left:20px;padding-right:20px}#warnungen,#kacheln{grid-column:1/-1}.sp,#kacheln{gap:16px}.feld{padding:18px 22px}.bildf{padding:0}.roll{margin:0 -22px;padding:0 22px;scrollbar-width:thin;scrollbar-color:#33477f transparent}
  #blattH{align-items:center}#blatt{border-radius:26px;padding:18px 22px 22px}.tag>button{grid-template-columns:64px 36px 70px 40px 1fr 40px;gap:12px;padding:0 10px}.tag>button:hover,.kn button:hover{background:var(--feld2)}#kacheln{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -118,4 +119,4 @@ footer{max-width:1240px;margin:0 auto;padding:20px calc(var(--sr) + 20px) calc(v
 @media(min-width:820px){.rchart .gt{font-size:6.3px}.nchart .gt{font-size:8px}}
 th+th{padding-left:8px}
 @media(max-width:560px){#kacheln{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-height:480px) and (orientation:landscape){#kopf{height:min(100svh,360px)}.gross{font-size:72px}.jetzt{top:calc(var(--st) + 60px)}.lage{margin-top:4px}}
+@media(max-height:480px) and (orientation:landscape){#kopf{height:min(100svh,360px)}.gross{font-size:72px}#jetzt:has(.dazu){display:flex;align-items:center;gap:18px}.jetzt{top:calc(var(--st) + 62px)}.lage{margin-top:4px}}

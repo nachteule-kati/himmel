@@ -16,7 +16,14 @@ Der Standort bleibt auf dem Gerät und wird für die Abfragen auf etwa 1 km geru
 - Himmelsrechnung: [Astronomy Engine](https://github.com/cosinekitty/astronomy), MIT. Sterne: HYG-Katalog, CC BY-SA 4.0. Mondkarte: Ruslan Kabatsayev aus LROC-Daten, CC BY-SA 4.0
 - Schrift: Bricolage Grotesque, SIL Open Font License (schrift-LICENSE.txt)
 
-Die Stadtansicht ist frei zusammengestellt, die Türme stammen aus der Himmel-App. Die Wettersymbole sind selbst gezeichnet.
+Die Wettersymbole sind selbst gezeichnet.
+
+## Fotos der Altstadt
+
+Himmel und Kräne entfernt, Farben angepasst, zugeschnitten:
+
+- dresden-tag-*.webp: [Dresden Skyline 03](https://commons.wikimedia.org/wiki/File:Dresden_Skyline_03.JPG) von Ad Meskens, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0), die Bearbeitung steht unter derselben Lizenz
+- dresden-nacht-*.webp: [Elberadweg-pano, Dresden Altstadt bei Nacht](https://commons.wikimedia.org/wiki/File:Elberadweg-pano-DSC06346_Dresden_Altstadt_bei_Nacht.jpg) von Kolossos, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0)
 
 ## Dateien
 
