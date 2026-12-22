@@ -66,7 +66,7 @@ var ORTB=[
   {f:"heringsdorf-nacht",ab:-1.2,mx:.86,g:[0,220,1895,1130],k:[60,230,1660,1080],hz:762,dunkel:[178,186,214],q:["Nacht","Ivan Záruba","Seebrücke_Heringsdorf_(204453787).jpeg","by/3.0"]},
   {f:"heringsdorf-tag",g:[0,110,3339,1040],k:[430,110,2480,1030],hz:336,q:["Tag","hh oldman","Heringsdorf,_Germany_-_panoramio_(9).jpg","by/3.0"]}]},
  /* Volarice: Die Ortsdatenbank nennt das Dorf im Gebirge (566 m), das Foto zeigt den Strand. strand = dorthin verlegen */
- {n:"Volarice",lat:44.916,lon:14.914,km:5,mx:.72,strand:"Strand bei Sveti Juraj, Kroatien",b:[
+ {n:"Volarice",lat:44.916,lon:14.914,km:5,mx:.72,strand:"Strand bei Senj, Kroatien",b:[
   {f:"volarice-tag",g:[0,195,2000,808],k:[760,195,2000,808],hz:347,dunkel:[84,98,146],eigen:1}]}];
 var FOTO={},BO=null,BI=null,BA=null;
 function bildOrt(la,lo){for(var i=0;i<ORTB.length;i++){var o=ORTB[i];if(Math.hypot((la-o.lat)*111.2,(lo-o.lon)*111.2*Math.cos(la*R))<o.km)return o}return null}
@@ -133,5 +133,5 @@ function neu(){if(!W||!S)return;lage();himmelMalen();licht();stadtMalen();if(gl)
 return{start:function(el){box=el;cS=el.querySelector(".hsky");cV=el.querySelector(".hvor");vx=cV.getContext("2d");glAn();cS.addEventListener("webglcontextlost",function(e){e.preventDefault()});cS.addEventListener("webglcontextrestored",function(){glAn();neu()});
   new ResizeObserver(groesse).observe(el);new IntersectionObserver(function(e){sichtbar=e[0].isIntersecting;schalten()}).observe(el);document.addEventListener("visibilitychange",schalten);groesse()},
  setze:function(s){S=Object.assign({lat:51.05,lon:13.74,zeit:new Date(),stunde:12,tief:.3,hoch:.3,regen:0,art:"regen",gewitter:false,nebel:0,wind:10,windr:270,decke:0},s);if(!W)groesse();else neu()},
- mond:mondMalen,nachweis:nachweis,hat:function(la,lo){return!!bildOrt(la,lo)},strand:function(o){var b=bildOrt(o.lat,o.lon);if(b&&b.strand&&b.n===o.n&&(o.lat!==b.lat||o.lon!==b.lon)){o.lat=b.lat;o.lon=b.lon;o.u=b.strand;return true}return false},wennMond:function(f){if(mond.complete&&mond.naturalWidth)f();else mond.addEventListener("load",f,{once:true})},stand:function(){return{S:S,L:L,gl:!!gl}}};
+ mond:mondMalen,nachweis:nachweis,hat:function(la,lo){return!!bildOrt(la,lo)},strand:function(o){var b=bildOrt(o.lat,o.lon);if(b&&b.strand&&b.n===o.n&&(o.lat!==b.lat||o.lon!==b.lon||o.u!==b.strand)){o.lat=b.lat;o.lon=b.lon;o.u=b.strand;return true}return false},wennMond:function(f){if(mond.complete&&mond.naturalWidth)f();else mond.addEventListener("load",f,{once:true})},stand:function(){return{S:S,L:L,gl:!!gl}}};
 })();
