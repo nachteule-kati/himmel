@@ -228,7 +228,7 @@ function blattWerte(){var p=sel;if(!p||p.k!=="ac")return;var t=now(),o=ort(p,t),
  setz("d",km(d));var b=(Math.atan2(Math.sin((o[1]-h[1])*D)*Math.cos(o[0]*D),Math.cos(h[0]*D)*Math.sin(o[0]*D)-Math.sin(h[0]*D)*Math.cos(o[0]*D)*Math.cos((o[1]-h[1])*D))/D+360)%360;setz("dr",richt(b));
  setz("ri","nach "+richt(p.tr)+", "+Math.round(p.tr)+"°");setz("sq",p.sq||"keiner");setz("al",a<3?"gerade eben":a<100?"vor "+Math.round(a)+" Sekunden":"vor "+Math.round(a/60)+" Minuten");
  var lu=[];if(p.oat!=null&&!p.grund)lu.push(p.oat+" °C");if(p.ws!=null&&!p.grund)lu.push("Wind "+zahl(p.ws*NM)+" km/h aus "+richt(p.wd||0));$("zLuft").hidden=!lu.length;setz("lu",lu.join(", "));
- var T=$("bTreu");T.setAttribute("aria-pressed",treu);T.textContent=treu?"Folge gerade":"Verfolgen";if(p.route&&p.route.zu&&t-(p.rT||0)>5000)malRoute(p)}
+ var T=$("bTreu");T.setAttribute("aria-pressed",treu);T.textContent=treu?"Folge gerade":"Verfolgen";if(p.route&&p.route.zu&&t-(p.rT||0)>5000||p.weg&&t-(p.rT||0)>15000)malRoute(p)}
 setInterval(function(){if(!document.hidden)blattWerte()},1000);
 function ganz(p){treu=false;var o=ort(p,now()),L=[[o[1],o[0]]];(p.weg||[]).forEach(function(w){L.push([w[1],w[0]])});p.sp.forEach(function(w){L.push([w[1],w[0]])});if(p.route&&p.route.zu)L.push([p.route.zu.lon,p.route.zu.lat]);if(p.route&&p.route.von)L.push([p.route.von.lon,p.route.von.lat]);
  /* über die Datumsgrenze hinweg zusammenhalten */
@@ -244,10 +244,19 @@ function passt(p){var r=p.route;if(!r||!r.L)return;r=p.route={L:r.L};var o=ort(p
   /* Flugrichtung mit einbeziehen, falls mehrere Etappen in Frage kommen */
   var z=um+(!p.grund&&d2>60&&d1>60&&Math.abs(((Math.atan2(Math.sin((c.lon-o[1])*D)*Math.cos(c.lat*D),Math.cos(o[0]*D)*Math.sin(c.lat*D)-Math.sin(o[0]*D)*Math.cos(c.lat*D)*Math.cos((c.lon-o[1])*D))/D-p.tr+540)%360)-180)>100?500+g*.5:0);if(!b||z<b.z)b={z:z,von:a,zu:c,g:g}}
  if(b&&b.z<Math.max(150,b.g*.3)){r.von=b.von;r.zu=b.zu;r.g=b.g}else if(b)r.falsch=1}
-function malRoute(p){if(sel!==p||!$("iR"))return;p.rT=now();var r=p.route,e=$("iR");if(!r||r.L&&!r.L.length){e.innerHTML=p.mil||p.gov?"":p.cs?'<p class="hinweis">Zu diesem Flug ist keine Strecke bekannt.</p>':"";return}
- if(r.lade){e.innerHTML='<p class="hinweis">Suche die Strecke …</p>';return}if(r.falsch){e.innerHTML='<p class="hinweis">Die hinterlegte Strecke passt nicht zur Position und wird deshalb nicht gezeigt.</p>';return}
- var o=ort(p,now()),a=dist(r.von.lat,r.von.lon,o[0],o[1]),b=dist(r.zu.lat,r.zu.lon,o[0],o[1]),q=Math.max(0,Math.min(1,a/(a+b||1))),min=p.gs>120&&!p.grund?b/(p.gs*NM)*60+(b>60?8:2):0,f=function(x){return'<div class="iata">'+esc(x.iata||x.icao)+"</div><small>"+flagge(x.cc)+esc(x.ort)+"</small>"};
- e.innerHTML='<div class="strecke"><div>'+f(r.von)+'</div><div class="mitte">'+km(r.g)+'</div><div class="re">'+f(r.zu)+'</div><div class="balken"><i style="width:'+(q*100).toFixed(1)+'%"></i><svg viewBox="-12 -12 24 24" style="left:'+(q*100).toFixed(1)+'%"><path d="M11 0L4 1.6 -2 10H-5L-2 1.6-7 1.6-9 4.5H-11L-9.5 0-11-4.5H-9L-7-1.6-2-1.6-5-10H-2L4-1.6Z"/></svg></div><small>'+km(a)+' geflogen</small><span></span><small class="re">'+(min?"noch "+km(b)+", Landung ca. "+uhr(now()+min*6e4):"noch "+km(b))+"</small></div>"}
+/* Startflughafen aus der aufgezeichneten Spur: nur wenn sie am Boden oder tief direkt bei einem Flughafen beginnt */
+function startAusSpur(p){var T=p.weg;if(!T||T.length<3)return null;var i=0;while(i<T.length-1&&T[i][3]===0)i++;var q=T[Math.max(0,i-1)],b=null;if(q[3]==null)return null;
+ AP.forEach(function(a){if(Math.abs(a.lat-q[0])>.12||Math.abs(a.lon-q[1])>.25)return;var d=dist(a.lat,a.lon,q[0],q[1]);if(d<7&&(!b||d<b.d))b={d:d,a:a}});
+ return b&&(q[3]===0||q[3]-b.a.el<2500)?b.a:null}
+function malRoute(p){if(sel!==p||!$("iR"))return;p.rT=now();var r=p.route||{},e=$("iR"),o=ort(p,now()),lade=r.lade,voll=!!r.zu,spur=voll?null:startAusSpur(p),von=voll?r.von:spur,zu=voll?r.zu:null;
+ /* am Boden ohne bekannte Strecke: der Startpunkt der Spur wäre nur der jetzige Standort */
+ if(!voll&&p.grund)von=null;
+ var sucht=!lade&&!voll&&!p.weg&&!p.wegF&&p.wegT&&!p.grund,f=function(x,w){var la=lade||sucht&&w==="Start";return x?'<div class="iata">'+esc(x.iata||x.icao)+"</div><small>"+flagge(x.cc)+esc(x.ort)+"</small>":'<div class="iata na">'+(la?"…":"N/A")+"</div><small>"+(la?"wird gesucht":w+" unbekannt")+"</small>"};
+ var h='<div class="strecke"><div>'+f(von,"Start")+'</div><div class="mitte">'+(voll?km(r.g):'<svg viewBox="-12 -12 24 24"><path d="M11 0L4 1.6 -2 10H-5L-2 1.6-7 1.6-9 4.5H-11L-9.5 0-11-4.5H-9L-7-1.6-2-1.6-5-10H-2L4-1.6Z"/></svg>')+'</div><div class="re">'+f(zu,"Ziel")+"</div>";
+ if(voll){var a=dist(von.lat,von.lon,o[0],o[1]),b=dist(zu.lat,zu.lon,o[0],o[1]),q=Math.max(0,Math.min(1,a/(a+b||1))),min=p.gs>120&&!p.grund?b/(p.gs*NM)*60+(b>60?8:2):0;
+  h+='<div class="balken"><i style="width:'+(q*100).toFixed(1)+'%"></i><svg viewBox="-12 -12 24 24" style="left:'+(q*100).toFixed(1)+'%"><path d="M11 0L4 1.6 -2 10H-5L-2 1.6-7 1.6-9 4.5H-11L-9.5 0-11-4.5H-9L-7-1.6-2-1.6-5-10H-2L4-1.6Z"/></svg></div><small>'+km(a)+' geflogen</small><span></span><small class="re">'+(min?"noch "+km(b)+", Landung ca. "+uhr(now()+min*6e4):"noch "+km(b))+"</small>"}
+ else if(von)h+='<small class="ganz">Start aus der Flugspur abgelesen, '+km(dist(von.lat,von.lon,o[0],o[1]))+" entfernt</small>";
+ e.innerHTML=h+"</div>"}
 
 /* Foto: planespotters.net, mit Fotograf und Link */
 function holFoto(p){if(p.foto!==undefined){malFoto(p);return}p.foto=null;if(p.hex[0]==="~"){beispiel(p);return}var g=function(u){return fetch("https://api.planespotters.net/pub/photos/"+u).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){return j.photos&&j.photos[0]})};
@@ -266,10 +275,10 @@ function holWeg(p){if(p.wegT&&now()-p.wegT<12e4||p.hex[0]==="~"){malProfil(p);re
  var fertig=function(){var a=teile.full||[],b=teile.recent||[],l=a.length?a[a.length-1][2]:0,T=a.concat(b.filter(function(x){return x[2]>l+500}));
   /* nur der aktuelle Flug: ab letzter Etappe oder langer Pause am Boden */
   var s=0;for(var i=1;i<T.length;i++){if(T[i][5]&2||(T[i][2]-T[i-1][2]>18e5&&(T[i-1][3]===0||(T[i-1][3]||0)<4000)))s=i}T=T.slice(s);
-  if(T.length>1){p.weg=T;malProfil(p);zeichne()}};
+  if(T.length>1){p.weg=T;malRoute(p);malProfil(p);zeichne()}};
  var hole=function(w,prio){return auftrag("weg"+w,prio,[u+w+f,u+w+f]).then(function(j){if(!j||!Array.isArray(j.trace))return;var b=Number(j.timestamp)*1000;teile[w]=j.trace.filter(function(x){return typeof x[1]==="number"&&typeof x[2]==="number"}).map(function(x){return[x[1],x[2],b+x[0]*1000,x[3]==="ground"?0:typeof x[3]==="number"?x[3]:null,x[4],x[6]||0]});fertig()},function(){})};
  /* Den neuesten Teil nur nachladen, wenn die große Aufzeichnung nicht bis jetzt reicht */
- hole("full",9.2).then(function(){var a=teile.full,l=a&&a.length?a[a.length-1][2]:0;if(sel===p&&now()-l>75000)return hole("recent",9)}).then(function(){p.wegF=1;if(!p.weg)p.wegT=now()-9e4;wegInfo(p)});wegInfo(p)}
+ hole("full",9.2).then(function(){var a=teile.full,l=a&&a.length?a[a.length-1][2]:0;if(sel===p&&now()-l>75000)return hole("recent",9)}).then(function(){p.wegF=1;if(!p.weg)p.wegT=now()-9e4;malRoute(p);wegInfo(p)});malRoute(p);wegInfo(p)}
 function wegInfo(p){if(sel!==p||!$("iP")||p.weg)return;$("iP").innerHTML='<small class="hinweis">'+(p.wegF?"Für diesen Flug gibt es noch keine aufgezeichnete Spur.":"Lade die Flugspur …")+"</small>"}
 function malProfil(p){if(sel!==p||!$("iP")||!p.weg)return;var T=p.weg,a=T[0][2],e=T[T.length-1][2],mx=0,i;T.forEach(function(x){if(x[3]>mx)mx=x[3]});if(e-a<12e4||mx<500){$("iP").innerHTML="";return}
  var st="",n=140,step=Math.max(1,Math.floor(T.length/n)),P=[];for(i=0;i<T.length;i+=step)if(T[i][3]!=null)P.push([(T[i][2]-a)/(e-a)*340,70-T[i][3]/mx*60,T[i][3]]);for(i=1;i<P.length;i++)st+='<path d="M'+P[i-1][0].toFixed(1)+" "+P[i-1][1].toFixed(1)+"L"+P[i][0].toFixed(1)+" "+P[i][1].toFixed(1)+'" stroke="'+hoehenFarbe(P[i][2])+'"/>';

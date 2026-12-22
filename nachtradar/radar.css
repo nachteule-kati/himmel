@@ -85,6 +85,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-l
 .balken{grid-column:1/-1;height:4px;border-radius:2px;background:rgba(170,195,255,.2);margin:9px 6px 5px;position:relative}
 .balken i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--c)}
 .balken svg{position:absolute;width:20px;height:20px;top:-8px;margin-left:-10px;fill:var(--c);stroke:#0a1530;stroke-width:1}
+.strecke .na{color:#7f91c4}.strecke .mitte svg{width:24px;height:24px;fill:var(--c);stroke:#0a1530;stroke-width:1;display:block;margin:auto}.strecke .ganz{grid-column:1/-1;margin-top:5px}
 .hinweis{font-size:13px;color:var(--leise);margin:10px 0 0}
 .werte{display:grid;grid-template-columns:1.05fr 1.12fr .84fr 1fr;margin:14px 0 0;border-radius:16px;background:rgba(170,195,255,.07);padding:9px 0}
 .werte div{padding:2px 8px;border-left:1px solid var(--rand)}.werte div:first-child{border:0}
