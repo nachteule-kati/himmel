@@ -2,7 +2,7 @@
 var STIL=(function(){
  var N=["coalesce",["get","name:de"],["get","name:latin"],["get","name"]],LO=["coalesce",["get","name:latin"],["get","name"]],
  /* deutsche Namen für Länder, Hauptstädte und Weltstädte, sonst die örtlichen */
- OR=["case",["any",["==",["get","capital"],2],["<=",["coalesce",["get","rank"],99],4]],N,LO],
+ OR=["case",["any",["==",["get","capital"],2],["<=",["coalesce",["get","rank"],99],4],["in"," - ",["coalesce",["get","name:latin"],""]]],N,LO],
  F=["Noto Sans Regular"],B=["Noto Sans Bold"];
  function li(id,sl,f,c,w,mz,x){var o={id:id,type:"line",source:"o","source-layer":sl,filter:f,paint:Object.assign({"line-color":c,"line-width":w},x||{}),layout:{"line-cap":"round","line-join":"round"}};if(mz)o.minzoom=mz;return o}
  function ip(){return["interpolate",["linear"],["zoom"]].concat([].slice.call(arguments))}
