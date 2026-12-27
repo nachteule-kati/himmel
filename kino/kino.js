@@ -11,6 +11,7 @@ let videos=[],filter='alle',sort=lies('sort','neu'),einst=lies('einst',{tempo:1,
 const uhr=s=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s/60)%60,x=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x};
 const minuten=s=>s<60?'unter 1 Min.':s<3600?Math.round(s/60)+' Min.':Math.floor(s/3600)+' Std. '+Math.round(s%3600/60)+' Min.';
 const groesse=b=>b>=1e9?(b/1e9).toLocaleString('de',{maximumFractionDigits:1})+' GB':Math.max(1,Math.round(b/1e6)).toLocaleString('de')+' MB';
+const GERAET=iOS?'Handy':'Gerät';
 const anteil=v=>v.dauer?Math.min(1,v.stelle/v.dauer):0;
 const begonnen=v=>!v.gesehen&&v.stelle>5;
 let mT;function melde(t,lang){$('melde').textContent=t;$('melde').classList.add('da');clearTimeout(mT);mT=setTimeout(()=>$('melde').classList.remove('da'),lang?8000:3500)}
@@ -25,17 +26,19 @@ function titelAus(n){
 // Mondphase: k ist der gesehene Anteil, r der Radius. licht = beleuchteter Teil (rechts), schatten = der Rest
 const phase=(k,r,schatten)=>{k=Math.max(0,Math.min(1,k));if(schatten?k>.995:k<.005)return'';if(schatten?k<.005:k>.995)return`M0 ${-r}A${r} ${r} 0 1 1 0 ${r}A${r} ${r} 0 1 1 0 ${-r}Z`;return`M0 ${-r}A${r} ${r} 0 0 ${schatten?0:1} 0 ${r}A${(Math.abs(1-2*k)*r).toFixed(2)} ${r} 0 0 ${k<.5?0:1} 0 ${-r}Z`};
 const NOTE='<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/></svg>';
-const FILTER={alle:['Alle',()=>true],begonnen:['Angefangen',begonnen],neu:['Neu',v=>!v.gesehen&&v.stelle<=5],gesehen:['Gesehen',v=>v.gesehen]};
+const FILTER={alle:['Alle',()=>true],begonnen:['Angefangen',begonnen],neu:['Neu',v=>!v.gesehen&&v.stelle<=5],gesehen:['Gesehen',v=>v.gesehen],fern:['Ausgelagert',v=>!!v.fern]};
 const SORT={neu:(a,b)=>b.dazu-a.dazu,titel:(a,b)=>a.titel.localeCompare(b.titel,'de',{numeric:true}),kurz:(a,b)=>a.dauer-b.dauer,lang:(a,b)=>b.dauer-a.dauer};
 function auswahl(){const s=$('suche').value.trim().toLowerCase();return videos.filter(v=>FILTER[filter][1](v)&&(!s||v.titel.toLowerCase().includes(s))).sort(SORT[sort]||SORT.neu)}
+const HOLEN='<svg class="holen" viewBox="0 0 24 24"><path d="M12 4v11M7.500 10.500L12 15l4.500-4.500M5 20h14"/></svg>';
 const bildHtml=v=>v.bild?`<img src="${esc(v.bild)}" alt="" loading="lazy">`:v.ton?NOTE:'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
-const stand=v=>v===jetzt?'Läuft gerade':v.gesehen?'Gesehen':begonnen(v)?'Noch '+minuten(v.dauer-v.stelle):v.ton?uhr(v.dauer):'Neu, '+minuten(v.dauer);
+const stand=v=>v===jetzt?'Läuft gerade':v.fern?'Nicht auf dem '+GERAET+(begonnen(v)?', noch '+minuten(v.dauer-v.stelle):''):v.gesehen?'Gesehen':begonnen(v)?'Noch '+minuten(v.dauer-v.stelle):v.ton?uhr(v.dauer):'Neu, '+minuten(v.dauer);
 let held=null;
 function zeichne(){
  const n=videos.length;
  if(filter!=='alle'&&!videos.some(FILTER[filter][1]))filter='alle';
- held=jetzt||videos.filter(begonnen).sort((a,b)=>b.zuletzt-a.zuletzt)[0]||videos.filter(v=>!v.gesehen).sort(SORT.neu)[0]||[...videos].sort((a,b)=>b.zuletzt-a.zuletzt)[0]||null;
- $('lwLeer').hidden=!!held;$('lwKnopf').hidden=!held||held===jetzt;$('lwBild').hidden=!held?.bild;
+ const da=videos.filter(v=>!v.fern);
+ held=jetzt||da.filter(begonnen).sort((a,b)=>b.zuletzt-a.zuletzt)[0]||da.filter(v=>!v.gesehen).sort(SORT.neu)[0]||[...da].sort((a,b)=>b.zuletzt-a.zuletzt)[0]||null;
+ $('lwLeer').hidden=!!held;$('lwLeer').lastChild.textContent=n?'Alles ausgelagert. Neues hinzufügen':'Hier geht gleich dein erstes Video auf';$('lwKnopf').hidden=!held||held===jetzt;$('lwBild').hidden=!held?.bild;
  if(held?.bild)$('lwBild').src=held.bild;
  $('leinwand').setAttribute('aria-label',held?(begonnen(held)?'Weiterschauen: ':'Abspielen: ')+held.titel:'Videos hinzufügen');
  $('lwSchatten').setAttribute('d',held&&begonnen(held)?phase(anteil(held),101,1):'');
@@ -44,11 +47,11 @@ function zeichne(){
  $('sort').value=sort;
  $('filter').innerHTML=Object.entries(FILTER).map(([k,[t,f]])=>{const z=videos.filter(f).length;return z||k==='alle'?`<button class="chip" data-f="${k}" aria-pressed="${k===filter}">${t} ${z}</button>`:''}).join('');
  const l=auswahl();
- $('liste').innerHTML=l.map(v=>`<li data-id="${v.id}"${v===jetzt?' class="an"':''}><button class="karte" aria-label="${esc(v.titel)} abspielen, ${stand(v)}"><svg viewBox="-22 -22 44 44" aria-hidden="true"><circle r="19" class="rund"/><path class="licht" d="${phase(v.gesehen?1:begonnen(v)?Math.max(.06,anteil(v)):0,19)}"/></svg><span class="name"><b>${esc(v.titel)}</b><small>${stand(v)}</small></span><span class="bild">${bildHtml(v)}</span></button><button class="mehr" aria-label="Mehr zu ${esc(v.titel)}"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.800"/><circle cx="12" cy="12" r="1.800"/><circle cx="12" cy="19" r="1.800"/></svg></button></li>`).join('');
+ $('liste').innerHTML=l.map(v=>`<li data-id="${v.id}"${v===jetzt?' class="an"':v.fern?' class="fern"':''}><button class="karte" aria-label="${esc(v.titel)} ${v.fern?'wieder laden':'abspielen'}, ${stand(v)}"><svg viewBox="-22 -22 44 44" aria-hidden="true"><circle r="19" class="rund"/><path class="licht" d="${phase(v.gesehen?1:begonnen(v)?Math.max(.06,anteil(v)):0,19)}"/></svg><span class="name"><b>${esc(v.titel)}</b><small>${stand(v)}</small></span><span class="bild">${bildHtml(v)}${v.fern?HOLEN:''}</span></button><button class="mehr" aria-label="Mehr zu ${esc(v.titel)}"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.800"/><circle cx="12" cy="12" r="1.800"/><circle cx="12" cy="19" r="1.800"/></svg></button></li>`).join('');
  const e=$('leer');e.hidden=n>0&&l.length>0;e.className=n?'kein':'';
  if(n)e.textContent='Kein Video passt zu deiner Suche.';else e.innerHTML='<h2>So kommen deine Videos in die App</h2>'+hilfe();
- const g=videos.filter(v=>v.gesehen);
- $('fuss').innerHTML=(n?`<span>${n} ${n===1?'Video':'Videos'}, ${groesse(videos.reduce((a,v)=>a+v.groesse,0))}</span><button data-t="hilfe">Welche Dateien gehen?</button>`+(g.length?`<button data-t="raus">Gesehene löschen (${groesse(g.reduce((a,v)=>a+v.groesse,0))})</button>`:''):'')+`<span>Fassung ${FASSUNG}</span>`;
+ const g=da.filter(v=>v.gesehen);
+ $('fuss').innerHTML=(n?`<span>${n} Titel, ${da.length?groesse(da.reduce((a,v)=>a+v.groesse,0)):'0 MB'} auf dem ${GERAET}</span><button data-t="hilfe">Welche Dateien gehen?</button>`+(g.length?`<button data-t="raus">Gesehene löschen (${groesse(g.reduce((a,v)=>a+v.groesse,0))})</button>`:''):'')+`<span>Fassung ${FASSUNG}</span>`;
 }
 function hilfe(){
  return'<ol class="hilfe">'+(iOS&&!installiert&&!rahmen?'<li><b>Zuerst auf den Homescreen</b><span>In Safari auf Share tippen, dann „Add to Home Screen“. Danach die App vom Homescreen öffnen und erst dort Videos hinzufügen, denn beide haben getrennte Speicher.</span></li>':'')+
@@ -56,27 +59,39 @@ function hilfe(){
  '<li><b>Am besten MP4 mit H.264</b><span>Das läuft überall. Videos in AV1 oder VP9 und MKV-Dateien spielen viele Geräte nicht ab. Die App prüft das vor dem Kopieren und sagt dir Bescheid.</span></li>'+
  '<li><b>Musik</b><span>MP3 und M4A gehen auch. Lieder spielen der Reihe nach, so wie die Liste sortiert ist.</span></li><li><b>Untertitel</b><span>SRT- und VTT-Dateien mit demselben Namen wie das Video werden automatisch zugeordnet.</span></li></ol>';
 }
-$('liste').onclick=e=>{const li=e.target.closest('li');if(!li)return;const v=videos.find(x=>x.id===li.dataset.id);e.target.closest('.mehr')?menue(v):oeffne(v)};
+$('liste').onclick=e=>{const li=e.target.closest('li');if(!li)return;const v=videos.find(x=>x.id===li.dataset.id);e.target.closest('.mehr')?menue(v):v.fern?holen(v):oeffne(v)};
 $('filter').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filter=b.dataset.f;zeichne()}};
 $('suche').oninput=zeichne;
 $('sort').onchange=e=>{sort=e.target.value;merk('sort',sort);zeichne()};
 $('bPlus').onclick=()=>$('datei').click();
 $('leinwand').onclick=()=>held?oeffne(held):$('datei').click();
 $('fuss').onclick=e=>{const t=e.target.dataset.t;if(t==='hilfe')blatt('<h3>So kommen deine Videos in die App</h3>'+hilfe()+'<div class="zwei" style="margin-top:16px"><button data-n>Schließen</button></div>'),$('blatt').onclick=e=>{if(e.target.closest('[data-n]'))blattZu()};
- if(t==='raus'){const g=videos.filter(v=>v.gesehen);frage(g.length===1?'Das gesehene Video löschen?':g.length+' gesehene Videos löschen?',async()=>{for(const v of g)await weg(v);zeichne();melde('Gelöscht')})}};
+ if(t==='raus'){const g=videos.filter(v=>v.gesehen&&!v.fern);frage(g.length===1?'Das gesehene Video löschen?':g.length+' gesehene Videos löschen?',async()=>{for(const v of g)await weg(v);zeichne();melde('Gelöscht')})}};
 
 // ---------- Blätter (Menüs)
 let blattVon=null;
-function blatt(html){if($('blattH').hidden)blattVon=document.activeElement;$('blatt').innerHTML=html;$('blattH').hidden=false;document.body.classList.add('zu');$('blatt').querySelector('input,button')?.focus({preventScroll:true})}
+function blatt(html){$('melde').classList.remove('da');if($('blattH').hidden)blattVon=document.activeElement;$('blatt').innerHTML=html;$('blattH').hidden=false;document.body.classList.add('zu');$('blatt').querySelector('input,button')?.focus({preventScroll:true})}
 function blattZu(){$('blattH').hidden=true;$('blatt').onclick=$('blatt').onsubmit=null;if(!offen())document.body.classList.remove('zu');blattVon?.focus?.({preventScroll:true});zeige()}
 $('blattH').onclick=e=>{if(e.target===$('blattH'))blattZu()};
 function frage(t,ja){
  blatt(`<h3>${esc(t)}</h3><p>Gelöscht wird nur die Kopie in dieser App. Deine ursprüngliche Datei bleibt, wo sie ist.</p><div class="zwei"><button data-n>Behalten</button><button class="haupt" data-j>Löschen</button></div>`);
  $('blatt').onclick=async e=>{if(e.target.closest('[data-n]'))blattZu();if(e.target.closest('[data-j]')){blattZu();try{await ja()}catch(x){melde('Das Löschen hat nicht geklappt: '+x.message,1)}}};
 }
+// Auslagern: Die Datei geht vom Gerät, Titel, Bild und Stelle bleiben ausgegraut in der Liste
+function auslagern(v){
+ blatt(`<h3>„${esc(v.titel)}“ vom ${GERAET} nehmen?</h3><p>Das macht ${groesse(v.groesse)} frei. Titel, Bild und deine Stelle bleiben in der Liste. Zum Abspielen wählst du die Datei wieder aus, zum Beispiel aus der Dropbox. Behalte sie dort also.</p><div class="zwei"><button data-n>Behalten</button><button class="haupt" data-j>Auslagern</button></div>`);
+ $('blatt').onclick=async e=>{
+  if(e.target.closest('[data-n]'))blattZu();
+  if(e.target.closest('[data-j]')){blattZu();if(v===jetzt)schliesse();try{await Speicher.lagereAus(v);melde(groesse(v.groesse)+' frei gemacht')}catch(x){melde('Das hat nicht geklappt: '+x.message,1)}zeichne()}
+ };
+}
+function holen(v){
+ blatt(`<h3>„${esc(v.titel)}“ wieder laden</h3><p>Wähle dieselbe Datei noch einmal aus${begonnen(v)?', dann geht es an deiner Stelle weiter':''}:<br><b>${esc(v.datei)}</b></p><div class="zwei"><button data-n>Abbrechen</button><button class="haupt" data-j>Datei auswählen</button></div>`);
+ $('blatt').onclick=e=>{if(e.target.closest('[data-j]')){$('datei').click();blattZu()}else if(e.target.closest('[data-n]'))blattZu()};
+}
 const weg=async v=>{if(v===jetzt)schliesse();await Speicher.loesche(v);videos=videos.filter(x=>x!==v)};
 function menue(v){
- blatt(`<h3>${esc(v.titel)}</h3><button class="zeile" data-t="um">Umbenennen</button>${v.stelle>5||v.gesehen?'<button class="zeile" data-t="vorn">Von vorn abspielen</button>':''}<button class="zeile" data-t="ges">${v.gesehen?'Als neu markieren':'Als gesehen markieren'}</button>${v.bild?'':'<button class="zeile" data-t="bild">Bild suchen</button>'}<button class="zeile" data-t="ut">${v.vtt?'Untertitel ersetzen':'Untertitel hinzufügen'}</button><button class="zeile rot" data-t="weg">Löschen (${groesse(v.groesse)})</button>`);
+ blatt(`<h3>${esc(v.titel)}</h3><button class="zeile" data-t="um">Umbenennen</button>${v.fern?'<button class="zeile" data-t="holen">Wieder laden</button>':`<button class="zeile" data-t="aus">Vom ${GERAET} nehmen (${groesse(v.groesse)})</button>`}${!v.fern&&(v.stelle>5||v.gesehen)?'<button class="zeile" data-t="vorn">Von vorn abspielen</button>':''}<button class="zeile" data-t="ges">${v.gesehen?'Als neu markieren':'Als gesehen markieren'}</button>${v.bild||v.fern?'':'<button class="zeile" data-t="bild">Bild suchen</button>'}<button class="zeile" data-t="ut">${v.vtt?'Untertitel ersetzen':'Untertitel hinzufügen'}</button><button class="zeile rot" data-t="weg">${v.fern?'Ganz aus der Liste löschen':`Löschen (${groesse(v.groesse)})`}</button>`);
  $('blatt').onclick=async e=>{
   const t=e.target.closest('[data-t]')?.dataset.t;if(!t)return;
   if(t==='um'){
@@ -88,6 +103,8 @@ function menue(v){
   blattZu();
   if(t==='vorn'){if(v===jetzt)gehe(0);v.stelle=0;v.gesehen=false;oeffne(v)}
   if(t==='ges'){v.gesehen=!v.gesehen;v.stelle=0;await sichern(v);zeichne()}
+  if(t==='aus')auslagern(v);
+  if(t==='holen')holen(v);
   if(t==='bild'){
    melde('Suche …');try{await coverHolen(v);melde(v.bild?'Bild gefunden':'In dieser Datei steckt kein Bild.',1)}catch(e){melde('Das Bild ließ sich nicht lesen: '+(e.message||e.name),1)}
   }
@@ -224,7 +241,7 @@ async function coverHolen(v){
  if(!offen()&&$('blattH').hidden)zeichne();
 }
 async function coverNachholen(){
- for(const v of videos.filter(v=>!v.bild&&v.coverStand!==5))try{await coverHolen(v)}catch(e){console.warn('Cover',v.titel,e)}
+ for(const v of videos.filter(v=>!v.bild&&!v.fern&&v.coverStand!==5))try{await coverHolen(v)}catch(e){console.warn('Cover',v.titel,e)}
 }
 const stamm=n=>n.replace(/\.[a-z0-9]{2,5}$/i,'').replace(/\.[a-z]{2}(-[A-Za-z]+)?$/,'').toLowerCase();
 let warteschlange=[],amLaden=false,abgebrochen=false;
@@ -233,6 +250,7 @@ function nimm(dateien){
  Speicher.behalten();warteschlange.push(...d.sort((a,b)=>/\.(srt|vtt)$/i.test(a.name)-/\.(srt|vtt)$/i.test(b.name)||a.name.localeCompare(b.name,'de',{numeric:true})));
  if(!amLaden)(navigator.locks?navigator.locks.request('nachtkino-laden',arbeite):arbeite());
 }
+function kopiert(a,f,rest){$('ldText').textContent=a==null?'Wird kopiert …':`Kopiert ${Math.floor(a*100)} % von ${groesse(f.size)}`+(rest?`, danach noch ${rest}`:'');$('ldBalken').style.width=(a||0)*100+'%'}
 async function arbeite(){
  amLaden=true;abgebrochen=false;let gut=0,platz=0;const seit=Date.now();const schlecht=[];let sperre=null;
  try{sperre=await navigator.wakeLock?.request('screen')}catch(_){}
@@ -246,6 +264,13 @@ async function arbeite(){
     v.vtt=await leseVtt(f);await sichern(v);gut++;continue;
    }
    if(/^image\//.test(f.type)){schlecht.push([f.name,'Das ist ein Bild, kein Video.']);continue}
+   const alt=videos.find(v=>v.fern&&v.groesse===f.size)||videos.find(v=>v.fern&&v.datei.normalize()===f.name.normalize());
+   if(alt){
+    if(f.size>await Speicher.platz()){schlecht.push([f.name,'Dafür reicht der Speicher gerade nicht.']);continue}
+    const vorher={groesse:alt.groesse,datei:alt.datei,typ:alt.typ};Object.assign(alt,{groesse:f.size,datei:f.name,typ:typ(f),fern:false});
+    try{await Speicher.speichere(alt,f,a=>kopiert(a,f,rest))}catch(e){Object.assign(alt,vorher,{fern:true,ablage:'',name:''});throw e}
+    gut++;zeichne();continue;
+   }
    if(videos.some(v=>v.datei===f.name&&v.groesse===f.size)){schlecht.push([f.name,'Ist schon in der App.']);continue}
    const frei=await Speicher.platz();
    if(f.size>frei){schlecht.push([f.name,`Braucht ${groesse(f.size)}, der Browser gibt der App aber nur noch ${groesse(frei)}.`]);continue}
@@ -257,7 +282,7 @@ async function arbeite(){
    }
    if(abgebrochen)break;
    let gelesen=0;const v={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),titel:titelAus(f.name),datei:f.name,groesse:f.size,typ:typ(f),dauer:p.dauer,b:p.b,h:p.h,ton:/^audio\//.test(typ(f))||p.dauer>0&&!p.b,bild:p.bild||await cover(f).then(b=>{gelesen=5;return b}).catch(()=>''),coverStand:gelesen,stelle:0,gesehen:false,dazu:seit-platz++,zuletzt:0,vtt:''};
-   await Speicher.speichere(v,f,a=>{$('ldText').textContent=a==null?'Wird kopiert …':`Kopiert ${Math.floor(a*100)} % von ${groesse(f.size)}`+(rest?`, danach noch ${rest}`:'');$('ldBalken').style.width=(a||0)*100+'%'});
+   await Speicher.speichere(v,f,a=>kopiert(a,f,rest));
    videos.push(v);gut++;zeichne();
   }catch(e){
    if(e.name==='Abbruch')break;
@@ -325,7 +350,8 @@ async function oeffne(v,bleib){
  const alt=m;if(v.ton&&m===V)aufTon(true,true);else if(!v.ton&&m===A&&vorher?.ton&&!bleib)aufTon(false,true);
  if(alt!==m){alt.pause();alt.removeAttribute('src');alt.load()}
  try{await lade(v,v.gesehen||kurzesLied(v)||v.dauer-v.stelle<3?0:v.stelle,true)}
- catch(e){fehlerText(e.name==='NotFoundError'?'Die Videodatei ist nicht mehr da. Das Gerät hat sie vermutlich gelöscht, um Platz zu schaffen. Füge das Video neu hinzu.':'Das Video lässt sich nicht öffnen: '+e.message)}
+ catch(e){if(e.name==='NotFoundError'){v.fern=true;v.ablage=v.name='';sichern(v)}
+ fehlerText(e.name==='NotFoundError'?'Die Datei ist nicht mehr da, das Gerät hat sie vermutlich gelöscht, um Platz zu schaffen. Du findest den Titel jetzt ausgegraut in der Liste und kannst ihn dort wieder laden.':'Das Video lässt sich nicht öffnen: '+e.message)}
 }
 // Mehrere Lieder bei gesperrtem iPhone: iOS beendet die Tonwiedergabe, sobald ein Stück wirklich zu Ende ist,
 // und lässt sie im Hintergrund nicht neu starten. Deshalb liegt das nächste Stück schon bereit, das laufende
@@ -348,7 +374,7 @@ function tausche(){
  zeigeAn(v);malZeit(hin,v.dauer);if(klein())zeichne();setTimeout(()=>URL.revokeObjectURL(altUrl),3000);
 }
 function fehlerText(t){S.classList.remove('laedt','laeuft');$('spFehler').textContent=t;$('spFehler').hidden=false;if(klein())melde(t,1);zeige()}
-const naechstes=()=>{const i=reihe.indexOf(jetzt);return reihe.slice(i+1).find(v=>videos.includes(v))};
+const naechstes=()=>{const i=reihe.indexOf(jetzt);return reihe.slice(i+1).find(v=>videos.includes(v)&&!v.fern)};
 function halteFest(sofort){
  const v=jetzt;if(!v||!m.duration||m.readyState<1||hin)return;
  const t=m.currentTime;letzteT=t;
@@ -496,7 +522,7 @@ function mediaInfo(v){
  const s=(k,f)=>{try{navigator.mediaSession.setActionHandler(k,f)}catch(_){}},z=!!v.ton;
  s('seekbackward',z?null:()=>gehe(m.currentTime-10));s('seekforward',z?null:()=>gehe(m.currentTime+10));
  s('nexttrack',z?()=>{const n=naechstes();if(n)oeffne(n,true)}:null);
- s('previoustrack',z?()=>{const p=reihe[reihe.indexOf(jetzt)-1];m.currentTime>3||!p||!videos.includes(p)?gehe(0):oeffne(p,true)}:null);
+ s('previoustrack',z?()=>{const p=reihe[reihe.indexOf(jetzt)-1];m.currentTime>3||!p||p.fern||!videos.includes(p)?gehe(0):oeffne(p,true)}:null);
 }
 if('mediaSession'in navigator)for(const[k,f]of Object.entries({play:()=>spiele(),pause:()=>m.pause(),seekto:d=>gehe(d.seekTime)}))try{navigator.mediaSession.setActionHandler(k,d=>jetzt&&f(d))}catch(_){}
 // Tastatur

@@ -184,3 +184,10 @@ body.mini #lade:not([hidden])~#melde{bottom:calc(172px + var(--u))}
 #tonBild{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #nurTon.mitBild svg,#nurTon.mitBild p{display:none}
 #spieler.klein #tonBild{object-fit:cover}
+
+/* Ausgelagert: Eintrag bleibt, Datei ist nicht auf dem Gerät */
+.fern .karte>svg,.fern .name b,.fern .bild img{opacity:.42}
+.fern .bild img{filter:grayscale(1)}
+.fern .bild{position:relative}
+.bild .holen{position:absolute;inset:0;margin:auto;width:28px;height:28px;padding:4px;border-radius:50%;background:#07080d;color:var(--glut);stroke-width:2}
+.fern .bild>svg:not(.holen){display:none}

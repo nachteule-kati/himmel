@@ -63,6 +63,12 @@ const Speicher=(()=>{
    if(!f)throw fehler('NotFoundError');
    return f.slice(0,f.size,v.typ);
   },
+  // Nur die Datei entfernen, der Eintrag bleibt (erst merken, dann löschen)
+  async lagereAus(v){
+   const art=v.ablage,name=v.name;v.fern=true;v.ablage='';v.name='';
+   try{await tx('videos','readwrite',s=>s.put(v))}catch(e){v.fern=false;v.ablage=art;v.name=name;throw e}
+   if(art==='opfs')await entferne(name);else await tx('dateien','readwrite',s=>s.delete(v.id));
+  },
   async loesche(v){
    await tx('videos','readwrite',s=>s.delete(v.id));
    if(v.ablage==='opfs')await entferne(v.name);else await tx('dateien','readwrite',s=>s.delete(v.id));
