@@ -156,7 +156,7 @@ $('fuss').onclick=e=>{const t=e.target.dataset.t;if(t==='hilfe')blatt('<h3>So ko
 
 // ---------- Blätter (Menüs)
 let blattVon=null;
-function blatt(html){$('melde').classList.remove('da');if($('blattH').hidden)blattVon=document.activeElement;$('blatt').innerHTML=html;$('blattH').hidden=false;document.body.classList.add('zu');$('blatt').querySelector('input,button')?.focus({preventScroll:true})}
+function blatt(html){$('melde').classList.remove('da');if($('blattH').hidden)blattVon=document.activeElement;$('blatt').innerHTML=html;$('blattH').classList.toggle('oben',!!$('blatt').querySelector('input'));$('blattH').hidden=false;document.body.classList.add('zu');$('blatt').querySelector('input,button')?.focus({preventScroll:true})}
 function blattZu(){$('blattH').hidden=true;$('blatt').onclick=$('blatt').onsubmit=null;if(!offen())document.body.classList.remove('zu');blattVon?.focus?.({preventScroll:true});zeige()}
 $('blattH').onclick=e=>{if(e.target===$('blattH'))blattZu()};
 function frage(t,ja){
@@ -165,7 +165,7 @@ function frage(t,ja){
 }
 // ---------- Playlists anlegen und füllen
 function nameFragen(titel,wert,knopf,fertig){
- blatt(`<h3>${titel}</h3><form><input type="text" id="plEin" aria-label="Name der Playlist" maxlength="40" placeholder="Zum Beispiel Halloween" autocomplete="off" value="${esc(wert)}"><div class="zwei"><button type="button" data-n>Abbrechen</button><button class="haupt">${knopf}</button></div></form>`);
+ blatt(`<h3>${titel}</h3><form><input type="search" id="plEin" name="liedersammlung" aria-label="Playlist" maxlength="40" placeholder="Zum Beispiel Halloween" autocomplete="off" autocorrect="off" enterkeyhint="done" value="${esc(wert)}"><div class="zwei"><button type="button" data-n>Abbrechen</button><button class="haupt">${knopf}</button></div></form>`);
  $('blatt').onclick=e=>{if(e.target.closest('[data-n]'))blattZu()};
  $('blatt').onsubmit=e=>{e.preventDefault();const n=$('plEin').value.trim();if(!n)return;blattZu();fertig(n)};
 }
@@ -224,7 +224,7 @@ function menue(v){
  $('blatt').onclick=async e=>{
   const t=e.target.closest('[data-t]')?.dataset.t;if(!t)return;
   if(t==='um'){
-   blatt(`<h3>Umbenennen</h3><form><input type="text" id="neuTitel" aria-label="Titel" maxlength="200" value="${esc(v.titel)}"><div class="zwei"><button type="button" data-n>Abbrechen</button><button class="haupt">Speichern</button></div></form>`);
+   blatt(`<h3>Umbenennen</h3><form><input type="search" id="neuTitel" name="stueck" aria-label="Titel" maxlength="200" autocomplete="off" autocorrect="off" enterkeyhint="done" value="${esc(v.titel)}"><div class="zwei"><button type="button" data-n>Abbrechen</button><button class="haupt">Speichern</button></div></form>`);
    $('blatt').onclick=e=>{if(e.target.closest('[data-n]'))blattZu()};
    $('blatt').onsubmit=async e=>{e.preventDefault();const n=$('neuTitel').value.trim();if(n){v.titel=n;if(v===jetzt)$('spTitel').textContent=$('spTitel2').textContent=$('miTitel').textContent=n;await sichern(v)}blattZu();zeichne()};
    return;

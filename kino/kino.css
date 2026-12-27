@@ -88,7 +88,7 @@ ol.hilfe li span{color:#c5dad5}
 #blatt .chip[aria-pressed=true]{background:var(--ink)}
 #blatt .zeile{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;text-align:left;font-weight:600;border-top:1px solid var(--flaeche2)}
 #blatt .rot{color:#ffab93}
-#blatt input[type=text]{width:100%;height:48px;border:0;border-radius:12px;padding:0 14px;background:var(--flaeche2);margin-bottom:14px;font-size:16px}
+#blatt input{-webkit-appearance:none;appearance:none;width:100%;height:48px;border:0;border-radius:12px;padding:0 14px;background:var(--flaeche2);margin-bottom:14px;font-size:16px}
 #blatt .zwei{display:flex;gap:10px;flex-wrap:wrap}
 #blatt .zwei button{flex:1 1 130px;min-height:48px;border-radius:24px;font-weight:700;background:var(--flaeche2);padding:0 14px}
 #blatt .zwei .haupt{background:var(--glut);justify-content:center}
@@ -231,3 +231,7 @@ body.mini #lade:not([hidden])~#melde{bottom:calc(172px + var(--u))}
 #schnee{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:16}
 #schneeBtn{display:block;margin:-20px auto calc(28px + var(--u));min-height:44px;padding:0 16px;color:var(--leise);font-size:14px;text-decoration:underline;text-underline-offset:3px}
 #gruss{margin:3px 0 0;font-size:16px;line-height:1.3;color:var(--leise)}
+
+/* Fenster mit Eingabefeld stehen oben, damit die Tastatur die Knöpfe nicht verdeckt */
+#blattH.oben{align-items:flex-start;padding:calc(12px + var(--o)) 12px 0}
+#blattH.oben #blatt{border-radius:20px;padding-bottom:18px}
