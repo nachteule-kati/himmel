@@ -112,12 +112,12 @@ const $=i=>document.getElementById(i);
  const gross=()=>!S.hidden&&!S.classList.contains('klein'),film=()=>gross()&&$('nurTon').hidden;
  // Worauf Schnee liegen bleibt: Kanten mit Lage und größter Höhe
  function messen(){
-  const f=[],kante=(e,h,rund=8)=>{if(!e||e.offsetParent===null&&getComputedStyle(e).position!=='fixed')return;const r=e.getBoundingClientRect();if(r.width&&r.bottom>0&&r.top<H+30)f.push({x:r.left,b:r.width,y:r.top,h,rund:Math.min(rund,r.width/2)})},
-  kreis=(e,h,k=1)=>{if(!e)return;const r=e.getBoundingClientRect();if(r.width&&r.bottom>0&&r.top<H)f.push({kx:r.left+r.width/2,ky:r.top+r.height/2,r:r.width/2*k,h})};
+  const f=[],kante=(e,h,rund=8)=>{if(!e||e.offsetParent===null&&getComputedStyle(e).position!=='fixed')return;const r=e.getBoundingClientRect();if(r.width&&r.bottom>0&&r.top<H+30)f.push({x:r.left,b:r.width,y:r.top,h,rund:Math.min(rund,r.width/2),t:{10:34,7:15,8:24,12:44}[h]||20})},
+  kreis=(e,h,k=1)=>{if(!e)return;const r=e.getBoundingClientRect();if(r.width&&r.bottom>0&&r.top<H)f.push({kx:r.left+r.width/2,ky:r.top+r.height/2,r:r.width/2*k,h,t:r.width/2*k*.5})};
   if(gross()){
    const b=$('tonBild');
    if(b.hidden)kreis($('nurTon').querySelector('svg'),17,.92);
-   else{const r=b.getBoundingClientRect(),v=b.naturalWidth/b.naturalHeight||1,w=Math.min(r.width,r.height*v),h=w/v;f.push({x:r.left+(r.width-w)/2,b:w,y:r.top+(r.height-h)/2,h:15,rund:4})}
+   else{const r=b.getBoundingClientRect(),v=b.naturalWidth/b.naturalHeight||1,w=Math.min(r.width,r.height*v),h=w/v;f.push({x:r.left+(r.width-w)/2,b:w,y:r.top+(r.height-h)/2,h:15,rund:4,t:46})}
    kreis($('bPlay'),11);
   }else{
    kreis($('leinwand'),24);kante($('suche'),10,12);if(!$('sort').parentNode.hidden)kante($('sort'),10,12);
@@ -129,26 +129,50 @@ const $=i=>document.getElementById(i);
     kante(S,12,14);
    }
   }
-  f.push({x:-10,b:B+20,y:H+2,h:gross()||S.hidden?24:9,rund:1,boden:true});
+  f.push({x:-10,b:B+20,y:H+2,h:gross()||S.hidden?24:9,rund:1,boden:true,t:gross()||S.hidden?H*.2:18});
   flaechen=f;
  }
  // Sanfte Buckel, für jede Kante anders, aber immer gleich, damit nichts zappelt
  const buckel=(u,n)=>.72+.16*Math.sin(u*.055+n*2.1)+.12*Math.sin(u*.13+n*4.7);
- function decke(f,n,g){
+ // Tiefschnee: große, weiche Hügel, die nach einer halben Minute Ruhe anfangen zu wachsen
+ const berg=(u,n)=>.66+.24*Math.sin(u*.019+n*2.3+.6)+.1*Math.sin(u*.047+n*1.1),weich=v=>v*v*(3-2*v);
+ function hoehe(f,u,n,g,T){
+  const rand=Math.min(u,f.b-u),e=Math.max(0,Math.min(1,rand/(f.rund+5))),eT=f.boden?1:weich(Math.max(0,Math.min(1,rand/(f.rund+4+T*f.t*.8))));
+  return f.h*g*Math.sqrt(e)*buckel(f.x+u,n)+f.t*T*eT*berg(f.x+u,n);
+ }
+ function decke(f,n,g,T){
   const p=[];
   if(f.r){
-   for(let i=0;i<=40;i++){const w=(-1+i/20)*1.02,q=Math.max(0,Math.cos(w*1.54)),h=f.h*g*Math.pow(q,.75)*buckel(i*6,n),R=f.r+h;p.push([f.kx+Math.sin(w)*R,f.ky-Math.cos(w)*R])}
+   for(let i=0;i<=40;i++){const w=(-1+i/20)*(1.02+T*.12),q=Math.max(0,Math.cos(w*(1.54-T*.17))),h=f.h*g*Math.pow(q,.75)*buckel(i*6,n)+f.t*T*Math.pow(q,1.15)*berg(i*7,n),R=f.r+h;p.push([f.kx+Math.sin(w)*R,f.ky-Math.cos(w)*R])}
    x.beginPath();p.forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));
-   for(let i=40;i>=0;i--){const w=(-1+i/20)*1.02,R=f.r-(2+1.6*Math.sin(i*.8+n))*g*Math.max(0,Math.cos(w*1.54));x.lineTo(f.kx+Math.sin(w)*R,f.ky-Math.cos(w)*R)}
-   x.closePath();return[f.ky-f.r-f.h,f.ky-f.r*.55];
+   for(let i=40;i>=0;i--){const w=(-1+i/20)*(1.02+T*.12),R=f.r-((2+1.6*Math.sin(i*.8+n))*g+T*f.r*(.27+.05*Math.sin(i*.45+n)))*Math.max(0,Math.cos(w*(1.54-T*.17)));x.lineTo(f.kx+Math.sin(w)*R,f.ky-Math.cos(w)*R)}
+   x.closePath();return[f.ky-f.r-f.h-f.t*T,f.ky-f.r*(.55-T*.2)];
   }
-  const s=Math.max(3,f.b/60);
-  for(let u=0;u<=f.b+.1;u+=s){const e=Math.min(1,Math.min(u,f.b-u)/(f.rund+5)),bogen=u<f.rund||f.b-u<f.rund?f.rund-Math.sqrt(Math.max(0,f.rund**2-(f.rund-Math.min(u,f.b-u))**2)):0;p.push([f.x+u,f.y+Math.min(bogen,f.rund*.6)-f.h*g*Math.sqrt(Math.max(0,e))*buckel(f.x+u,n)])}
+  const s=Math.max(3,f.b/90),bogen=u=>{const d=Math.min(u,f.b-u);return d<f.rund?Math.min(f.rund*.6,f.rund-Math.sqrt(Math.max(0,f.rund**2-(f.rund-d)**2))):0};
+  for(let u=0;u<=f.b+.1;u+=s)p.push([f.x+u,f.y+bogen(u)-hoehe(f,u,n,g,T)]);
   x.beginPath();p.forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));
-  for(let i=p.length-1;i>=0;i--){const u=p[i][0]-f.x,k=u<f.rund||f.b-u<f.rund?Math.min(f.rund*.6,f.rund-Math.sqrt(Math.max(0,f.rund**2-(f.rund-Math.min(u,f.b-u))**2))):0;x.lineTo(p[i][0],f.y+k+(1.5+1.500*Math.sin(u*.17+n))*g)}
-  x.closePath();return[f.y-f.h,f.y+3];
+  for(let i=p.length-1;i>=0;i--){const u=p[i][0]-f.x;x.lineTo(p[i][0],f.y+bogen(u)+(1.5+1.500*Math.sin(u*.17+n))*g+T*3)}
+  x.closePath();return[f.y-f.h-f.t*T,f.y+3];
  }
- const wuchs=t=>{const s=Math.max(0,(t-ruhe)/1000-1);return 1-Math.exp(-s/32)};
+ function schneedecke(g,T){
+  flaechen.forEach((f,n)=>{const [o,u]=decke(f,n,g,T),v=x.createLinearGradient(0,o,0,u);v.addColorStop(0,'#ffffff');v.addColorStop(.6,'#eaf0f8');v.addColorStop(1,'#c3cfe2');x.fillStyle=v;x.fill()});
+ }
+ // Der Schneemann baut sich Kugel für Kugel zusammen
+ function schneemann(s,g,T){
+  const p=(ab,d)=>weich(Math.max(0,Math.min(1,(s-ab)/d)));if(s<95)return;
+  const n=flaechen.findIndex(f=>f.h===12&&!f.boden),k=n>=0?n:flaechen.length-1,f=flaechen[k];if(!f)return;
+  const u=f.b*.24,X=f.x+u,Y=f.y-hoehe(f,u,k,g,T)+7,a=26*p(95,26),b=18.5*p(125,22),c0=13*p(152,18);
+  const kugel=(y,q)=>{if(q<1)return;const v=x.createRadialGradient(X-q*.35,y-q*.4,q*.15,X,y,q*1.04);v.addColorStop(0,'#ffffff');v.addColorStop(.62,'#e6edf7');v.addColorStop(1,'#a9b9d4');x.fillStyle=v;x.beginPath();x.arc(X,y,q,0,TAU);x.fill()};
+  const y1=Y-a*.85,y2=y1-a*.82-b*.62,y3=y2-b*.78-c0*.66,q=p(172,7),r1=p(180,7),hut=p(188,8);
+  if(r1>0){x.strokeStyle='#8a6a4c';x.lineWidth=2.2;x.lineCap='round';x.beginPath();for(const m of[-1,1]){const l=r1*17;x.moveTo(X+m*b*.8,y2-2);x.lineTo(X+m*(b*.8+l),y2-2-l*.55);if(r1>.8){x.moveTo(X+m*(b*.8+l*.7),y2-2-l*.385);x.lineTo(X+m*(b*.8+l*.8),y2-2-l*.8)}}x.stroke()}
+  kugel(y1,a);kugel(y2,b);kugel(y3,c0);
+  if(q>0){x.globalAlpha=q;x.fillStyle='#23263a';for(const [dx,dy,z0]of[[-4.300,-3,1.600],[4.300,-3,1.600]]){x.beginPath();x.arc(X+dx,y3+dy,z0,0,TAU);x.fill()}for(let i=-2;i<=2;i++){x.beginPath();x.arc(X+i*2.6,y3+6.300-Math.abs(i)*.9,.85,0,TAU);x.fill()}for(const d of[-5,1.500,8]){x.beginPath();x.arc(X,y2+d,1.5,0,TAU);x.fill()}x.fillStyle='#f08a3c';x.beginPath();x.moveTo(X-1,y3-1.200);x.lineTo(X+11,y3+1.800);x.lineTo(X-1,y3+2.400);x.closePath();x.fill();x.globalAlpha=1}
+  if(r1>0){x.globalAlpha=r1;x.fillStyle='#c9553f';x.beginPath();x.ellipse(X,y3+c0*.92,c0*.92,3.600,0,0,TAU);x.fill();x.fillRect(X+4,y3+c0*.92,5.500,13*r1);x.globalAlpha=1}
+  if(hut>0){const h=y3-c0*.8-(1-hut)*46;x.globalAlpha=Math.min(1,hut*2);x.fillStyle='#343852';x.fillRect(X-13,h-1.500,26,3.600);x.fillRect(X-8.500,h-16,17,15);x.fillStyle='#f3e7b8';x.fillRect(X-8.500,h-5.500,17,3);x.globalAlpha=1}
+ }
+ // #zeitraffer an der Adresse lässt alles zwölfmal so schnell wachsen (zum Testen)
+ const TEMPO=location.hash==='#zeitraffer'?12:1,still=t=>(t-ruhe)/1000*TEMPO,wuchs=t=>1-Math.exp(-Math.max(0,still(t)-1)/32),tiefe=t=>art==='winter'?weich(Math.max(0,Math.min(1,(still(t)-30)/235))):0;
+ let lawine=null,verschuettet=0;
  function treiben(t,dt,g){
   if(!ruhig.matches)for(const f of flocken){
    f.w+=dt*f.s*1.5;f.d+=dt*f.k;f.y+=f.v*(.75+.45*Math.sin(f.w))*dt;f.x+=(Math.cos(f.w)*(art==='herbst'?34:22)+9)*dt;
@@ -177,7 +201,8 @@ const $=i=>document.getElementById(i);
    x.globalAlpha=f.a;x.beginPath();x.arc(f.x,f.y,f.r,0,7);x.fill();
   }
   x.globalAlpha=1;
-  if(g>.02)flaechen.forEach((f,n)=>{const [o,u]=decke(f,n,g),v=x.createLinearGradient(0,o,0,u);v.addColorStop(0,'#ffffff');v.addColorStop(.6,'#eaf0f8');v.addColorStop(1,'#c3cfe2');x.fillStyle=v;x.fill()});
+  if(g>.02){const T=tiefe(t);schneemann(still(t),g,T);schneedecke(g,T)}
+  if(lawine){const l=lawine,s=(t-l.t)/1000;if(s>.75)lawine=null;else{x.save();x.globalAlpha=1-s/.75;x.translate(0,s*s*H*.9);schneedecke(l.g,l.T);x.restore()}}
   x.fillStyle='#eef3fa';
   klumpen=klumpen.filter(k=>k.y<H+20&&k.a>0);
   for(const k of klumpen){k.v+=620*dt;k.y+=k.v*dt;k.x+=k.q*dt;k.a-=dt*.75;x.globalAlpha=Math.max(0,k.a);x.beginPath();x.arc(k.x,k.y,k.r,0,7);x.fill()}
@@ -185,7 +210,7 @@ const $=i=>document.getElementById(i);
  }
  // Bewegung: Was liegt, rutscht in Klümpchen herunter
  function ab(){
-  const t=performance.now(),g=wuchs(t);ruhe=t;
+  const t=performance.now(),g=wuchs(t),s0=still(t),t0T=tiefe(t);ruhe=t;
   if(art==='sommer'){if(!ruhig.matches)for(const k of kaefer)if(k.ziel){k.ziel=null;const w=z(3.3,6.1);k.vx=Math.cos(w)*z(120,250);k.vy=Math.sin(w)*z(90,210)}return}
   if(g<.05||ruhig.matches)return;
   if(spuk)riss={t,g:Math.min(1,g*1.25)};
@@ -193,17 +218,24 @@ const $=i=>document.getElementById(i);
    // Ein Windstoß trägt alles in eine Richtung davon
    const wind=(Math.random()<.5?-1:1);flaechen.forEach((f,n)=>liegend(f,n,Math.min(1,g*1.08),(b,X,Y,r,w)=>{if(klumpen.length<260)klumpen.push({b,x:X,y:Y,r,d:w,k:z(-6,6),q:wind*z(110,330),v:z(-120,-15),a:1,t:0})}));return;
   }
+  const T=t0T,max=220+T*260;if(T>.04)lawine={t,g,T};if(T>.35)verschuettet=t;
+  if(s0>95){const f=flaechen.find(f=>f.h===12&&!f.boden)||flaechen[flaechen.length-1];for(let i=0;f&&i<46;i++)klumpen.push({x:f.x+f.b*.24+z(-24,24),y:f.y-f.t*T*.7-z(0,84),r:z(2,7),v:z(-90,60),q:z(-90,90),a:1})}
   for(const f of flaechen){
-   if(f.boden)continue;const n=Math.min(26,Math.round((f.r?f.r*1.4:f.b)/9));
-   for(let i=0;i<n&&klumpen.length<220;i++){let X,Y;if(f.r){const w=z(-.9,.9);X=f.kx+Math.sin(w)*f.r;Y=f.ky-Math.cos(w)*f.r}else{X=z(f.x,f.x+f.b);Y=f.y}
-    klumpen.push({x:X,y:Y-z(0,f.h*g),r:z(1,1.4+f.h*g*.22),v:z(-30,40),q:z(-26,26),a:1})}
+   if(f.boden&&T<.1)continue;const n=Math.min(26+T*34,Math.round((f.r?f.r*1.4:f.b)/9*(1+T)));
+   for(let i=0;i<n&&klumpen.length<max;i++){let X,Y;if(f.r){const w=z(-.9,.9);X=f.kx+Math.sin(w)*f.r;Y=f.ky-Math.cos(w)*f.r}else{X=z(f.x,f.x+f.b);Y=f.y}
+    klumpen.push({x:X,y:Y-z(0,f.h*g+f.t*T*.8),r:z(1,1.4+f.h*g*.22+T*4.5),v:z(-30,40),q:z(-26,26),a:1})}
   }
  }
  for(const e of['pointerdown','touchmove','scroll','wheel','keydown'])addEventListener(e,ab,{capture:true,passive:true});
+ // Unter Tiefschnee sieht man die Knöpfe nicht: Das erste Tippen räumt nur frei
+ addEventListener('click',e=>{if(verschuettet&&performance.now()-verschuettet<700){verschuettet=0;e.preventDefault();e.stopImmediatePropagation()}},true);
+ let weg=0;
  function schalten(){
   const j=jahreszeit(),sp=j==='halloween',a=sp?'herbst':j,soll=a!=='aus'&&!document.hidden;c.hidden=a==='aus';
   if(a!=='aus'&&(a!==art||sp!==spuk)){art=a;spuk=sp;spinne=riss=null;if(laeuft)groesse();ruhe=performance.now()}
-  if(soll&&!laeuft){laeuft=true;groesse();ruhe=letzte=performance.now();requestAnimationFrame(bild)}else if(!soll)laeuft=false;
+  if(document.hidden){if(!weg)weg=Date.now()-Math.max(0,performance.now()-ruhe)}
+  // War das Handy gesperrt, hat es weitergeschneit, aber nur so weit, dass alles lesbar bleibt
+  if(soll&&!laeuft){laeuft=true;groesse();letzte=performance.now();ruhe=letzte-(weg?Math.min(75e3,Date.now()-weg):0);weg=0;requestAnimationFrame(bild)}else if(!soll)laeuft=false;
  }
  const NAMEN={winter:'Winter',fruehling:'Frühling',sommer:'Sommer',herbst:'Herbst',halloween:'Halloween'},wahlfeld=$('zeitWahl');
  wahlfeld.innerHTML=`<option value="auto">Automatisch (${NAMEN[jahreszeitHeute()]})</option>`+Object.entries(NAMEN).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')+'<option value="aus">Aus</option>';
