@@ -27,13 +27,14 @@ function titelAus(n){
 const phase=(k,r,schatten)=>{k=Math.max(0,Math.min(1,k));if(schatten?k>.995:k<.005)return'';if(schatten?k<.005:k>.995)return`M0 ${-r}A${r} ${r} 0 1 1 0 ${r}A${r} ${r} 0 1 1 0 ${-r}Z`;return`M0 ${-r}A${r} ${r} 0 0 ${schatten?0:1} 0 ${r}A${(Math.abs(1-2*k)*r).toFixed(2)} ${r} 0 0 ${k<.5?0:1} 0 ${-r}Z`};
 const NOTE='<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/></svg>';
 const FILTER={alle:['Alle',()=>true],begonnen:['Angefangen',begonnen],neu:['Neu',v=>!v.gesehen&&v.stelle<=5],gesehen:['Gesehen',v=>v.gesehen],fern:['Ausgelagert',v=>!!v.fern]};
-const SORT={neu:(a,b)=>b.dazu-a.dazu,titel:(a,b)=>a.titel.localeCompare(b.titel,'de',{numeric:true}),kurz:(a,b)=>a.dauer-b.dauer,lang:(a,b)=>b.dauer-a.dauer};
+const SORT={neu:(a,b)=>b.dazu-a.dazu,eigen:(a,b)=>(a.platz??1e9)-(b.platz??1e9)||b.dazu-a.dazu,titel:(a,b)=>a.titel.localeCompare(b.titel,'de',{numeric:true}),kurz:(a,b)=>a.dauer-b.dauer,lang:(a,b)=>b.dauer-a.dauer};
 function auswahl(){const s=$('suche').value.trim().toLowerCase();return videos.filter(v=>FILTER[filter][1](v)&&(!s||v.titel.toLowerCase().includes(s))).sort(SORT[sort]||SORT.neu)}
 const HOLEN='<svg class="holen" viewBox="0 0 24 24"><path d="M12 4v11M7.500 10.500L12 15l4.500-4.500M5 20h14"/></svg>';
 const bildHtml=v=>v.bild?`<img src="${esc(v.bild)}" alt="" loading="lazy">`:v.ton?NOTE:'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
 const stand=v=>v===jetzt?'Läuft gerade':v.fern?'Nicht auf dem '+GERAET+(begonnen(v)?', noch '+minuten(v.dauer-v.stelle):''):v.gesehen?'Gesehen':begonnen(v)?'Noch '+minuten(v.dauer-v.stelle):v.ton?uhr(v.dauer):'Neu, '+minuten(v.dauer);
-let held=null;
+let held=null,zug=null;
 function zeichne(){
+ if(zug){zug.neu=true;return}
  const n=videos.length;
  if(filter!=='alle'&&!videos.some(FILTER[filter][1]))filter='alle';
  const da=videos.filter(v=>!v.fern);
@@ -48,6 +49,7 @@ function zeichne(){
  $('filter').innerHTML=Object.entries(FILTER).map(([k,[t,f]])=>{const z=videos.filter(f).length;return z||k==='alle'?`<button class="chip" data-f="${k}" aria-pressed="${k===filter}">${t} ${z}</button>`:''}).join('');
  const l=auswahl();
  $('liste').innerHTML=l.map(v=>`<li data-id="${v.id}"${v===jetzt?' class="an"':v.fern?' class="fern"':''}><button class="karte" aria-label="${esc(v.titel)} ${v.fern?'wieder laden':'abspielen'}, ${stand(v)}"><svg viewBox="-22 -22 44 44" aria-hidden="true"><circle r="19" class="rund"/><path class="licht" d="${phase(v.gesehen?1:begonnen(v)?Math.max(.06,anteil(v)):0,19)}"/></svg><span class="name"><b>${esc(v.titel)}</b><small>${stand(v)}</small></span><span class="bild">${bildHtml(v)}${v.fern?HOLEN:''}</span></button><button class="mehr" aria-label="Mehr zu ${esc(v.titel)}"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.800"/><circle cx="12" cy="12" r="1.800"/><circle cx="12" cy="19" r="1.800"/></svg></button></li>`).join('');
+ $('ziehTipp').hidden=l.length<2||lies('gezogen',false);
  const e=$('leer');e.hidden=n>0&&l.length>0;e.className=n?'kein':'';
  if(n)e.textContent='Kein Video passt zu deiner Suche.';else e.innerHTML='<h2>So kommen deine Videos in die App</h2>'+hilfe();
  const g=da.filter(v=>v.gesehen);
@@ -57,9 +59,65 @@ function hilfe(){
  return'<ol class="hilfe">'+(iOS&&!installiert&&!rahmen?'<li><b>Zuerst auf den Homescreen</b><span>In Safari auf Share tippen, dann „Add to Home Screen“. Danach die App vom Homescreen öffnen und erst dort Videos hinzufügen, denn beide haben getrennte Speicher.</span></li>':'')+
  '<li><b>Datei auswählen</b><span>'+(iOS?'„+“ oben rechts, dann „Choose Files“ für Files, iCloud Drive und Dropbox oder „Photo Library“ für Videos aus Fotos. ':'„+“ oben rechts antippen oder die Dateien ins Fenster ziehen. ')+'Die App legt eine Kopie an und spielt sie auch ohne Internet.</span></li>'+
  '<li><b>Am besten MP4 mit H.264</b><span>Das läuft überall. Videos in AV1 oder VP9 und MKV-Dateien spielen viele Geräte nicht ab. Die App prüft das vor dem Kopieren und sagt dir Bescheid.</span></li>'+
- '<li><b>Musik</b><span>MP3 und M4A gehen auch. Lieder spielen der Reihe nach, so wie die Liste sortiert ist.</span></li><li><b>Untertitel</b><span>SRT- und VTT-Dateien mit demselben Namen wie das Video werden automatisch zugeordnet.</span></li></ol>';
+ '<li><b>Musik</b><span>MP3 und M4A gehen auch. Lieder spielen der Reihe nach, von oben nach unten. Lange drücken und ziehen ändert die Reihenfolge.</span></li><li><b>Untertitel</b><span>SRT- und VTT-Dateien mit demselben Namen wie das Video werden automatisch zugeordnet.</span></li></ol>';
 }
 $('liste').onclick=e=>{const li=e.target.closest('li');if(!li)return;const v=videos.find(x=>x.id===li.dataset.id);e.target.closest('.mehr')?menue(v):v.fern?holen(v):oeffne(v)};
+// ---------- Eigene Reihenfolge: lange drücken und ziehen, mit der Maus sofort
+function ordne(sicht){
+ const alle=[...videos].sort(SORT[sort]||SORT.neu),drin=new Set(sicht);let k=0;
+ const neu=alle.map(v=>drin.has(v)?sicht[k++]:v);
+ neu.forEach((v,p)=>{if(v.platz!==p){v.platz=p;sichern(v)}});
+ sort='eigen';merk('sort',sort);merk('gezogen',true);
+ // Was gerade läuft, spielt ab jetzt in der neuen Reihenfolge weiter
+ if(jetzt){const a=auswahl();reihe=a.includes(jetzt)?a:neu;$('bNext').hidden=!naechstes()}
+}
+{
+ const L=$('liste');let wart=0,start=null,sperre=0;
+ const an=(li,y)=>{
+  const l=[...L.children],i=l.indexOf(li);if(i<0||l.length<2)return;
+  zug={li,i,ziel:i,y0:y+scrollY,y,neu:false,box:l.map(e=>({e,o:e.offsetTop,h:e.offsetHeight}))};
+  li.classList.add('zieht');L.classList.add('ordnen');requestAnimationFrame(rollen);
+ };
+ const zu=y=>{
+  zug.y=y;const {i,box}=zug,d=y+scrollY-zug.y0,b=box[i],mitte=b.o+d+b.h/2;let z=i;
+  box.forEach((x,j)=>{const m=x.o+x.h/2;if(j<i&&mitte<m)z=Math.min(z,j);if(j>i&&mitte>m)z=Math.max(z,j)});
+  zug.ziel=z;b.e.style.transform=`translateY(${d}px)`;
+  box.forEach((x,j)=>{if(j!==i)x.e.style.transform=j>i&&j<=z?`translateY(${-b.h}px)`:j<i&&j>=z?`translateY(${b.h}px)`:''});
+ };
+ // Am oberen und unteren Rand rollt die Liste mit
+ const rollen=()=>{
+  if(!zug)return;const u=innerHeight-(klein()?170:90),t=zug.y<110?(zug.y-110)/9:zug.y>u?(zug.y-u)/9:0;
+  if(t){scrollBy(0,Math.max(-14,Math.min(14,t)));zu(zug.y)}
+  requestAnimationFrame(rollen);
+ };
+ const aus=gilt=>{
+  clearTimeout(wart);start=null;if(!zug)return;
+  const {i,ziel,box}=zug;zug=null;sperre=Date.now();
+  box.forEach(x=>x.e.style.transform='');L.classList.remove('ordnen');box[i].e.classList.remove('zieht');
+  if(gilt&&ziel!==i){const s=auswahl();s.splice(ziel,0,...s.splice(i,1));ordne(s)}
+  zeichne();
+ };
+ L.addEventListener('touchstart',e=>{
+  const li=e.target.closest('li');if(e.touches.length>1||!li||e.target.closest('.mehr')){aus(false);return}
+  const t=e.touches[0];start={x:t.clientX,y:t.clientY};clearTimeout(wart);
+  wart=setTimeout(()=>{if(start&&li.isConnected)an(li,start.y)},380);
+ },{passive:true});
+ L.addEventListener('touchmove',e=>{
+  const t=e.touches[0];if(zug){e.preventDefault();zu(t.clientY)}
+  else if(start&&Math.hypot(t.clientX-start.x,t.clientY-start.y)>8){clearTimeout(wart);start=null}
+ },{passive:false});
+ L.addEventListener('touchend',()=>aus(true));L.addEventListener('touchcancel',()=>aus(false));
+ L.addEventListener('mousedown',e=>{
+  const li=e.target.closest('li');if(e.button||!li||e.target.closest('.mehr')||Date.now()-sperre<600)return;
+  const y=e.clientY;
+  const bew=e=>{if(!zug&&Math.abs(e.clientY-y)>6&&li.isConnected)an(li,y);if(zug){e.preventDefault();zu(e.clientY)}};
+  const los=()=>{removeEventListener('mousemove',bew);removeEventListener('mouseup',los);aus(true)};
+  addEventListener('mousemove',bew);addEventListener('mouseup',los);
+ });
+ L.addEventListener('contextmenu',e=>{if(zug||start)e.preventDefault()});L.addEventListener('dragstart',e=>e.preventDefault());
+ // Nach dem Loslassen soll der Titel nicht auch noch starten
+ L.addEventListener('click',e=>{if(Date.now()-sperre<350){e.preventDefault();e.stopImmediatePropagation()}},true);
+}
 $('filter').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filter=b.dataset.f;zeichne()}};
 $('suche').oninput=zeichne;
 $('sort').onchange=e=>{sort=e.target.value;merk('sort',sort);zeichne()};
@@ -91,7 +149,7 @@ function holen(v){
 }
 const weg=async v=>{if(v===jetzt)schliesse();await Speicher.loesche(v);videos=videos.filter(x=>x!==v)};
 function menue(v){
- blatt(`<h3>${esc(v.titel)}</h3><button class="zeile" data-t="um">Umbenennen</button>${v.fern?'<button class="zeile" data-t="holen">Wieder laden</button>':`<button class="zeile" data-t="aus">Vom ${GERAET} nehmen (${groesse(v.groesse)})</button>`}${!v.fern&&(v.stelle>5||v.gesehen)?'<button class="zeile" data-t="vorn">Von vorn abspielen</button>':''}<button class="zeile" data-t="ges">${v.gesehen?'Als neu markieren':'Als gesehen markieren'}</button>${v.bild||v.fern?'':'<button class="zeile" data-t="bild">Bild suchen</button>'}<button class="zeile" data-t="ut">${v.vtt?'Untertitel ersetzen':'Untertitel hinzufügen'}</button><button class="zeile rot" data-t="weg">${v.fern?'Ganz aus der Liste löschen':`Löschen (${groesse(v.groesse)})`}</button>`);
+ blatt(`<h3>${esc(v.titel)}</h3><button class="zeile" data-t="um">Umbenennen</button><button class="zeile" data-t="hoch">Ganz nach oben</button>${v.fern?'<button class="zeile" data-t="holen">Wieder laden</button>':`<button class="zeile" data-t="aus">Vom ${GERAET} nehmen (${groesse(v.groesse)})</button>`}${!v.fern&&(v.stelle>5||v.gesehen)?'<button class="zeile" data-t="vorn">Von vorn abspielen</button>':''}<button class="zeile" data-t="ges">${v.gesehen?'Als neu markieren':'Als gesehen markieren'}</button>${v.bild||v.fern?'':'<button class="zeile" data-t="bild">Bild suchen</button>'}<button class="zeile" data-t="ut">${v.vtt?'Untertitel ersetzen':'Untertitel hinzufügen'}</button><button class="zeile rot" data-t="weg">${v.fern?'Ganz aus der Liste löschen':`Löschen (${groesse(v.groesse)})`}</button>`);
  $('blatt').onclick=async e=>{
   const t=e.target.closest('[data-t]')?.dataset.t;if(!t)return;
   if(t==='um'){
@@ -103,6 +161,7 @@ function menue(v){
   blattZu();
   if(t==='vorn'){if(v===jetzt)gehe(0);v.stelle=0;v.gesehen=false;oeffne(v)}
   if(t==='ges'){v.gesehen=!v.gesehen;v.stelle=0;await sichern(v);zeichne()}
+  if(t==='hoch'){const s=[...videos].sort(SORT[sort]||SORT.neu);ordne([v,...s.filter(x=>x!==v)]);zeichne()}
   if(t==='aus')auslagern(v);
   if(t==='holen')holen(v);
   if(t==='bild'){
@@ -281,7 +340,7 @@ async function arbeite(){
     schlecht.push([f.name,(/\.mkv$/i.test(f.name)?`MKV-Datei${c?' mit '+c:''}: `:c?`Gespeichert in ${c}: `:'')+(c||/\.(mkv|webm|mp4|mov|m4v|avi|flv|wmv)$/i.test(f.name)?'Das kann dieses Gerät nicht abspielen. Lade das Video als MP4 mit H.264 (auch „avc1“ genannt) herunter, dann geht es.':'Das ist keine Videodatei, die dieses Gerät kennt.')]);continue;
    }
    if(abgebrochen)break;
-   let gelesen=0;const v={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),titel:titelAus(f.name),datei:f.name,groesse:f.size,typ:typ(f),dauer:p.dauer,b:p.b,h:p.h,ton:/^audio\//.test(typ(f))||p.dauer>0&&!p.b,bild:p.bild||await cover(f).then(b=>{gelesen=5;return b}).catch(()=>''),coverStand:gelesen,stelle:0,gesehen:false,dazu:seit-platz++,zuletzt:0,vtt:''};
+   let gelesen=0;const v={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),titel:titelAus(f.name),datei:f.name,groesse:f.size,typ:typ(f),dauer:p.dauer,b:p.b,h:p.h,ton:/^audio\//.test(typ(f))||p.dauer>0&&!p.b,bild:p.bild||await cover(f).then(b=>{gelesen=5;return b}).catch(()=>''),coverStand:gelesen,platz:videos.some(x=>x.platz!=null)?Math.max(...videos.map(x=>x.platz??-1))+1:undefined,stelle:0,gesehen:false,dazu:seit-platz++,zuletzt:0,vtt:''};
    await Speicher.speichere(v,f,a=>kopiert(a,f,rest));
    videos.push(v);gut++;zeichne();
   }catch(e){

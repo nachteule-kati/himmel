@@ -11,11 +11,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Nachtkino">
-<meta name="fassung" content="6">
+<meta name="fassung" content="7">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="kino.css?v=6">
+<link rel="stylesheet" href="kino.css?v=7">
 </head>
 <body>
 <div id="haus">
@@ -37,10 +37,11 @@
 <section id="regal">
  <div id="leiste" hidden>
   <input id="suche" type="search" placeholder="Suchen" aria-label="Videos suchen" autocomplete="off">
-  <label class="wahl"><span class="weg">Sortieren</span><select id="sort"><option value="neu">Neueste zuerst</option><option value="titel">Nach Titel</option><option value="kurz">Kürzeste zuerst</option><option value="lang">Längste zuerst</option></select></label>
+  <label class="wahl"><span class="weg">Sortieren</span><select id="sort"><option value="neu">Neueste zuerst</option><option value="eigen">Eigene Reihenfolge</option><option value="titel">Nach Titel</option><option value="kurz">Kürzeste zuerst</option><option value="lang">Längste zuerst</option></select></label>
   <div id="filter" role="group" aria-label="Auswahl"></div>
  </div>
  <ul id="liste"></ul>
+ <p id="ziehTipp" hidden>Titel lange drücken und ziehen, um die Reihenfolge zu ändern.</p>
  <div id="leer" hidden></div>
 </section>
 <footer id="fuss"></footer>
@@ -92,7 +93,7 @@
  </div>
 </div>
 <div id="blattH" hidden><section id="blatt" role="dialog" aria-modal="true"></section></div>
-<script src="speicher.js?v=6"></script>
-<script src="kino.js?v=6"></script>
+<script src="speicher.js?v=7"></script>
+<script src="kino.js?v=7"></script>
 </body>
 </html>

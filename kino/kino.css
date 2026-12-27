@@ -38,7 +38,7 @@ h1{font-weight:300;font-size:30px;line-height:1.1;margin:0}
 #suche,#sort{height:44px;border:0;border-radius:12px;background:var(--flaeche);padding:0 14px;font-size:16px}
 #suche{width:100%;-webkit-appearance:none;appearance:none}
 #suche::placeholder{color:var(--leise)}
-#sort{max-width:172px}
+#sort{max-width:198px}
 #filter{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
 .chip{min-height:44px;padding:0 16px;border-radius:22px;background:var(--flaeche);font-weight:600;font-size:15px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--nacht)}
@@ -191,3 +191,10 @@ body.mini #lade:not([hidden])~#melde{bottom:calc(172px + var(--u))}
 .fern .bild{position:relative}
 .bild .holen{position:absolute;inset:0;margin:auto;width:28px;height:28px;padding:4px;border-radius:50%;background:#07080d;color:var(--glut);stroke-width:2}
 .fern .bild>svg:not(.holen){display:none}
+
+/* Reihenfolge ändern */
+#liste li{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.bild img{pointer-events:none}
+#liste.ordnen li{position:relative;transition:transform .16s}
+#liste.ordnen .zieht{z-index:5;transition:none;background:var(--flaeche2);border-color:transparent;border-radius:12px;box-shadow:0 10px 34px rgba(0,0,0,.75)}
+#ziehTipp{margin:14px 0 0;font-size:15px;color:var(--leise)}
