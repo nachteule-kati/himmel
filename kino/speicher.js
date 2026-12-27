@@ -41,42 +41,45 @@ const Speicher=(()=>{
  return{
   alle:()=>tx('videos','readonly',s=>s.getAll()),
   sichere:v=>tx('videos','readwrite',s=>s.put(v)),
-  async speichere(v,file,melde){
-   const name=v.id+(/\.\w{2,5}$/.exec(file.name)||['.mp4'])[0].toLowerCase();
+  async speichere(v,file,melde){await this.lege(v,v.id,file,melde);await tx('videos','readwrite',s=>s.put(v))},
+  // q bekommt den Platz der Datei: der Eintrag selbst oder ein Teil eines Hörbuchs aus mehreren Dateien
+  async lege(q,k,file,melde){
+   const name=k+(/\.\w{2,5}$/.exec(file.name)||['.mp4'])[0].toLowerCase();
    try{
     await kopiere(name,file,melde);
     const da=await(await(await ordner()).getFileHandle(name)).getFile();
     if(da.size!==file.size)throw fehler('Unvollständig');
-    v.ablage='opfs';v.name=name;
+    q.ablage='opfs';q.name=name;q.k=k;
    }catch(e){
     await entferne(name);
     if(['Abbruch','QuotaExceededError','Lesefehler'].includes(e.name))throw e;
     melde(null);
-    await tx('dateien','readwrite',s=>s.put(file,v.id));
-    v.ablage='idb';
+    await tx('dateien','readwrite',s=>s.put(file,k));
+    q.ablage='idb';q.name='';q.k=k;
    }
-   await tx('videos','readwrite',s=>s.put(v));
   },
+  async nimmWeg(q,id){if(q.ablage==='opfs')await entferne(q.name);else if(q.ablage)await tx('dateien','readwrite',s=>s.delete(q.k||id))},
   abbrechen:()=>abbruch&&abbruch(),
-  async datei(v){
-   const f=v.ablage==='opfs'?await(await(await ordner()).getFileHandle(v.name)).getFile():await tx('dateien','readonly',s=>s.get(v.id));
+  async datei(v,teil=0){
+   const q=v.teile?v.teile[teil]:v;
+   const f=q.ablage==='opfs'?await(await(await ordner()).getFileHandle(q.name)).getFile():await tx('dateien','readonly',s=>s.get(q.k||v.id));
    if(!f)throw fehler('NotFoundError');
-   return f.slice(0,f.size,v.typ);
+   return f.slice(0,f.size,q.typ);
   },
   // Nur die Datei entfernen, der Eintrag bleibt (erst merken, dann löschen)
   async lagereAus(v){
-   const art=v.ablage,name=v.name;v.fern=true;v.ablage='';v.name='';
-   try{await tx('videos','readwrite',s=>s.put(v))}catch(e){v.fern=false;v.ablage=art;v.name=name;throw e}
-   if(art==='opfs')await entferne(name);else await tx('dateien','readwrite',s=>s.delete(v.id));
+   const orte=v.teile||[v],alt=orte.map(q=>({ablage:q.ablage,name:q.name,k:q.k}));v.fern=true;for(const q of orte)q.ablage=q.name='';
+   try{await tx('videos','readwrite',s=>s.put(v))}catch(e){v.fern=false;orte.forEach((q,i)=>Object.assign(q,alt[i]));throw e}
+   for(const q of alt)await this.nimmWeg(q,v.id);
   },
   async loesche(v){
    await tx('videos','readwrite',s=>s.delete(v.id));
-   if(v.ablage==='opfs')await entferne(v.name);else await tx('dateien','readwrite',s=>s.delete(v.id));
+   for(const q of v.teile||[v])await this.nimmWeg(q,v.id);
   },
   // Reste abgebrochener Kopien entfernen
   async aufraeumen(videos){
    try{
-    const gut=new Set(videos.map(v=>v.name)),d=await ordner(),weg=[];
+    const gut=new Set(videos.flatMap(v=>(v.teile||[v]).map(q=>q.name))),d=await ordner(),weg=[];
     for await(const n of d.keys())if(!gut.has(n))weg.push(n);
     for(const n of weg)await entferne(n);
    }catch(_){}

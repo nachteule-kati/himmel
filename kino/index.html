@@ -11,11 +11,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Nachtkino">
-<meta name="fassung" content="16">
+<meta name="fassung" content="17">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="kino.css?v=16">
+<link rel="stylesheet" href="kino.css?v=17">
 </head>
 <body>
 <div id="haus">
@@ -24,7 +24,7 @@
  <button id="bPlus" title="Videos hinzufügen"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg><span class="weg">Videos hinzufügen</span></button>
 </header>
 
-<div id="reiter" role="tablist" aria-label="Musik oder Videos" hidden></div>
+<div id="reiter" role="tablist" aria-label="Musik, Hörbücher oder Videos" hidden></div>
 <section id="szene" aria-label="Weiterschauen">
  <button id="leinwand" aria-label="Videos hinzufügen">
   <img id="lwBild" alt="" hidden>
@@ -85,6 +85,7 @@
    <button id="bVor" aria-label="10 Sekunden vor"><svg viewBox="0 0 24 24"><path d="M12 5a8 8 0 107.500 5.200M12 5L9 2M12 5L9 8"/><text x="12" y="16.200">10</text></svg></button>
   </div>
   <div class="unten">
+   <div id="kapZeile" hidden><button id="kapZur" aria-label="Voriges Kapitel"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button id="kapAuf" aria-haspopup="dialog"><b id="kapName"></b><small id="kapInfo"></small></button><button id="kapVor" aria-label="Nächstes Kapitel"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
    <div class="zeit"><span id="tJetzt">0:00</span><div id="spur" role="slider" tabindex="0" aria-label="Stelle im Video" aria-valuemin="0"><i id="spGel"></i><b id="spKopf"></b></div><span id="tRest">0:00</span></div>
    <div class="knoepfe">
     <button id="bTempo"><span id="tempoT">1×</span></button>
@@ -97,9 +98,10 @@
 </div>
 <canvas id="schnee" aria-hidden="true" hidden></canvas>
 <div id="blattH" hidden><section id="blatt" role="dialog" aria-modal="true"></section></div>
-<script src="speicher.js?v=16"></script>
-<script src="kino.js?v=16"></script>
-<script src="sprueche.js?v=16"></script>
-<script src="jahreszeiten.js?v=16"></script>
+<script src="speicher.js?v=17"></script>
+<script src="kapitel.js?v=17"></script>
+<script src="kino.js?v=17"></script>
+<script src="sprueche.js?v=17"></script>
+<script src="jahreszeiten.js?v=17"></script>
 </body>
 </html>
