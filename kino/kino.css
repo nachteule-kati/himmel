@@ -179,3 +179,8 @@ body.mini #lade{bottom:calc(90px + var(--u))}
 body.mini #melde{bottom:calc(94px + var(--u))}
 body.mini #lade:not([hidden])~#melde{bottom:calc(172px + var(--u))}
 #liste .an b{color:var(--glut)}
+
+/* Nur Ton mit Bild: Cover oder Vorschaubild statt Mond */
+#tonBild{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#nurTon.mitBild svg,#nurTon.mitBild p{display:none}
+#spieler.klein #tonBild{object-fit:cover}

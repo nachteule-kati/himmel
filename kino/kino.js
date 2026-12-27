@@ -144,6 +144,75 @@ async function pruefe(f){
   return r;
  }finally{el.removeAttribute('src');el.load();el.remove();URL.revokeObjectURL(u)}
 }
+// Eingebettetes Cover aus Musikdateien. M4A/MP4: Kasten covr, es werden nur die Köpfe gelesen, nicht die ganze Datei
+async function coverM4a(f){
+ let p=0,e=f.size;
+ for(const ziel of['moov','udta','meta','ilst','covr','data']){
+  let l,k,da=false;
+  while(p+8<=e){
+   const d=new DataView(await f.slice(p,p+16).arrayBuffer());
+   l=d.getUint32(0);k=8;const n=String.fromCharCode(d.getUint8(4),d.getUint8(5),d.getUint8(6),d.getUint8(7));
+   if(l===1){l=Number(d.getBigUint64(8));k=16}else if(!l)l=e-p;
+   if(l<k)return null;
+   if(n===ziel){da=true;break}
+   p+=l;
+  }
+  if(!da)return null;
+  e=p+l;p+=k+(ziel==='meta'?4:0);
+ }
+ return f.slice(p+8,e);
+}
+// MP3: ID3v2, Rahmen APIC (in Version 2.2 PIC)
+async function coverMp3(f){
+ const kopf=new Uint8Array(await f.slice(0,10).arrayBuffer()),sieben=(b,i)=>b[i]<<21|b[i+1]<<14|b[i+2]<<7|b[i+3];
+ if(String.fromCharCode(...kopf.slice(0,3))!=='ID3')return null;
+ const fass=kopf[3],gr=sieben(kopf,6);if(gr>3e7)return null;
+ let b=new Uint8Array(await f.slice(10,10+gr).arrayBuffer());
+ const ent=x=>{const o=new Uint8Array(x.length);let n=0;for(let i=0;i<x.length;i++){o[n++]=x[i];if(x[i]===255&&x[i+1]===0)i++}return o.slice(0,n)};
+ if(kopf[5]&128&&fass<4)b=ent(b);
+ const u32=i=>(b[i]<<24|b[i+1]<<16|b[i+2]<<8|b[i+3])>>>0,h=fass===2?6:10;
+ let p=kopf[5]&64&&fass>2?(fass===4?sieben(b,0):u32(0)+4):0,wahl=null;
+ while(p+h<b.length&&b[p]){
+  const n=String.fromCharCode(...b.slice(p,p+(fass===2?3:4))),l=fass===2?b[p+3]<<16|b[p+4]<<8|b[p+5]:fass===4?sieben(b,p+4):u32(p+4);
+  if(l<1||p+h+l>b.length)break;
+  if(n==='APIC'||n==='PIC'){
+   let d=b.slice(p+h,p+h+l);if(fass===4){if(b[p+9]&1)d=d.slice(4);if(b[p+9]&2)d=ent(d)}
+   const breit=d[0]===1||d[0]===2;let i=1;
+   if(fass===2)i=4;else{while(i<d.length&&d[i])i++;i++}
+   const art=d[i++];
+   if(breit){while(i+1<d.length&&(d[i]||d[i+1]))i+=2;i+=2}else{while(i<d.length&&d[i])i++;i++}
+   if(!wahl||art===3)wahl=new Blob([d.slice(i)]);
+   if(art===3)break;
+  }
+  p+=h+l;
+ }
+ return wahl;
+}
+async function cover(f){
+ let u='';
+ try{
+  const kopf=new TextDecoder('latin1').decode(await f.slice(0,8).arrayBuffer());
+  let b=kopf.startsWith('ID3')?await coverMp3(f):kopf.slice(4)==='ftyp'?await coverM4a(f):null;
+  if(!b||b.size<64)return'';
+  // Safari braucht einen Bildtyp, deshalb an den ersten Bytes erkennen
+  const a=new Uint8Array(await b.slice(0,4).arrayBuffer());
+  b=b.slice(0,b.size,a[0]===255?'image/jpeg':a[0]===137?'image/png':a[0]===82?'image/webp':'image/gif');
+  const i=new Image();i.src=u=URL.createObjectURL(b);await i.decode();
+  const w=Math.min(640,i.naturalWidth),c=document.createElement('canvas');
+  c.width=w;c.height=Math.round(w*i.naturalHeight/i.naturalWidth);c.getContext('2d').drawImage(i,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',.8);
+ }catch(_){return''}finally{if(u)URL.revokeObjectURL(u)}
+}
+// Lieder aus früheren Fassungen bekommen ihr Cover nachträglich, jedes wird nur einmal geprüft
+async function coverNachholen(){
+ for(const v of videos.filter(v=>v.ton&&!v.bild&&!v.coverGeprueft)){
+  try{v.bild=await cover(await Speicher.datei(v));v.coverGeprueft=true}catch(_){continue}
+  if(!videos.includes(v))continue;
+  await sichern(v);if(!v.bild)continue;
+  if(v===jetzt){tonBild(v);mediaInfo(v)}
+  if(!offen())zeichne();
+ }
+}
 const stamm=n=>n.replace(/\.[a-z0-9]{2,5}$/i,'').replace(/\.[a-z]{2}(-[A-Za-z]+)?$/,'').toLowerCase();
 let warteschlange=[],amLaden=false,abgebrochen=false;
 function nimm(dateien){
@@ -174,7 +243,7 @@ async function arbeite(){
     schlecht.push([f.name,(/\.mkv$/i.test(f.name)?`MKV-Datei${c?' mit '+c:''}: `:c?`Gespeichert in ${c}: `:'')+(c||/\.(mkv|webm|mp4|mov|m4v|avi|flv|wmv)$/i.test(f.name)?'Das kann dieses Gerät nicht abspielen. Lade das Video als MP4 mit H.264 (auch „avc1“ genannt) herunter, dann geht es.':'Das ist keine Videodatei, die dieses Gerät kennt.')]);continue;
    }
    if(abgebrochen)break;
-   const v={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),titel:titelAus(f.name),datei:f.name,groesse:f.size,typ:typ(f),dauer:p.dauer,b:p.b,h:p.h,ton:p.dauer>0&&!p.b,bild:p.bild,stelle:0,gesehen:false,dazu:seit-platz++,zuletzt:0,vtt:''};
+   const v={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),titel:titelAus(f.name),datei:f.name,groesse:f.size,typ:typ(f),dauer:p.dauer,b:p.b,h:p.h,ton:p.dauer>0&&!p.b,bild:p.bild||await cover(f),coverGeprueft:true,stelle:0,gesehen:false,dazu:seit-platz++,zuletzt:0,vtt:''};
    await Speicher.speichere(v,f,a=>{$('ldText').textContent=a==null?'Wird kopiert …':`Kopiert ${Math.floor(a*100)} % von ${groesse(f.size)}`+(rest?`, danach noch ${rest}`:'');$('ldBalken').style.width=(a||0)*100+'%'});
    videos.push(v);gut++;zeichne();
   }catch(e){
@@ -213,10 +282,11 @@ const spiele=()=>{try{if(navigator.audioSession)navigator.audioSession.type='pla
 const kurzesLied=v=>v.ton&&v.dauer<900;
 // Lieder laufen von selbst weiter, Videos halten am Ende an, solange nichts anderes eingestellt ist
 const weiter=()=>einst.weiter??!!jetzt?.ton;
+function tonBild(v){$('nurTon').classList.toggle('mitBild',!!v.bild);$('tonBild').hidden=!v.bild;if(v.bild)$('tonBild').src=v.bild;else $('tonBild').removeAttribute('src')}
 function zeigeAn(v){
  jetzt=v;S.hidden=false;if(!klein())document.body.classList.add('zu');
  $('spTitel').textContent=$('miTitel').textContent=v.titel;S.classList.toggle('fuellen',einst.fuellen);
- $('spTitel2').textContent=v.titel;lage();
+ $('spTitel2').textContent=v.titel;tonBild(v);lage();
  $('bNext').hidden=!naechstes();
  v.zuletzt=Date.now();gespeichert=0;
  untertitel(v);tempoText();mediaInfo(v);
@@ -435,7 +505,7 @@ async function schauNeu(){
 if(!rahmen&&'serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 
 zeichne();
-Speicher.alle().then(l=>{videos=l;zeichne();
+Speicher.alle().then(l=>{videos=l;zeichne();coverNachholen();
  // nur aufräumen, wenn gerade kein anderes Fenster kopiert
  if(navigator.locks)navigator.locks.request('nachtkino-laden',{ifAvailable:true},async s=>{if(s)await Speicher.aufraeumen(await Speicher.alle())});
  schauNeu();

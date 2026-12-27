@@ -11,11 +11,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Nachtkino">
-<meta name="fassung" content="3">
+<meta name="fassung" content="4">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="kino.css?v=3">
+<link rel="stylesheet" href="kino.css?v=4">
 </head>
 <body>
 <div id="haus">
@@ -55,7 +55,7 @@
 <div id="spieler" hidden role="dialog" aria-modal="true" aria-label="Player">
  <video id="v" playsinline webkit-playsinline preload="auto"></video>
  <audio id="a" preload="auto"></audio>
- <div id="nurTon" hidden><svg viewBox="-100 -100 200 200" aria-hidden="true"><circle r="92" class="rund"/><path id="tonMond" class="licht" d=""/></svg><p>Nur Ton</p></div>
+ <div id="nurTon" hidden><img id="tonBild" alt="" hidden><svg viewBox="-100 -100 200 200" aria-hidden="true"><circle r="92" class="rund"/><path id="tonMond" class="licht" d=""/></svg><p>Nur Ton</p></div>
  <div id="flaeche"></div>
  <div id="sprung" aria-hidden="true"></div>
  <div id="spFehler" hidden></div>
@@ -92,7 +92,7 @@
  </div>
 </div>
 <div id="blattH" hidden><section id="blatt" role="dialog" aria-modal="true"></section></div>
-<script src="speicher.js?v=3"></script>
-<script src="kino.js?v=3"></script>
+<script src="speicher.js?v=4"></script>
+<script src="kino.js?v=4"></script>
 </body>
 </html>
