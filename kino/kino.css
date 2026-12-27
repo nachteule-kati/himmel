@@ -207,3 +207,5 @@ body.mini #lade:not([hidden])~#melde{bottom:calc(172px + var(--u))}
 #reiter small{font-size:15px;margin-left:3px}
 #reiter [aria-selected=true]{color:var(--glut);box-shadow:inset 0 -2px var(--glut)}
 #leer .chip{margin-top:12px;color:var(--ink)}
+
+#spieler{will-change:transform}

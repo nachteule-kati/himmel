@@ -540,6 +540,7 @@ $('bNext').onclick=()=>{const n=naechstes();if(n)oeffne(n)};
 // Tippen: einmal blendet die Knöpfe ein und aus, doppelt am Rand springt
 let tipT,tipZ=0,tipSeite='',sprungSumme=0,sprungT;
 $('flaeche').addEventListener('pointerup',e=>{
+ if(wisch?.an||Date.now()-wischEnde<400)return;
  if(e.pointerType==='mouse'){if(e.button===0){clearTimeout(tipT);if(e.timeStamp-tipZ<280){tipZ=0;voll();return}tipZ=e.timeStamp;tipT=setTimeout(wechsel,280)}return}
  const x=e.clientX/innerWidth,seite=x<.38?'l':x>.62?'r':'';
  if(seite&&seite===tipSeite&&e.timeStamp-tipZ<320){
@@ -550,6 +551,34 @@ $('flaeche').addEventListener('pointerup',e=>{
  tipT=setTimeout(()=>S.classList.contains('still')?zeige():m.paused||m===A?zeige():(clearTimeout(versteckT),S.classList.add('still')),seite?320:0);
 });
 S.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')zeige()});
+// Wischen nach unten macht den großen Player klein. Der kleine reagiert absichtlich nur auf Antippen, sonst ginge er beim Scrollen auf
+let wisch=null,wischEnde=0;
+S.addEventListener('touchstart',e=>{
+ if(!offen()||e.touches.length>1||e.target.closest('#spur')||document.fullscreenElement){if(wisch?.an)wischZurueck();wisch=null;return}
+ const t=e.touches[0];wisch={x:t.clientX,y:t.clientY,d:0,an:false,t:e.timeStamp};S.style.transition='';
+},{passive:true});
+S.addEventListener('touchmove',e=>{
+ if(!wisch||e.touches.length>1)return;
+ const t=e.touches[0],dx=t.clientX-wisch.x,d=t.clientY-wisch.y;
+ if(!wisch.an){
+  if(Math.hypot(dx,d)<10)return;
+  if(d<=0||d<Math.abs(dx)*1.2){e.preventDefault();wisch=null;return}
+  wisch.an=true;clearTimeout(tipT);
+ }
+ e.preventDefault();wisch.d=Math.max(0,d);
+ S.style.transform=`translateY(${wisch.d}px)`;
+},{passive:false});
+function wischZurueck(){S.style.transition='transform .18s';S.style.transform='';setTimeout(()=>{S.style.transition=''},200)}
+S.addEventListener('touchend',e=>{
+ const w=wisch;wisch=null;if(!w?.an)return;
+ wischEnde=Date.now();const schnell=w.d/Math.max(1,e.timeStamp-w.t)>.45&&w.d>30;
+ if(w.d<Math.min(130,innerHeight*.2)&&!schnell){wischZurueck();return}
+ S.style.transition='transform .16s ease-in';S.style.transform=`translateY(${innerHeight-90}px)`;
+ setTimeout(()=>{S.style.transition=S.style.transform='';if(offen())verkleinere()},matchMedia('(prefers-reduced-motion:reduce)').matches?0:160);
+});
+S.addEventListener('touchcancel',()=>{if(wisch?.an)wischZurueck();wisch=null});
+// Nach dem Wischen soll der Knopf unter dem Finger nicht auch noch auslösen
+S.addEventListener('click',e=>{if(Date.now()-wischEnde<400){e.preventDefault();e.stopImmediatePropagation()}},true);
 // Zeitleiste
 let zieht=false;
 const spurT=e=>{const r=$('spur').getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*dauer()};
