@@ -76,7 +76,7 @@ function frage(t,ja){
 }
 const weg=async v=>{if(v===jetzt)schliesse();await Speicher.loesche(v);videos=videos.filter(x=>x!==v)};
 function menue(v){
- blatt(`<h3>${esc(v.titel)}</h3><button class="zeile" data-t="um">Umbenennen</button>${v.stelle>5||v.gesehen?'<button class="zeile" data-t="vorn">Von vorn abspielen</button>':''}<button class="zeile" data-t="ges">${v.gesehen?'Als neu markieren':'Als gesehen markieren'}</button><button class="zeile" data-t="ut">${v.vtt?'Untertitel ersetzen':'Untertitel hinzufügen'}</button><button class="zeile rot" data-t="weg">Löschen (${groesse(v.groesse)})</button>`);
+ blatt(`<h3>${esc(v.titel)}</h3><button class="zeile" data-t="um">Umbenennen</button>${v.stelle>5||v.gesehen?'<button class="zeile" data-t="vorn">Von vorn abspielen</button>':''}<button class="zeile" data-t="ges">${v.gesehen?'Als neu markieren':'Als gesehen markieren'}</button>${v.bild?'':'<button class="zeile" data-t="bild">Bild suchen</button>'}<button class="zeile" data-t="ut">${v.vtt?'Untertitel ersetzen':'Untertitel hinzufügen'}</button><button class="zeile rot" data-t="weg">Löschen (${groesse(v.groesse)})</button>`);
  $('blatt').onclick=async e=>{
   const t=e.target.closest('[data-t]')?.dataset.t;if(!t)return;
   if(t==='um'){
@@ -88,6 +88,9 @@ function menue(v){
   blattZu();
   if(t==='vorn'){if(v===jetzt)gehe(0);v.stelle=0;v.gesehen=false;oeffne(v)}
   if(t==='ges'){v.gesehen=!v.gesehen;v.stelle=0;await sichern(v);zeichne()}
+  if(t==='bild'){
+   melde('Suche …');try{await coverHolen(v);melde(v.bild?'Bild gefunden':'In dieser Datei steckt kein Bild.',1)}catch(e){melde('Das Bild ließ sich nicht lesen: '+(e.message||e.name),1)}
+  }
   if(t==='ut'){utZiel=v;$('datUt').click()}
   if(t==='weg')frage('„'+v.titel+'“ löschen?',async()=>{await weg(v);zeichne();melde('Gelöscht')});
  };
@@ -188,30 +191,40 @@ async function coverMp3(f){
  }
  return wahl;
 }
-async function cover(f){
- let u='';
- try{
-  const kopf=new TextDecoder('latin1').decode(await f.slice(0,8).arrayBuffer());
-  let b=kopf.startsWith('ID3')?await coverMp3(f):kopf.slice(4)==='ftyp'?await coverM4a(f):null;
-  if(!b||b.size<64)return'';
-  // Safari braucht einen Bildtyp, deshalb an den ersten Bytes erkennen
-  const a=new Uint8Array(await b.slice(0,4).arrayBuffer());
-  b=b.slice(0,b.size,a[0]===255?'image/jpeg':a[0]===137?'image/png':a[0]===82?'image/webp':'image/gif');
-  const i=new Image();i.src=u=URL.createObjectURL(b);await i.decode();
-  const w=Math.min(640,i.naturalWidth),c=document.createElement('canvas');
-  c.width=w;c.height=Math.round(w*i.naturalHeight/i.naturalWidth);c.getContext('2d').drawImage(i,0,0,c.width,c.height);
-  return c.toDataURL('image/jpeg',.8);
- }catch(_){return''}finally{if(u)URL.revokeObjectURL(u)}
+// Bild öffnen; klappt ein Weg im Browser nicht, wird der nächste versucht
+async function bildAuf(b){
+ const alsBild=src=>new Promise((ok,nein)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>nein(new Error('Bild nicht lesbar'));i.src=src});
+ const u=URL.createObjectURL(b);
+ try{return await alsBild(u)}catch(_){
+  try{return await alsBild(await new Promise((ok,nein)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>nein(r.error);r.readAsDataURL(b)}))}
+  catch(_){return await createImageBitmap(b)}
+ }finally{setTimeout(()=>URL.revokeObjectURL(u),5000)}
 }
-// Lieder aus früheren Fassungen bekommen ihr Cover nachträglich, jedes wird nur einmal geprüft
+// Leerer Text: Datei hat kein Cover. Lesefehler werden geworfen, damit sie nicht als „kein Cover“ gelten
+async function cover(f){
+ const kopf=new TextDecoder('latin1').decode(await f.slice(0,8).arrayBuffer());
+ let b=kopf.startsWith('ID3')?await coverMp3(f):kopf.slice(4)==='ftyp'?await coverM4a(f):null;
+ if(!b||b.size<64)return'';
+ // Safari braucht einen Bildtyp, deshalb an den ersten Bytes erkennen. Der Ausschnitt kommt dafür in den Arbeitsspeicher
+ const d=await b.arrayBuffer(),a=new Uint8Array(d,0,4);
+ const i=await bildAuf(new Blob([d],{type:a[0]===255?'image/jpeg':a[0]===137?'image/png':a[0]===82?'image/webp':'image/gif'}));
+ const W=i.naturalWidth||i.width,H=i.naturalHeight||i.height,w=Math.min(640,W),c=document.createElement('canvas');
+ c.width=w;c.height=Math.round(w*H/W);c.getContext('2d').drawImage(i,0,0,c.width,c.height);
+ return c.toDataURL('image/jpeg',.8);
+}
+const istMusik=v=>/^audio\//.test(v.typ);
+// Alles ohne Bild wird nach einem Cover durchsucht, jede Datei einmal. Nach einem Lesefehler beim nächsten Start noch einmal.
+// Auch für Dateien, die das Gerät beim Hinzufügen nicht rechtzeitig als Musik erkannt hatte.
+async function coverHolen(v){
+ v.bild=await cover(await Speicher.datei(v));v.coverStand=5;
+ if(istMusik(v))v.ton=true;
+ if(!videos.includes(v))return;
+ await sichern(v);
+ if(v===jetzt&&v.bild){tonBild(v);mediaInfo(v)}
+ if(!offen()&&$('blattH').hidden)zeichne();
+}
 async function coverNachholen(){
- for(const v of videos.filter(v=>v.ton&&!v.bild&&!v.coverGeprueft)){
-  try{v.bild=await cover(await Speicher.datei(v));v.coverGeprueft=true}catch(_){continue}
-  if(!videos.includes(v))continue;
-  await sichern(v);if(!v.bild)continue;
-  if(v===jetzt){tonBild(v);mediaInfo(v)}
-  if(!offen())zeichne();
- }
+ for(const v of videos.filter(v=>!v.bild&&v.coverStand!==5))try{await coverHolen(v)}catch(e){console.warn('Cover',v.titel,e)}
 }
 const stamm=n=>n.replace(/\.[a-z0-9]{2,5}$/i,'').replace(/\.[a-z]{2}(-[A-Za-z]+)?$/,'').toLowerCase();
 let warteschlange=[],amLaden=false,abgebrochen=false;
@@ -243,7 +256,7 @@ async function arbeite(){
     schlecht.push([f.name,(/\.mkv$/i.test(f.name)?`MKV-Datei${c?' mit '+c:''}: `:c?`Gespeichert in ${c}: `:'')+(c||/\.(mkv|webm|mp4|mov|m4v|avi|flv|wmv)$/i.test(f.name)?'Das kann dieses Gerät nicht abspielen. Lade das Video als MP4 mit H.264 (auch „avc1“ genannt) herunter, dann geht es.':'Das ist keine Videodatei, die dieses Gerät kennt.')]);continue;
    }
    if(abgebrochen)break;
-   const v={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),titel:titelAus(f.name),datei:f.name,groesse:f.size,typ:typ(f),dauer:p.dauer,b:p.b,h:p.h,ton:p.dauer>0&&!p.b,bild:p.bild||await cover(f),coverGeprueft:true,stelle:0,gesehen:false,dazu:seit-platz++,zuletzt:0,vtt:''};
+   let gelesen=0;const v={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),titel:titelAus(f.name),datei:f.name,groesse:f.size,typ:typ(f),dauer:p.dauer,b:p.b,h:p.h,ton:/^audio\//.test(typ(f))||p.dauer>0&&!p.b,bild:p.bild||await cover(f).then(b=>{gelesen=5;return b}).catch(()=>''),coverStand:gelesen,stelle:0,gesehen:false,dazu:seit-platz++,zuletzt:0,vtt:''};
    await Speicher.speichere(v,f,a=>{$('ldText').textContent=a==null?'Wird kopiert …':`Kopiert ${Math.floor(a*100)} % von ${groesse(f.size)}`+(rest?`, danach noch ${rest}`:'');$('ldBalken').style.width=(a||0)*100+'%'});
    videos.push(v);gut++;zeichne();
   }catch(e){
