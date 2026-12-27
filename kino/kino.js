@@ -121,8 +121,8 @@ function ordne(sicht){
 $('filter').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filter=b.dataset.f;zeichne()}};
 $('suche').oninput=zeichne;
 $('sort').onchange=e=>{sort=e.target.value;merk('sort',sort);zeichne()};
-$('bPlus').onclick=()=>$('datei').click();
-$('leinwand').onclick=()=>held?oeffne(held):$('datei').click();
+$('bPlus').onclick=()=>waehle();
+$('leinwand').onclick=()=>held?oeffne(held):waehle();
 $('fuss').onclick=e=>{const t=e.target.dataset.t;if(t==='hilfe')blatt('<h3>So kommen deine Videos in die App</h3>'+hilfe()+'<div class="zwei" style="margin-top:16px"><button data-n>Schließen</button></div>'),$('blatt').onclick=e=>{if(e.target.closest('[data-n]'))blattZu()};
  if(t==='raus'){const g=videos.filter(v=>v.gesehen&&!v.fern);frage(g.length===1?'Das gesehene Video löschen?':g.length+' gesehene Videos löschen?',async()=>{for(const v of g)await weg(v);zeichne();melde('Gelöscht')})}};
 
@@ -145,7 +145,7 @@ function auslagern(v){
 }
 function holen(v){
  blatt(`<h3>„${esc(v.titel)}“ wieder laden</h3><p>Wähle dieselbe Datei noch einmal aus${begonnen(v)?', dann geht es an deiner Stelle weiter':''}:<br><b>${esc(v.datei)}</b></p><div class="zwei"><button data-n>Abbrechen</button><button class="haupt" data-j>Datei auswählen</button></div>`);
- $('blatt').onclick=e=>{if(e.target.closest('[data-j]')){$('datei').click();blattZu()}else if(e.target.closest('[data-n]'))blattZu()};
+ $('blatt').onclick=e=>{if(e.target.closest('[data-j]')){waehle();blattZu()}else if(e.target.closest('[data-n]'))blattZu()};
 }
 const weg=async v=>{if(v===jetzt)schliesse();await Speicher.loesche(v);videos=videos.filter(x=>x!==v)};
 function menue(v){
@@ -353,8 +353,21 @@ async function arbeite(){
  else if(abgebrochen)melde('Abgebrochen');
  else if(gut)melde(gut===1?'Fertig, das Video ist da':gut+' Dateien hinzugefügt');
 }
-$('ldAb').onclick=()=>{abgebrochen=true;warteschlange=[];Speicher.abbrechen()};
-$('datei').onchange=e=>{nimm(e.target.files);e.target.value=''};
+$('ldAb').onclick=()=>{if(wartT)warteEnde();abgebrochen=true;warteschlange=[];Speicher.abbrechen()};
+// Auswahl: Das iPhone gibt die Dateien erst weiter, wenn es alle aus der Cloud geholt hat, und zeigt dabei nichts an.
+// Deshalb zeigt die App selbst, dass sie wartet, und schaut auch von sich aus nach, ob Dateien da sind.
+let wartT=0,wartSeit=0;
+function warteText(){
+ if($('datei').files.length){uebernimm();return}
+ if(amLaden)return;
+ const s=(Date.now()-wartSeit)/1000;$('lade').hidden=false;$('ldBalken').style.width='0';
+ $('ldName').textContent='Warte auf deine Dateien';$('ldText').textContent=s<8?'Wähle eine oder mehrere aus':'Das '+GERAET+' holt sie gerade aus der Cloud, seit '+uhr(s);
+}
+function waehle(){const d=$('datei');d.value='';wartSeit=Date.now();clearInterval(wartT);d.click();wartT=setInterval(warteText,1000);warteText()}
+function warteEnde(){clearInterval(wartT);wartT=0;if(!amLaden)$('lade').hidden=true}
+function uebernimm(){const d=$('datei'),f=[...d.files];if(!f.length)return;warteEnde();d.value='';nimm(f)}
+$('datei').addEventListener('change',uebernimm);
+$('datei').addEventListener('cancel',()=>{const lang=Date.now()-wartSeit>15000;warteEnde();melde(lang?'Das '+GERAET+' hat keine Datei übergeben. Versuch es mit weniger Dateien auf einmal.':'Keine Datei ausgewählt',lang)});
 let zieh=0;
 addEventListener('dragenter',e=>{if(e.dataTransfer?.types.includes('Files')){zieh++;$('ablage').hidden=false}});
 addEventListener('dragleave',()=>{if(--zieh<=0){zieh=0;$('ablage').hidden=true}});
@@ -597,8 +610,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)halteFest(t
 
 // ---------- neue Fassung und Offline-Betrieb
 async function schauNeu(){
- if(rahmen||jetzt||amLaden||!$('blattH').hidden)return;
- try{const r=await fetch('fassung.txt',{cache:'no-store'});if(!r.ok)return;const n=(await r.text()).trim();if(/^\d+$/.test(n)&&+n>+FASSUNG&&lies('versucht')!==n){merk('versucht',n);location.reload()}}catch(_){}
+ if(rahmen||jetzt||amLaden||wartT||!$('blattH').hidden)return;
+ try{const r=await fetch('fassung.txt',{cache:'no-store'});if(!r.ok)return;const n=(await r.text()).trim();if(/^\d+$/.test(n)&&+n>+FASSUNG&&lies('versucht')!==n&&!wartT&&!amLaden&&!jetzt){merk('versucht',n);location.reload()}}catch(_){}
 }
 if(!rahmen&&'serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 
