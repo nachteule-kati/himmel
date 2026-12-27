@@ -11,11 +11,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Nachtkino">
-<meta name="fassung" content="10">
+<meta name="fassung" content="11">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="kino.css?v=10">
+<link rel="stylesheet" href="kino.css?v=11">
 </head>
 <body>
 <div id="haus">
@@ -41,6 +41,7 @@
   <label class="wahl"><span class="weg">Sortieren</span><select id="sort"><option value="neu">Neueste zuerst</option><option value="eigen">Eigene Reihenfolge</option><option value="titel">Nach Titel</option><option value="kurz">Kürzeste zuerst</option><option value="lang">Längste zuerst</option></select></label>
   <div id="filter" role="group" aria-label="Auswahl"></div>
  </div>
+ <div id="plKopf" hidden><div><h2 id="plName"></h2><p id="plInfo"></p></div><button id="plWahl" class="chip">Titel auswählen</button><button id="plMehr" class="mehr" aria-label="Playlist bearbeiten"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.800"/><circle cx="12" cy="12" r="1.800"/><circle cx="12" cy="19" r="1.800"/></svg></button></div>
  <ul id="liste"></ul>
  <p id="ziehTipp" hidden>Titel lange drücken und ziehen, um die Reihenfolge zu ändern.</p>
  <div id="leer" hidden></div>
@@ -94,7 +95,7 @@
  </div>
 </div>
 <div id="blattH" hidden><section id="blatt" role="dialog" aria-modal="true"></section></div>
-<script src="speicher.js?v=10"></script>
-<script src="kino.js?v=10"></script>
+<script src="speicher.js?v=11"></script>
+<script src="kino.js?v=11"></script>
 </body>
 </html>
