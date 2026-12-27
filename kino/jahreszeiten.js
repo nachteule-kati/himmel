@@ -1,11 +1,11 @@
-// Jahreszeiten: Schnee im Winter, Kirschblüten im Frühling, Glühwürmchen im Sommer, Blätter im Herbst.
+// Jahreszeiten: Schnee im Winter, Kirschblüten im Frühling, Glühwürmchen im Sommer, Blätter im Herbst, Netze und Spinne an Halloween.
 // Solange nichts bewegt wird, bleibt alles liegen (oder setzt sich). Beim Tippen oder Scrollen fliegt es davon.
 // Über Videos im großen Player ist nie etwas zu sehen. Welche Jahreszeit gilt, steht in sprueche.js (jahreszeit()).
 {
 const $=i=>document.getElementById(i);
 {
  const c=$('schnee'),x=c.getContext('2d'),S=$('spieler'),ruhig=matchMedia('(prefers-reduced-motion:reduce)');
- let B=0,H=0,D=1,flocken=[],klumpen=[],ruhe=performance.now(),letzte=0,flaechen=[],gemessen=0,laeuft=false,art='winter';
+ let B=0,H=0,D=1,flocken=[],klumpen=[],ruhe=performance.now(),letzte=0,flaechen=[],gemessen=0,laeuft=false,art='winter',spuk=false;
  const z=(a,b)=>a+Math.random()*(b-a);
  const TAU=6.2832,wahl=l=>l[Math.floor(Math.random()*l.length)];
  const flocke=neu=>{if(art==='fruehling'||art==='herbst'){const h=art==='herbst';return{x:z(-60,B+20),y:neu?z(-H,H):z(-60,-15),r:h?z(8,15):z(4.5,8.5),v:h?z(34,62):z(20,40),w:z(0,TAU),s:z(.7,1.5),a:1,b:wahl(TEILE[art]),d:z(0,TAU),k:z(-1.4,1.4)}}const t=Math.random();return{x:z(-20,B+20),y:neu?z(-H,H):z(-40,-5),r:.8+t*t*2.6,v:16+t*38,w:z(0,6.3),s:z(.4,1.2),a:.35+t*.5}};
@@ -51,9 +51,51 @@ const $=i=>document.getElementById(i);
   if(strich){const k=strich;k.l+=dt/.85;const X=k.x+k.n*k.l*B*.62,Y=k.y+k.l*H*.17,a=Math.sin(Math.min(1,k.l)*3.14),v=x.createLinearGradient(X,Y,X-k.n*92,Y-26);v.addColorStop(0,'rgba(255,253,235,'+a+')');v.addColorStop(1,'rgba(200,215,255,0)');x.globalAlpha=1;x.strokeStyle=v;x.lineWidth=2.2;x.lineCap='round';x.beginPath();x.moveTo(X,Y);x.lineTo(X-k.n*92,Y-26);x.stroke();if(k.l>=1)strich=null}
   x.globalCompositeOperation='source-over';x.globalAlpha=1;
  }
- // An Halloween (und beim Ansehen des Herbstes) fliegt ab und zu eine Fledermaus vorbei
+ // ---------- Halloween: Netze wachsen bei Ruhe, reißen beim Tippen, und eine Spinne seilt sich ab
+ let riss=null,spinne=null;
+ function netz(X,Y,R,von,bis,g,n,a){
+  const S=6,ende=[];x.strokeStyle='rgba(220,226,246,'+a+')';x.lineWidth=R>60?.9:.7;x.lineCap='round';
+  for(let i=0;i<=S;i++){const w=von+(bis-von)*i/S+(fest(n,i,11)-.5)*.1*(i&&i<S?1:0),l=R*(.82+.3*fest(n,i,12)),v=Math.min(1,Math.max(0,g*3.2-i*.22));ende.push([Math.cos(w),Math.sin(w),l]);if(v>0){x.beginPath();x.moveTo(X,Y);x.lineTo(X+Math.cos(w)*l*v,Y+Math.sin(w)*l*v);x.stroke()}}
+  const ringe=R>60?7:4;
+  for(let k=1;k<=ringe;k++)for(let i=0;i<S;i++){
+   const v=(g-.3-(k-1)*.08-i*.011)*14;if(v<=0)continue;
+   const [a1,b1,l1]=ende[i],[a2,b2,l2]=ende[i+1],q=k/(ringe+.4),x1=X+a1*l1*q,y1=Y+b1*l1*q,x2=X+a2*l2*q,y2=Y+b2*l2*q,mx=(x1+x2)/2,my=(y1+y2)/2,s=.17+.05*fest(n,k*9+i,13);
+   x.globalAlpha=Math.min(1,v);x.beginPath();x.moveTo(x1,y1);x.quadraticCurveTo(mx+(X-mx)*s,my+(Y-my)*s,x2,y2);x.stroke();
+  }
+  x.globalAlpha=1;
+ }
+ function netze(g,a){
+  const p=Math.PI,R=Math.min(170,B*.4);netz(B+2,-2,R,p*.5,p,g,1,a*.62);netz(-2,H+2,R*.72,-p*.5,0,g*.94,2,a*.5);
+  flaechen.forEach((f,n)=>{if(f.r||f.boden)return;if(f.h===8)netz(f.x,f.y,30,0,p*.5,g*(.8+.2*fest(n,0,14)),n+5,a*.85);else if(f.h===15)netz(f.x,f.y,Math.min(92,f.b*.3),0,p*.5,g,n+5,a*.8)});
+ }
+ function krabbeln(t,dt){
+  const s=(t-ruhe)/1000;
+  if(!spinne)spinne={l:-40,ziel:H*.3,w:0,bis:0,p:0};
+  const k=spinne;
+  if(s<2.5)k.ziel=-40;else if(k.ziel<0||t>k.bis){k.ziel=z(H*.17,H*.5);k.bis=t+z(4500,9000)}
+  if(ruhig.matches)k.l=H*.3;
+  const weg=k.ziel-k.l,v=k.ziel<0?-Math.min(900,k.l*4+260):Math.sign(weg)*Math.min(70,Math.abs(weg)*1.4),alt=k.l;k.l=Math.abs(weg)<1.5&&k.ziel>0?k.l:k.l+v*dt;
+  if(k.l<-39){k.l=-40;return}
+  const geht=Math.abs(k.l-alt)>.12;k.p+=dt*(geht?(k.ziel<0?34:13):1.6);
+  const X0=B-Math.min(62,B*.15),aus=Math.sin(t/1500)*.045,X=X0+Math.sin(aus)*k.l,Y=k.l,r=9;
+  x.strokeStyle='rgba(222,228,248,.6)';x.lineWidth=.8;x.beginPath();x.moveTo(X0,-2);x.lineTo(X,Y-r);x.stroke();
+  x.save();x.translate(X,Y);x.rotate(-aus*2);x.strokeStyle='#8d93c4';x.lineWidth=1.5;x.lineCap='round';x.lineJoin='round';
+  for(const m of[-1,1])for(let i=0;i<4;i++){const b=Math.sin(k.p+i*1.7+(m>0?1.2:0))*(geht?2.6:.9),h=[-9,-4,2,7][i],e=[-15,-6,8,17][i];x.beginPath();x.moveTo(m*3,-1+i*1.6);x.lineTo(m*(11+(i%3?1.500:0)),h+b);x.lineTo(m*(17-(i===0||i===3?4:0)),e+b*1.5);x.stroke()}
+  x.fillStyle='#434869';x.strokeStyle='#9aa0cf';x.lineWidth=.9;
+  x.beginPath();x.ellipse(0,-2.5,7.4,8.6,0,0,TAU);x.fill();x.stroke();x.beginPath();x.arc(0,7.4,4.9,0,TAU);x.fill();x.stroke();
+  x.strokeStyle='#f3e7b8';x.lineWidth=1.1;x.beginPath();x.moveTo(0,-7);x.lineTo(0,1);x.moveTo(-2.4,-4.300);x.lineTo(2.400,-4.300);x.stroke();
+  const zu=Math.sin(t/900)>.985;x.fillStyle='#fff6cf';for(const m of[-1,1]){x.beginPath();x.ellipse(m*1.9,8.5,1.5,zu?.25:1.6,0,0,TAU);x.fill()}
+  if(!zu){x.fillStyle='#14162a';for(const m of[-1,1]){x.beginPath();x.arc(m*1.9,8.9,.7,0,TAU);x.fill()}}
+  x.restore();
+ }
+ function halloween(t,dt,g){
+  if(riss){const s=(t-riss.t)/1000;if(s>.55)riss=null;else{x.save();x.translate(0,s*s*150);netze(riss.g,1-s/.55);x.restore()}}
+  if(g>.02)netze(Math.min(1,g*1.25),1);
+  krabbeln(t,dt);
+ }
+ // An Halloween oft und beim Ansehen des Herbstes ab und zu fliegt eine Fledermaus vorbei
  function fledermaus(t,dt){
-  const d=new Date(),heute=d.getMonth()===9&&d.getDate()===31;
+  const heute=spuk;
   if(!tier&&t>naechstesTier&&!ruhig.matches&&(heute||jahreszeitGewaehlt())){const n=Math.random()<.5?1:-1;tier={n,l:0,y:z(H*.12,H*.4),s:z(20,28)};naechstesTier=t+(heute?z(14e3,3e4):z(4e4,8e4))}
   if(!tier)return;const k=tier;k.l+=dt/5.2;if(k.l>1){tier=null;return}
   const X=k.n>0?-50+k.l*(B+100):B+50-k.l*(B+100),Y=k.y+Math.sin(k.l*9)*34,f=Math.sin(t/62);
@@ -127,7 +169,7 @@ const $=i=>document.getElementById(i);
   if(t-gemessen>300){messen();gemessen=t}
   const g=wuchs(t);
   if(art==='sommer'){gluehen(t,dt);return}
-  if(art!=='winter'){treiben(t,dt,g);if(art==='herbst')fledermaus(t,dt);return}
+  if(art!=='winter'){treiben(t,dt,g);if(art==='herbst')fledermaus(t,dt);if(spuk)halloween(t,dt,g);return}
   x.fillStyle='#f3f6fb';
   if(!ruhig.matches)for(const f of flocken){
    f.w+=dt*f.s;f.y+=f.v*dt;f.x+=Math.sin(f.w)*9*dt+5*dt;
@@ -146,6 +188,7 @@ const $=i=>document.getElementById(i);
   const t=performance.now(),g=wuchs(t);ruhe=t;
   if(art==='sommer'){if(!ruhig.matches)for(const k of kaefer)if(k.ziel){k.ziel=null;const w=z(3.3,6.1);k.vx=Math.cos(w)*z(120,250);k.vy=Math.sin(w)*z(90,210)}return}
   if(g<.05||ruhig.matches)return;
+  if(spuk)riss={t,g:Math.min(1,g*1.25)};
   if(art!=='winter'){
    // Ein Windstoß trägt alles in eine Richtung davon
    const wind=(Math.random()<.5?-1:1);flaechen.forEach((f,n)=>liegend(f,n,Math.min(1,g*1.08),(b,X,Y,r,w)=>{if(klumpen.length<260)klumpen.push({b,x:X,y:Y,r,d:w,k:z(-6,6),q:wind*z(110,330),v:z(-120,-15),a:1,t:0})}));return;
@@ -158,11 +201,11 @@ const $=i=>document.getElementById(i);
  }
  for(const e of['pointerdown','touchmove','scroll','wheel','keydown'])addEventListener(e,ab,{capture:true,passive:true});
  function schalten(){
-  const a=jahreszeit(),soll=a!=='aus'&&!document.hidden;c.hidden=a==='aus';
-  if(a!=='aus'&&a!==art){art=a;if(laeuft)groesse();ruhe=performance.now()}
+  const j=jahreszeit(),sp=j==='halloween',a=sp?'herbst':j,soll=a!=='aus'&&!document.hidden;c.hidden=a==='aus';
+  if(a!=='aus'&&(a!==art||sp!==spuk)){art=a;spuk=sp;spinne=riss=null;if(laeuft)groesse();ruhe=performance.now()}
   if(soll&&!laeuft){laeuft=true;groesse();ruhe=letzte=performance.now();requestAnimationFrame(bild)}else if(!soll)laeuft=false;
  }
- const NAMEN={winter:'Winter',fruehling:'Frühling',sommer:'Sommer',herbst:'Herbst'},wahlfeld=$('zeitWahl');
+ const NAMEN={winter:'Winter',fruehling:'Frühling',sommer:'Sommer',herbst:'Herbst',halloween:'Halloween'},wahlfeld=$('zeitWahl');
  wahlfeld.innerHTML=`<option value="auto">Automatisch (${NAMEN[jahreszeitHeute()]})</option>`+Object.entries(NAMEN).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')+'<option value="aus">Aus</option>';
  wahlfeld.value=jahreszeitWahl();
  wahlfeld.onchange=()=>{jahreszeitMerken(wahlfeld.value);schalten()};
