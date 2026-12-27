@@ -420,7 +420,12 @@ async function einBuch(x){
 // Namen der Kapitel: Titel aus der Datei, sonst Dateiname ohne Nummer. Nichtssagendes wie „Track 07“ wird „Teil 7“
 function teilName(titel,datei,i,buchtitel,doppelt){
  const gut=s=>{s=s.replace(/^\s*(cd|disc)?\s*\d+([\s._-]+\d+)*[\s._-]+/i,'').trim();return s&&!/^((audio)?track|titel|spur|title|unbekannt\w*|unknown\w*)?[\s._-]*\d*$/i.test(s)&&s.toLowerCase()!==buchtitel.toLowerCase()?s:''};
- return(!doppelt&&titel&&gut(titel))||gut(titelAus(datei))||'Teil '+(i+1);
+ const s=(!doppelt&&titel&&gut(titel))||gut(titelAus(datei)),m=/^(?:kapitel|chapter|chap|kap|ch)\.?[\s_-]*0*(\d+)\s*[a-z]?(?![a-z0-9])(.*)$/i.exec(s);
+ if(!m)return s||'Teil '+(i+1);
+ // „Ch01a - Buchtitel - Pt1“ heißt Kapitel 1. Bleibt außer Buchtitel und CD-Nummer noch Text übrig, gehört er zum Namen
+ const buch=new Set(buchtitel.toLowerCase().split(/[^\p{L}\p{N}]+/u));
+ const rest=m[2].replace(/\b(pt|part|teil|cd|disc)\.?\s*\d+/gi,' ');
+ return'Kapitel '+m[1]+(rest.toLowerCase().split(/[^\p{L}\p{N}]+/u).some(w=>w&&!buch.has(w))?': '+rest.replace(/^[\s:._–-]+|[\s:._–-]+$/g,''):'');
 }
 // Hörbuch aus mehreren Dateien. Jede bleibt eine eigene Datei, deshalb stimmen Kapitel und Sprünge auf die Sekunde
 async function buchLaden(auf){
@@ -453,7 +458,11 @@ async function buchLaden(auf){
   let ab=zu?zu.dauer:0;const stempel=Date.now().toString(36);
   for(const a of x){
    const q={typ:typ(a.f),datei:a.f.name,groesse:a.f.size,dauer:a.dauer,ab};await lege(q,id+'-'+stempel+teile.length,a.f);
-   if(a.r.kapitel.length)kapitel.push(...a.r.kapitel.map(k=>({t:ab+k.t,n:k.n})));else kapitel.push({t:ab,n:teilName(a.r.titel,a.f.name,kapitel.length,name,doppelt)});
+   if(a.r.kapitel.length)kapitel.push(...a.r.kapitel.map(k=>({t:ab+k.t,n:k.n})));else{
+    // Verteilt sich ein Kapitel auf mehrere Dateien („1a“, „1b“), bleibt es ein Kapitel
+    const n=teilName(a.r.titel,a.f.name,kapitel.length,name,doppelt);
+    if(!/^Kapitel \d/.test(n)||kapitel.at(-1)?.n!==n)kapitel.push({t:ab,n});
+   }
    teile.push(q);ab+=a.dauer;
   }
   if(zu){Object.assign(zu,{teile,kapitel,dauer:ab,groesse:zu.groesse+summe,ablage:'',name:'',gesehen:false,reiter:'buch'});await sichern(zu);return}
