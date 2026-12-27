@@ -29,22 +29,22 @@ const FILTER={alle:['Alle',()=>true],begonnen:['Angefangen',begonnen],neu:['Neu'
 const SORT={neu:(a,b)=>b.dazu-a.dazu,titel:(a,b)=>a.titel.localeCompare(b.titel,'de',{numeric:true}),kurz:(a,b)=>a.dauer-b.dauer,lang:(a,b)=>b.dauer-a.dauer};
 function auswahl(){const s=$('suche').value.trim().toLowerCase();return videos.filter(v=>FILTER[filter][1](v)&&(!s||v.titel.toLowerCase().includes(s))).sort(SORT[sort]||SORT.neu)}
 const bildHtml=v=>v.bild?`<img src="${esc(v.bild)}" alt="" loading="lazy">`:v.ton?NOTE:'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
-const stand=v=>v.gesehen?'Gesehen':begonnen(v)?'Noch '+minuten(v.dauer-v.stelle):v.ton?uhr(v.dauer):'Neu, '+minuten(v.dauer);
+const stand=v=>v===jetzt?'Läuft gerade':v.gesehen?'Gesehen':begonnen(v)?'Noch '+minuten(v.dauer-v.stelle):v.ton?uhr(v.dauer):'Neu, '+minuten(v.dauer);
 let held=null;
 function zeichne(){
  const n=videos.length;
  if(filter!=='alle'&&!videos.some(FILTER[filter][1]))filter='alle';
- held=videos.filter(begonnen).sort((a,b)=>b.zuletzt-a.zuletzt)[0]||videos.filter(v=>!v.gesehen).sort(SORT.neu)[0]||[...videos].sort((a,b)=>b.zuletzt-a.zuletzt)[0]||null;
- $('lwLeer').hidden=!!held;$('lwKnopf').hidden=!held;$('lwBild').hidden=!held?.bild;
+ held=jetzt||videos.filter(begonnen).sort((a,b)=>b.zuletzt-a.zuletzt)[0]||videos.filter(v=>!v.gesehen).sort(SORT.neu)[0]||[...videos].sort((a,b)=>b.zuletzt-a.zuletzt)[0]||null;
+ $('lwLeer').hidden=!!held;$('lwKnopf').hidden=!held||held===jetzt;$('lwBild').hidden=!held?.bild;
  if(held?.bild)$('lwBild').src=held.bild;
  $('leinwand').setAttribute('aria-label',held?(begonnen(held)?'Weiterschauen: ':'Abspielen: ')+held.titel:'Videos hinzufügen');
  $('lwSchatten').setAttribute('d',held&&begonnen(held)?phase(anteil(held),101,1):'');
- $('lwText').innerHTML=held?esc(held.titel)+`<small>${begonnen(held)?'Noch '+minuten(held.dauer-held.stelle):minuten(held.dauer)}</small>`:'';
+ $('lwText').innerHTML=held?esc(held.titel)+`<small>${held===jetzt?'Läuft gerade':begonnen(held)?'Noch '+minuten(held.dauer-held.stelle):minuten(held.dauer)}</small>`:'';
  $('leiste').hidden=n<3&&!$('suche').value;if($('leiste').hidden)filter='alle';
  $('sort').value=sort;
  $('filter').innerHTML=Object.entries(FILTER).map(([k,[t,f]])=>{const z=videos.filter(f).length;return z||k==='alle'?`<button class="chip" data-f="${k}" aria-pressed="${k===filter}">${t} ${z}</button>`:''}).join('');
  const l=auswahl();
- $('liste').innerHTML=l.map(v=>`<li data-id="${v.id}"><button class="karte" aria-label="${esc(v.titel)} abspielen, ${stand(v)}"><svg viewBox="-22 -22 44 44" aria-hidden="true"><circle r="19" class="rund"/><path class="licht" d="${phase(v.gesehen?1:begonnen(v)?Math.max(.06,anteil(v)):0,19)}"/></svg><span class="name"><b>${esc(v.titel)}</b><small>${stand(v)}</small></span><span class="bild">${bildHtml(v)}</span></button><button class="mehr" aria-label="Mehr zu ${esc(v.titel)}"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.800"/><circle cx="12" cy="12" r="1.800"/><circle cx="12" cy="19" r="1.800"/></svg></button></li>`).join('');
+ $('liste').innerHTML=l.map(v=>`<li data-id="${v.id}"${v===jetzt?' class="an"':''}><button class="karte" aria-label="${esc(v.titel)} abspielen, ${stand(v)}"><svg viewBox="-22 -22 44 44" aria-hidden="true"><circle r="19" class="rund"/><path class="licht" d="${phase(v.gesehen?1:begonnen(v)?Math.max(.06,anteil(v)):0,19)}"/></svg><span class="name"><b>${esc(v.titel)}</b><small>${stand(v)}</small></span><span class="bild">${bildHtml(v)}</span></button><button class="mehr" aria-label="Mehr zu ${esc(v.titel)}"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.800"/><circle cx="12" cy="12" r="1.800"/><circle cx="12" cy="19" r="1.800"/></svg></button></li>`).join('');
  const e=$('leer');e.hidden=n>0&&l.length>0;e.className=n?'kein':'';
  if(n)e.textContent='Kein Video passt zu deiner Suche.';else e.innerHTML='<h2>So kommen deine Videos in die App</h2>'+hilfe();
  const g=videos.filter(v=>v.gesehen);
@@ -68,13 +68,13 @@ $('fuss').onclick=e=>{const t=e.target.dataset.t;if(t==='hilfe')blatt('<h3>So ko
 // ---------- Blätter (Menüs)
 let blattVon=null;
 function blatt(html){if($('blattH').hidden)blattVon=document.activeElement;$('blatt').innerHTML=html;$('blattH').hidden=false;document.body.classList.add('zu');$('blatt').querySelector('input,button')?.focus({preventScroll:true})}
-function blattZu(){$('blattH').hidden=true;$('blatt').onclick=$('blatt').onsubmit=null;if($('spieler').hidden)document.body.classList.remove('zu');blattVon?.focus?.({preventScroll:true});zeige()}
+function blattZu(){$('blattH').hidden=true;$('blatt').onclick=$('blatt').onsubmit=null;if(!offen())document.body.classList.remove('zu');blattVon?.focus?.({preventScroll:true});zeige()}
 $('blattH').onclick=e=>{if(e.target===$('blattH'))blattZu()};
 function frage(t,ja){
  blatt(`<h3>${esc(t)}</h3><p>Gelöscht wird nur die Kopie in dieser App. Deine ursprüngliche Datei bleibt, wo sie ist.</p><div class="zwei"><button data-n>Behalten</button><button class="haupt" data-j>Löschen</button></div>`);
  $('blatt').onclick=async e=>{if(e.target.closest('[data-n]'))blattZu();if(e.target.closest('[data-j]')){blattZu();try{await ja()}catch(x){melde('Das Löschen hat nicht geklappt: '+x.message,1)}}};
 }
-const weg=async v=>{await Speicher.loesche(v);videos=videos.filter(x=>x!==v)};
+const weg=async v=>{if(v===jetzt)schliesse();await Speicher.loesche(v);videos=videos.filter(x=>x!==v)};
 function menue(v){
  blatt(`<h3>${esc(v.titel)}</h3><button class="zeile" data-t="um">Umbenennen</button>${v.stelle>5||v.gesehen?'<button class="zeile" data-t="vorn">Von vorn abspielen</button>':''}<button class="zeile" data-t="ges">${v.gesehen?'Als neu markieren':'Als gesehen markieren'}</button><button class="zeile" data-t="ut">${v.vtt?'Untertitel ersetzen':'Untertitel hinzufügen'}</button><button class="zeile rot" data-t="weg">Löschen (${groesse(v.groesse)})</button>`);
  $('blatt').onclick=async e=>{
@@ -82,11 +82,11 @@ function menue(v){
   if(t==='um'){
    blatt(`<h3>Umbenennen</h3><form><input type="text" id="neuTitel" aria-label="Titel" maxlength="200" value="${esc(v.titel)}"><div class="zwei"><button type="button" data-n>Abbrechen</button><button class="haupt">Speichern</button></div></form>`);
    $('blatt').onclick=e=>{if(e.target.closest('[data-n]'))blattZu()};
-   $('blatt').onsubmit=async e=>{e.preventDefault();const n=$('neuTitel').value.trim();if(n){v.titel=n;await sichern(v)}blattZu();zeichne()};
+   $('blatt').onsubmit=async e=>{e.preventDefault();const n=$('neuTitel').value.trim();if(n){v.titel=n;if(v===jetzt)$('spTitel').textContent=$('spTitel2').textContent=$('miTitel').textContent=n;await sichern(v)}blattZu();zeichne()};
    return;
   }
   blattZu();
-  if(t==='vorn'){v.stelle=0;v.gesehen=false;oeffne(v)}
+  if(t==='vorn'){if(v===jetzt)gehe(0);v.stelle=0;v.gesehen=false;oeffne(v)}
   if(t==='ges'){v.gesehen=!v.gesehen;v.stelle=0;await sichern(v);zeichne()}
   if(t==='ut'){utZiel=v;$('datUt').click()}
   if(t==='weg')frage('„'+v.titel+'“ löschen?',async()=>{await weg(v);zeichne();melde('Gelöscht')});
@@ -199,7 +199,7 @@ addEventListener('drop',e=>{e.preventDefault();zieh=0;$('ablage').hidden=true;if
 const V=$('v'),A=$('a'),S=$('spieler');
 let bereit=null,letzteT=0;
 let m=V,jetzt=null,url='',reihe=[],hin=0,letzteRettung=0,versteckT,gespeichert=0,timer=null,vonWo=null;
-const offen=()=>!S.hidden;
+const klein=()=>S.classList.contains('klein'),offen=()=>!S.hidden&&!klein();
 async function lade(v,ab,los){
  S.classList.add('laedt');$('spFehler').hidden=true;
  const f=await Speicher.datei(v);if(jetzt!==v)return;
@@ -214,19 +214,33 @@ const kurzesLied=v=>v.ton&&v.dauer<900;
 // Lieder laufen von selbst weiter, Videos halten am Ende an, solange nichts anderes eingestellt ist
 const weiter=()=>einst.weiter??!!jetzt?.ton;
 function zeigeAn(v){
- jetzt=v;S.hidden=false;document.body.classList.add('zu');
- $('spTitel').textContent=v.titel;S.classList.toggle('fuellen',einst.fuellen);
+ jetzt=v;S.hidden=false;if(!klein())document.body.classList.add('zu');
+ $('spTitel').textContent=$('miTitel').textContent=v.titel;S.classList.toggle('fuellen',einst.fuellen);
  $('spTitel2').textContent=v.titel;lage();
  $('bNext').hidden=!naechstes();
  v.zuletzt=Date.now();gespeichert=0;
  untertitel(v);tempoText();mediaInfo(v);
 }
-async function oeffne(v){
- if(jetzt&&jetzt!==v)halteFest(true);
- if(!offen()){vonWo=document.activeElement;reihe=auswahl();if(!reihe.includes(v))reihe=[...videos].sort(SORT[sort])}
- vergiss();zeigeAn(v);
+// Der Pfeil oben links macht den Player klein: Er läuft unten weiter, die Liste ist wieder frei
+function verkleinere(){
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+ halteFest(true);S.classList.remove('still','hoch');S.classList.add('klein');S.setAttribute('role','region');S.removeAttribute('aria-modal');
+ document.body.classList.remove('zu');document.body.classList.add('mini');utAn();zeichne();$('miAuf').focus({preventScroll:true});
+}
+function vergroessere(){
+ S.classList.remove('klein');S.setAttribute('role','dialog');S.setAttribute('aria-modal','true');
+ document.body.classList.remove('mini');document.body.classList.add('zu');utAn();lage();utLage();zeige();
+}
+// bleib: Wechsel zum nächsten Stück, der kleine Player bleibt klein und die Reihenfolge dieselbe
+async function oeffne(v,bleib){
+ if(!bleib&&klein()&&jetzt===v){vergroessere();if(m.paused)spiele();return}
+ const vorher=jetzt;if(jetzt&&jetzt!==v)halteFest(true);
+ if(!bleib&&!offen()){if(klein())vergroessere();vonWo=document.activeElement;reihe=auswahl();if(!reihe.includes(v))reihe=[...videos].sort(SORT[sort])}
+ vergiss();zeigeAn(v);if(klein())zeichne();
  letzteT=v.gesehen?0:v.stelle;malZeit(letzteT,v.dauer);zeige();
- if(v.ton&&m===V)aufTon(true,true);
+ // Musik nach Video und umgekehrt: das andere Element anhalten, sonst laufen beide zugleich
+ const alt=m;if(v.ton&&m===V)aufTon(true,true);else if(!v.ton&&m===A&&vorher?.ton&&!bleib)aufTon(false,true);
+ if(alt!==m){alt.pause();alt.removeAttribute('src');alt.load()}
  try{await lade(v,v.gesehen||kurzesLied(v)||v.dauer-v.stelle<3?0:v.stelle,true)}
  catch(e){fehlerText(e.name==='NotFoundError'?'Die Videodatei ist nicht mehr da. Das Gerät hat sie vermutlich gelöscht, um Platz zu schaffen. Füge das Video neu hinzu.':'Das Video lässt sich nicht öffnen: '+e.message)}
 }
@@ -248,9 +262,9 @@ function tausche(){
  alt.stelle=0;if(!alt.ton)alt.gesehen=true;sichern(alt);
  url=neu;hin=v.gesehen||kurzesLied(v)?0:v.stelle;letzteT=hin;
  A.loop=false;A.src=neu;A.defaultPlaybackRate=A.playbackRate=einst.tempo;spiele();
- zeigeAn(v);malZeit(hin,v.dauer);setTimeout(()=>URL.revokeObjectURL(altUrl),3000);
+ zeigeAn(v);malZeit(hin,v.dauer);if(klein())zeichne();setTimeout(()=>URL.revokeObjectURL(altUrl),3000);
 }
-function fehlerText(t){S.classList.remove('laedt','laeuft');$('spFehler').textContent=t;$('spFehler').hidden=false;zeige()}
+function fehlerText(t){S.classList.remove('laedt','laeuft');$('spFehler').textContent=t;$('spFehler').hidden=false;if(klein())melde(t,1);zeige()}
 const naechstes=()=>{const i=reihe.indexOf(jetzt);return reihe.slice(i+1).find(v=>videos.includes(v))};
 function halteFest(sofort){
  const v=jetzt;if(!v||!m.duration||m.readyState<1||hin)return;
@@ -266,22 +280,11 @@ function schliesse(){
  halteFest(true);m.pause();vergiss();jetzt=null;
  for(const e of[V,A]){e.removeAttribute('src');e.load()}
  if(url)URL.revokeObjectURL(url);url='';setzeTimer(null);aufTon(false,true);
- S.hidden=true;S.classList.remove('laeuft','laedt','still');document.body.classList.remove('zu');zeichne();vonWo?.isConnected&&vonWo.focus({preventScroll:true});
-}
-let mondAlt='';
-function mondzeile(p){
- p=Math.max(0,Math.min(1,p));const q=p.toFixed(3);if(q===mondAlt)return;mondAlt=q;
- const j=Math.round(p*10);let x=12,h='';
- for(let i=0;i<11;i++){
-  if(i===0&&j===0)x=23;const r=i===j?23:12;
-  h+=`<g transform="translate(${x.toFixed(1)} 32)"><circle r="${r}" class="rund"/><path d="${phase(i===j?p:i/10,r)}" fill="${i<=j?'#f3e7b8':'#5d6076'}"/></g>`;
-  x+=i===j||i+1===j?41:j===0||j===10?32.6:31.5;
- }
- $('monde').innerHTML=h;$('tonMond').setAttribute('d',phase(p,92));
+ S.hidden=true;S.classList.remove('laeuft','laedt','still','klein');document.body.classList.remove('zu','mini');zeichne();vonWo?.isConnected&&vonWo.focus({preventScroll:true});
 }
 // Hochkant steht das Video oben und die Bedienung darunter. Quer und bei Hochkant-Videos füllt es den Bildschirm.
 function lage(){
- const b=jetzt?.b||16,h=jetzt?.h||9,W=innerWidth,H=innerHeight,hoch=!!jetzt&&H>W*1.15&&b>=h*.95&&!einst.fuellen&&!document.fullscreenElement;
+ const b=jetzt?.b||16,h=jetzt?.h||9,W=innerWidth,H=innerHeight,hoch=!!jetzt&&!klein()&&H>W*1.15&&b>=h*.95&&!einst.fuellen&&!document.fullscreenElement;
  S.classList.toggle('hoch',hoch);if(!hoch)return;
  const vh=Math.min(W*h/b,H*.42),o=58+(parseFloat(getComputedStyle($('bed').querySelector('.oben')).paddingTop)-6||0);
  S.style.setProperty('--vh',vh+'px');S.style.setProperty('--vo',(o+Math.max(0,Math.min(48,(H-700)*.28)))+'px');
@@ -290,7 +293,8 @@ document.addEventListener('fullscreenchange',lage);
 function malZeit(t,d){
  d=d||0;$('tJetzt').textContent=uhr(t);$('tRest').textContent='-'+uhr(d-t);
  const p=d?Math.min(100,t/d*100):0;$('spGel').style.width=p+'%';$('spKopf').style.left=p+'%';
- mondzeile(d?t/d:0);const s=$('spur');s.setAttribute('aria-valuemax',Math.round(d));s.setAttribute('aria-valuenow',Math.round(t));s.setAttribute('aria-valuetext',uhr(t)+' von '+uhr(d));
+ $('tonMond').setAttribute('d',phase(d?t/d:0,92));$('miZeit').textContent=uhr(t)+' von '+uhr(d);$('miBalken').style.width=p+'%';
+ const s=$('spur');s.setAttribute('aria-valuemax',Math.round(d));s.setAttribute('aria-valuenow',Math.round(t));s.setAttribute('aria-valuetext',uhr(t)+' von '+uhr(d));
 }
 const dauer=()=>isFinite(m.duration)&&m.duration||jetzt?.dauer||0;
 function gehe(t){t=Math.max(0,Math.min(dauer()-.5,t));letzteT=t;if(m.readyState<1){hin=t;malZeit(t,dauer());return}m.currentTime=t;malZeit(t,dauer())}
@@ -310,7 +314,7 @@ for(const el of[V,A]){
   if(el===A&&!el.paused){ruesten();if(bereit?.url&&d>1&&(d-t<.3||letzteT>d-2&&t<1.5)){tausche();return}}
   letzteT=t;if(!zieht)malZeit(t,d);if(!el.paused)halteFest();
   if(el===V&&!jetzt.bild&&el.currentTime>3&&el.videoWidth){try{const k=knipse(el);if(k&&k.hell>20){jetzt.bild=k.url;sichern(jetzt)}}catch(_){}}}));
- el.addEventListener('ended',nur(()=>{halteFest(true);if(timer==='ende'){setzeTimer(null);zeige();return}const n=weiter()&&naechstes();n?oeffne(n):zeige()}));
+ el.addEventListener('ended',nur(()=>{halteFest(true);if(timer==='ende'){setzeTimer(null);zeige();return}const n=weiter()&&naechstes();n?oeffne(n,true):zeige();if(!n&&klein())zeichne()}));
  // iOS verliert nach langer Pause manchmal den Zugriff auf die Datei: einmal frisch öffnen, an derselben Stelle weiter
  el.addEventListener('error',nur(()=>{
   if(!el.getAttribute('src'))return;
@@ -339,7 +343,7 @@ $('bPip').hidden=!kannPip;$('bVoll').hidden=!kannVoll;
 $('bPip').onclick=async()=>{try{if(pipNeu)document.pictureInPictureElement?await document.exitPictureInPicture():await V.requestPictureInPicture();else V.webkitSetPresentationMode(V.webkitPresentationMode==='picture-in-picture'?'inline':'picture-in-picture')}catch(_){melde('Bild in Bild geht hier gerade nicht.')}};
 const voll=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.fullscreenEnabled)await S.requestFullscreen();else V.webkitEnterFullscreen()}catch(_){melde('Vollbild geht hier gerade nicht.')}};
 $('bVoll').onclick=voll;
-$('bZu').onclick=schliesse;$('bPlay').onclick=wechsel;
+$('bZu').onclick=verkleinere;$('miZu').onclick=schliesse;$('miAuf').onclick=vergroessere;$('miPlay').onclick=wechsel;$('bPlay').onclick=wechsel;
 $('bRueck').onclick=()=>{gehe(m.currentTime-10);zeige()};$('bVor').onclick=()=>{gehe(m.currentTime+10);zeige()};
 $('bNext').onclick=()=>{const n=naechstes();if(n)oeffne(n)};
 // Tippen: einmal blendet die Knöpfe ein und aus, doppelt am Rand springt
@@ -399,7 +403,7 @@ function utLage(){
  for(const t of V.textTracks)for(const c of t.cues||[])try{c.snapToLines=false;c.line=lage}catch(_){}
 }
 addEventListener('resize',()=>{lage();utLage()});
-function utAn(){for(const t of V.textTracks)t.mode=einst.ut?'showing':'disabled';$('bUt').setAttribute('aria-pressed',einst.ut)}
+function utAn(){for(const t of V.textTracks)t.mode=einst.ut&&!klein()?'showing':'disabled';$('bUt').setAttribute('aria-pressed',einst.ut)}
 $('bUt').onclick=()=>{einst.ut=!einst.ut;merk('einst',einst);utAn();zeige()};
 // Sperrbildschirm und Kopfhörer
 function mediaInfo(v){
@@ -408,13 +412,13 @@ function mediaInfo(v){
  // Lieder bekommen auf dem Sperrbildschirm „nächstes/voriges“, Videos die 10-Sekunden-Sprünge
  const s=(k,f)=>{try{navigator.mediaSession.setActionHandler(k,f)}catch(_){}},z=!!v.ton;
  s('seekbackward',z?null:()=>gehe(m.currentTime-10));s('seekforward',z?null:()=>gehe(m.currentTime+10));
- s('nexttrack',z?()=>{const n=naechstes();if(n)oeffne(n)}:null);
- s('previoustrack',z?()=>{const p=reihe[reihe.indexOf(jetzt)-1];m.currentTime>3||!p||!videos.includes(p)?gehe(0):oeffne(p)}:null);
+ s('nexttrack',z?()=>{const n=naechstes();if(n)oeffne(n,true)}:null);
+ s('previoustrack',z?()=>{const p=reihe[reihe.indexOf(jetzt)-1];m.currentTime>3||!p||!videos.includes(p)?gehe(0):oeffne(p,true)}:null);
 }
 if('mediaSession'in navigator)for(const[k,f]of Object.entries({play:()=>spiele(),pause:()=>m.pause(),seekto:d=>gehe(d.seekTime)}))try{navigator.mediaSession.setActionHandler(k,d=>jetzt&&f(d))}catch(_){}
 // Tastatur
 addEventListener('keydown',e=>{
- if(e.key==='Escape'){if(!$('blattH').hidden)blattZu();else if(offen())schliesse();return}
+ if(e.key==='Escape'){if(!$('blattH').hidden)blattZu();else if(offen())verkleinere();return}
  if(!offen()||!$('blattH').hidden||e.ctrlKey||e.metaKey||e.altKey)return;
  if((e.key===' '||e.key==='Enter')&&e.target.closest('button'))return;
  const t={' ':wechsel,k:wechsel,ArrowLeft:()=>gehe(m.currentTime-10),ArrowRight:()=>gehe(m.currentTime+10),ArrowUp:()=>m.volume=Math.min(1,m.volume+.1),ArrowDown:()=>m.volume=Math.max(0,m.volume-.1),f:voll,m:()=>m.muted=!m.muted,Home:()=>gehe(0)}[e.key];
@@ -425,7 +429,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)halteFest(t
 
 // ---------- neue Fassung und Offline-Betrieb
 async function schauNeu(){
- if(rahmen||offen()||amLaden||!$('blattH').hidden)return;
+ if(rahmen||jetzt||amLaden||!$('blattH').hidden)return;
  try{const r=await fetch('fassung.txt',{cache:'no-store'});if(!r.ok)return;const n=(await r.text()).trim();if(/^\d+$/.test(n)&&+n>+FASSUNG&&lies('versucht')!==n){merk('versucht',n);location.reload()}}catch(_){}
 }
 if(!rahmen&&'serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
