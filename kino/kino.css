@@ -229,7 +229,8 @@ body.mini #lade:not([hidden])~#melde{bottom:calc(172px + var(--u))}
 
 /* Winter */
 #schnee{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:16}
-#schneeBtn{display:block;margin:-20px auto calc(28px + var(--u));min-height:44px;padding:0 16px;color:var(--leise);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+#zeitFeld{display:flex;align-items:center;justify-content:center;gap:10px;margin:-14px 16px calc(30px + var(--u));color:var(--leise);font-size:15px}
+#zeitWahl{height:44px;border:0;border-radius:12px;padding:0 12px;background:var(--flaeche);color:var(--ink);font-size:16px}
 #gruss{margin:3px 0 0;font-size:16px;line-height:1.3;color:var(--leise)}
 
 /* Fenster mit Eingabefeld stehen oben, damit die Tastatur die Knöpfe nicht verdeckt */
