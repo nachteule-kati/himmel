@@ -1,6 +1,6 @@
 // Hält die App selbst offline bereit. Die Videos liegen getrennt davon im Speicher der App.
 // Erst das Netz (damit neue Fassungen ankommen), ohne Netz die gemerkte Kopie.
-const LAGER='nachtkino-app',TEILE=['./','kino.css','kino.js','speicher.js','schrift.woff2','icon-180.png','icon-512.png','manifest.json'];
+const LAGER='nachtkino-app',TEILE=['./','kino.css','kino.js','speicher.js','winter.js','sprueche.js','schrift.woff2','icon-180.png','icon-512.png','manifest.json'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(LAGER).then(c=>Promise.all(TEILE.map(t=>fetch(t,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(t);return c.put(t,r)})))))});
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{

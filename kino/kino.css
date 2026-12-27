@@ -226,3 +226,8 @@ body.mini #lade:not([hidden])~#melde{bottom:calc(172px + var(--u))}
 .haken[aria-pressed=true] path{display:block}
 .haken span{flex:1;padding:9px 0;font-weight:400;font-size:17px;line-height:1.3;overflow-wrap:anywhere}
 #blatt .unten{position:sticky;bottom:calc(-18px - var(--u));padding:12px 0 calc(18px + var(--u));margin-bottom:calc(-18px - var(--u));background:var(--flaeche)}
+
+/* Winter */
+#schnee{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:16}
+#schneeBtn{display:block;margin:-20px auto calc(28px + var(--u));min-height:44px;padding:0 16px;color:var(--leise);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+#gruss{margin:3px 0 0;font-size:16px;line-height:1.3;color:var(--leise)}
