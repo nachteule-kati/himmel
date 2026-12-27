@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Nachtkino</title>
+<meta name="claude:search" content="Nachtkino ist ein einfacher Player für eigene, heruntergeladene Videos und Musik. Man fügt Dateien vom Gerät hinzu, sie werden in der App gespeichert und laufen ohne Internet. Die Mondphase zeigt, wie weit man ist: Neumond ist neu, Vollmond gesehen. Fast schwarz mit hellem Mond. Auch: Videoplayer, Offline-Player, Mediathek.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#07080d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nachtkino">
+<meta name="fassung" content="2">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="kino.css?v=2">
+</head>
+<body>
+<div id="haus">
+<header id="kopf">
+ <h1>Nachtkino</h1>
+ <button id="bPlus" title="Videos hinzufügen"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg><span class="weg">Videos hinzufügen</span></button>
+</header>
+
+<section id="szene" aria-label="Weiterschauen">
+ <button id="leinwand" aria-label="Videos hinzufügen">
+  <img id="lwBild" alt="" hidden>
+  <svg id="lwMond" viewBox="-100 -100 200 200" aria-hidden="true"><path id="lwSchatten" d=""/></svg>
+  <span id="lwLeer"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Hier geht gleich dein erstes Video auf</span>
+  <span id="lwKnopf" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+ </button>
+</section>
+<p id="lwText"></p>
+
+<section id="regal">
+ <div id="leiste" hidden>
+  <input id="suche" type="search" placeholder="Suchen" aria-label="Videos suchen" autocomplete="off">
+  <label class="wahl"><span class="weg">Sortieren</span><select id="sort"><option value="neu">Neueste zuerst</option><option value="titel">Nach Titel</option><option value="kurz">Kürzeste zuerst</option><option value="lang">Längste zuerst</option></select></label>
+  <div id="filter" role="group" aria-label="Auswahl"></div>
+ </div>
+ <ul id="liste"></ul>
+ <div id="leer" hidden></div>
+</section>
+<footer id="fuss"></footer>
+</div>
+
+<div id="lade" role="status" hidden><div><b id="ldName"></b><span id="ldText"></span></div><button id="ldAb">Abbrechen</button><i id="ldBalken"></i></div>
+<div id="melde" role="status"></div>
+<div id="ablage" hidden>Videos hier loslassen</div>
+<input id="datei" type="file" multiple hidden>
+<input id="datUt" type="file" hidden>
+
+<div id="spieler" hidden role="dialog" aria-modal="true" aria-label="Player">
+ <video id="v" playsinline webkit-playsinline preload="auto"></video>
+ <audio id="a" preload="auto"></audio>
+ <div id="nurTon" hidden><svg viewBox="-100 -100 200 200" aria-hidden="true"><circle r="92" class="rund"/><path id="tonMond" class="licht" d=""/></svg><p>Nur Ton</p></div>
+ <div id="flaeche"></div>
+ <div id="sprung" aria-hidden="true"></div>
+ <div id="spFehler" hidden></div>
+ <div id="bed">
+  <div class="oben">
+   <button id="bZu" aria-label="Zurück zur Übersicht"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+   <h2 id="spTitel"></h2>
+   <button id="bTon" aria-label="Nur Ton" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0116 0v2M4 14h3v6H5.500A1.500 1.500 0 014 18.500zM20 14h-3v6h1.500a1.500 1.500 0 001.500-1.500z"/></svg></button>
+   <button id="bPip" aria-label="Bild in Bild" hidden><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3z"/><path d="M12 12h6.500v4.500H12z" fill="currentColor"/></svg></button>
+   <button id="bVoll" aria-label="Vollbild" hidden><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+  </div>
+  <div id="platz"></div>
+  <p id="spTitel2" aria-hidden="true"></p>
+  <div class="mitte">
+   <button id="bRueck" aria-label="10 Sekunden zurück"><svg viewBox="0 0 24 24"><path d="M12 5a8 8 0 11-7.500 5.200M12 5l3-3M12 5l3 3"/><text x="12" y="16.200">10</text></svg></button>
+   <button id="bPlay" aria-label="Abspielen"><svg viewBox="0 0 24 24"><path class="p" d="M8 5v14l11-7z"/><path class="q" d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/></svg></button>
+   <button id="bVor" aria-label="10 Sekunden vor"><svg viewBox="0 0 24 24"><path d="M12 5a8 8 0 107.500 5.200M12 5L9 2M12 5L9 8"/><text x="12" y="16.200">10</text></svg></button>
+  </div>
+  <div class="unten">
+   <div class="zeit"><span id="tJetzt">0:00</span><div id="spur" role="slider" tabindex="0" aria-label="Stelle im Video" aria-valuemin="0"><svg id="monde" viewBox="0 0 358 64" aria-hidden="true"></svg><i id="spGel"></i><b id="spKopf"></b></div><span id="tRest">0:00</span></div>
+   <div class="knoepfe">
+    <button id="bTempo"><span id="tempoT">1×</span></button>
+    <button id="bTimer" aria-label="Einschlaf-Timer"><svg viewBox="0 0 24 24"><path d="M19.500 14.500A8 8 0 119.500 4.500a6.500 6.500 0 0010 10z"/></svg><span id="timerT">Timer</span></button>
+    <button id="bUt" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM6.500 15.500h6M15 15.500h2.500M6.500 12h3M12 12h5.500"/></svg><span>Untertitel</span></button>
+    <button id="bNext"><svg viewBox="0 0 24 24"><path d="M6 5v14l10-7zM18.500 5v14"/></svg><span>Nächstes</span></button>
+   </div>
+  </div>
+ </div>
+</div>
+<div id="blattH" hidden><section id="blatt" role="dialog" aria-modal="true"></section></div>
+<script src="speicher.js?v=2"></script>
+<script src="kino.js?v=2"></script>
+</body>
+</html>
