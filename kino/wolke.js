@@ -1,0 +1,75 @@
+// Dropbox: Anmeldung (OAuth mit PKCE, ohne Geheimnis im Code), Ordner und Dateien auflisten. Nur lesend.
+// Geladen wird in speicher.js. Der Zugang liegt nur auf diesem Gerät (kino_wolke) und kommt nicht in die Sicherung.
+const Wolke=(()=>{
+ const LAGER='kino_wolke',API='https://api.dropboxapi.com/';
+ let w;try{w=JSON.parse(localStorage.getItem(LAGER))||{}}catch(_){w={}}
+ w.ordner=w.ordner||{};
+ const merke=()=>{try{localStorage.setItem(LAGER,JSON.stringify(w))}catch(_){}};
+ const fehler=(name,text)=>Object.assign(new Error(text),{name});
+ const pause=ms=>new Promise(k=>setTimeout(k,ms));
+ const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+ let zugang='',bis=0,holt=null;
+ // Bei Funklöchern noch zweimal versuchen
+ async function netz(u,o){for(let mal=0;;mal++)try{return await fetch(u,o)}catch(_){if(mal>1)throw fehler('Netz','Keine Verbindung zur Dropbox. Bist du online?');await pause(800*(mal+1))}}
+ const marke=x=>netz(API+'oauth2/token',{method:'POST',body:new URLSearchParams(x)});
+ async function token(frisch){
+  if(!w.refresh)throw fehler('Getrennt','Die Dropbox ist nicht verbunden.');
+  if(!frisch&&zugang&&Date.now()<bis)return zugang;
+  return holt=holt||(async()=>{
+   const r=await marke({grant_type:'refresh_token',refresh_token:w.refresh,client_id:w.key}),d=await r.json().catch(()=>({}));
+   if(r.status===400||r.status===401){delete w.refresh;merke();throw fehler('Getrennt','Die Verbindung zur Dropbox gilt nicht mehr. Verbinde sie unten unter „Dropbox“ neu.')}
+   if(!r.ok)throw fehler('Dropbox','Die Dropbox antwortet gerade nicht. Versuch es gleich noch einmal.');
+   // Eine Stunde Reserve, damit auch große Dateien damit fertig werden
+   zugang=d.access_token;bis=Date.now()+Math.max(60,d.expires_in-3600)*1000;return zugang;
+  })().finally(()=>holt=null);
+ }
+ async function ruf(weg,arg){
+  for(let mal=0;;mal++){
+   const r=await netz(API+'2/'+weg,{method:'POST',headers:{Authorization:'Bearer '+await token(mal===1),'Content-Type':'application/json'},body:JSON.stringify(arg)});
+   if(r.ok)return r.json();
+   const d=await r.json().catch(()=>({})),s=d.error_summary||'';
+   if(/missing_scope/.test(s))throw fehler('Rechte','Der Dropbox fehlen noch die Häkchen bei „files.metadata.read“ und „files.content.read“ (Reiter Permissions, danach Submit). Trenne die Dropbox hier danach einmal und verbinde sie neu.');
+   if(r.status===401&&!mal)continue;
+   if((r.status===429||r.status>=500)&&mal<4){await pause(Math.min(20,+r.headers.get('Retry-After')||mal+1)*1000);continue}
+   if(/not_found/.test(s))throw fehler('Weg','Diesen Ordner gibt es in der Dropbox nicht mehr. Wähle ihn unten unter „Dropbox“ neu aus.');
+   throw fehler('Dropbox','Die Dropbox meldet einen Fehler ('+(s||r.status)+').');
+  }
+ }
+ async function liste(path,recursive){
+  let d=await ruf('files/list_folder',{path,recursive,limit:2000}),l=d.entries;
+  while(d.has_more){d=await ruf('files/list_folder/continue',{cursor:d.cursor});l=l.concat(d.entries)}
+  return l;
+ }
+ return{
+  verbunden:()=>!!w.refresh,wartet:()=>!w.refresh&&!!w.pruef,schluessel:()=>w.key||'',token,
+  // Adresse der Freigabe-Seite. Sie zeigt am Ende einen Code, den man in die App einfügt
+  async beginne(key){
+   w.key=key;w.pruef=b64(crypto.getRandomValues(new Uint8Array(48)));merke();return this.adresse();
+  },
+  async adresse(){
+   const c=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(w.pruef)));
+   return'https://www.dropbox.com/oauth2/authorize?'+new URLSearchParams({client_id:w.key,response_type:'code',token_access_type:'offline',code_challenge:c,code_challenge_method:'S256'});
+  },
+  async schliesseAb(code){
+   const r=await marke({grant_type:'authorization_code',code,client_id:w.key,code_verifier:w.pruef}),d=await r.json().catch(()=>({}));
+   if(!r.ok||!d.refresh_token)throw fehler('Code',d.error==='invalid_grant'?'Der Code passt nicht oder ist abgelaufen. Hol dir über „Dropbox öffnen“ einen neuen.':'Die Dropbox hat abgelehnt: '+(d.error_description||d.error||r.status));
+   w.refresh=d.refresh_token;zugang=d.access_token;bis=Date.now()+Math.max(60,d.expires_in-3600)*1000;delete w.pruef;merke();
+  },
+  vonVorn(){delete w.pruef;merke()},
+  async trenne(){try{await ruf('auth/token/revoke',null)}catch(_){}delete w.refresh;delete w.pruef;zugang='';merke()},
+  ordner:k=>w.ordner[k]||null,
+  setzeOrdner(k,o){w.ordner[k]=o;merke()},
+  // Für die Sicherung: Schlüssel und Ordner, aber nie der Zugang selbst
+  sicherung:()=>w.key?{key:w.key,ordner:w.ordner}:undefined,
+  einspielen(s){if(!s||typeof s.key!=='string'||w.key)return;w.key=s.key;for(const k in s.ordner||{})if(typeof s.ordner[k]?.id==='string'&&typeof s.ordner[k].name==='string')w.ordner[k]={id:s.ordner[k].id,name:s.ordner[k].name};merke()},
+  async unterordner(id){return(await liste(id,false)).filter(e=>e['.tag']==='folder').map(e=>({id:e.id,name:e.name})).sort((a,b)=>a.name.localeCompare(b.name,'de',{numeric:true}))},
+  // Alle Dateien im Ordner und in seinen Unterordnern. ort ist der Unterordner, leer heißt direkt im Ordner
+  async dateien(id){
+   const wurzel=id?(await ruf('files/get_metadata',{path:id})).path_display:'';
+   return(await liste(id,true)).filter(e=>e['.tag']==='file'&&e.is_downloadable!==false).map(e=>{
+    const p=(e.path_display||'').slice(wurzel.length).split('/').filter(Boolean).slice(0,-1);
+    return{wolke:true,id:e.id,name:e.name,size:e.size,ort:p};
+   });
+  }
+ };
+})();

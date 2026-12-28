@@ -253,3 +253,14 @@ body.mini #lade:not([hidden])~#melde{bottom:calc(172px + var(--u))}
 #blatt .kap[aria-current]{color:var(--glut);font-weight:600}
 #leer h2+.hilfe{text-align:left}
 #miAuf small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Dropbox */
+.haken small,.ordner small{display:block;color:var(--leise);font-size:14px;font-weight:400}
+.ordner{justify-content:space-between}
+.ordner::after{content:"";flex:none;width:8px;height:8px;margin-right:4px;border:solid var(--leise);border-width:2px 2px 0 0;transform:rotate(45deg)}
+.ordner small{margin-left:auto;text-align:right;overflow-wrap:anywhere}
+#blatt .wahlen{margin-bottom:10px}
+#blatt button:disabled{opacity:.45}
+#blatt p a{color:var(--glut);text-underline-offset:3px}
+#blatt .knopf{flex:1 1 130px;min-height:48px;border-radius:24px;font-weight:700;display:flex;align-items:center;justify-content:center;text-decoration:none;background:var(--glut);color:var(--auf)}
+#wFehler:empty{display:none}
