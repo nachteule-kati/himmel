@@ -14,5 +14,6 @@ Adresse: https://nachteule-kati.github.io/himmel/kino/
 - Dropbox: `wolke.js` meldet sich mit PKCE an (App key gibt Kati in der App ein, kein Secret, nur `files.metadata.read` und `files.content.read`) und listet Ordner auf. `Speicher.ziehe` lädt direkt in die Ablage und setzt nach Abrissen fort. Der Zugang liegt nur in `kino_wolke` auf dem Gerät. In die Sicherung kommen App key und Ordner, nie der Zugang.
 - Hörbücher aus dem Dropbox-Ordner, die nicht auf dem Gerät sind, stehen als `regal` unter der Liste (keine Einträge in `videos`, gemerkt unter `wolkenregal` in `dateien`). Bild aus dem JPG im Buchordner, sonst wie Autor und Dauer über `Wolke.fern` aus wenigen Stücken der Datei.
 - Covergröße in den Listen: `einst.cover` mit `mittel` oder `gross` je Reiter (Musik und Hörbücher), kommt so mit in die Sicherung. Breite Bilder bei Musik bekommen die Klasse `breit`.
+- Filter über der Liste: Alle, Runtergeladen, Dropbox und Playlists (eine Zeile, seitlich wischbar). Angefangen, neu und gehört gibt es nur als Sortierung (`SORT`, `STANDSORT`). Titel ohne Download (`v.fern`) stehen im Abschnitt „In der Dropbox“ (`dortAuswahl`), nur in Playlists bleiben sie an ihrem Platz.
 - Über der Liste stehen nur Kopfzeile, Reiter, Suche, Sortierung und Filter. Das große Cover gibt es nur im Player.
 - Schrift: Jost, SIL Open Font License (`schrift-LICENSE.txt`).

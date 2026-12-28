@@ -17,7 +17,7 @@ const Wolke=(()=>{
   if(!frisch&&zugang&&Date.now()<bis)return zugang;
   return holt=holt||(async()=>{
    const r=await marke({grant_type:'refresh_token',refresh_token:w.refresh,client_id:w.key}),d=await r.json().catch(()=>({}));
-   if(r.status===400||r.status===401){delete w.refresh;merke();throw fehler('Getrennt','Die Verbindung zur Dropbox gilt nicht mehr. Verbinde sie unten unter „Dropbox“ neu.')}
+   if(r.status===400||r.status===401){delete w.refresh;w.verloren=true;merke();throw fehler('Getrennt','Die Verbindung zur Dropbox gilt nicht mehr. Verbinde sie unten unter „Dropbox“ neu.')}
    if(!r.ok)throw fehler('Dropbox','Die Dropbox antwortet gerade nicht. Versuch es gleich noch einmal.');
    // Eine Stunde Reserve, damit auch große Dateien damit fertig werden
    zugang=d.access_token;bis=Date.now()+Math.max(60,d.expires_in-3600)*1000;return zugang;
@@ -68,7 +68,8 @@ const Wolke=(()=>{
    const teil=(a,b)=>({size:b-a,arrayBuffer:()=>hol(a,b),slice:(x=0,y=b-a)=>teil(Math.min(b,a+x),Math.min(b,a+y))});
    return Object.assign(teil(0,d.size),{name:d.name});
   },
-  verbunden:()=>!!w.refresh,wartet:()=>!w.refresh&&!!w.pruef,schluessel:()=>w.key||'',token,
+  // verloren: Der Zugang gilt nicht mehr, ohne dass man ihn hier getrennt hat. Dann bleibt alles sichtbar und die App bittet ums neue Verbinden
+  verbunden:()=>!!w.refresh,verloren:()=>!w.refresh&&!!w.verloren,wartet:()=>!w.refresh&&!!w.pruef,schluessel:()=>w.key||'',token,
   // Adresse der Freigabe-Seite. Sie zeigt am Ende einen Code, den man in die App einfügt
   async beginne(key){
    w.key=key;w.pruef=b64(crypto.getRandomValues(new Uint8Array(48)));merke();return this.adresse();
@@ -80,10 +81,10 @@ const Wolke=(()=>{
   async schliesseAb(code){
    const r=await marke({grant_type:'authorization_code',code,client_id:w.key,code_verifier:w.pruef}),d=await r.json().catch(()=>({}));
    if(!r.ok||!d.refresh_token)throw fehler('Code',d.error==='invalid_grant'?'Der Code passt nicht oder ist abgelaufen. Hol dir über „Dropbox öffnen“ einen neuen.':'Die Dropbox hat abgelehnt: '+(d.error_description||d.error||r.status));
-   w.refresh=d.refresh_token;zugang=d.access_token;bis=Date.now()+Math.max(60,d.expires_in-3600)*1000;delete w.pruef;merke();
+   w.refresh=d.refresh_token;zugang=d.access_token;bis=Date.now()+Math.max(60,d.expires_in-3600)*1000;delete w.pruef;delete w.verloren;merke();
   },
   vonVorn(){delete w.pruef;merke()},
-  async trenne(){try{await ruf('auth/token/revoke',null)}catch(_){}delete w.refresh;delete w.pruef;zugang='';merke()},
+  async trenne(){try{await ruf('auth/token/revoke',null)}catch(_){}delete w.refresh;delete w.pruef;delete w.verloren;zugang='';merke()},
   ordner:k=>w.ordner[k]||null,
   setzeOrdner(k,o){w.ordner[k]=o;merke()},
   // Für die Sicherung: Schlüssel und Ordner, aber nie der Zugang selbst

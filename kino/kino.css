@@ -27,7 +27,10 @@ h1{font-weight:300;font-size:30px;line-height:1.1;margin:0}
 #suche{width:100%;-webkit-appearance:none;appearance:none}
 #suche::placeholder{color:var(--leise)}
 #sort{max-width:198px}
-#filter{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+/* Eine Zeile, die sich seitlich wischen lässt, damit auch viele Playlists oben keinen Platz fressen */
+#filter{grid-column:1/-1;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1*var(--r)) 0 calc(-1*var(--l));padding:0 var(--r) 0 var(--l)}
+#filter::-webkit-scrollbar{display:none}
+#filter .chip{flex:none}
 .chip{min-height:44px;padding:0 16px;border-radius:22px;background:var(--flaeche);font-weight:600;font-size:15px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--nacht)}
 #liste{list-style:none;margin:0;padding:0}
@@ -254,7 +257,8 @@ body.mini #lade:not([hidden])~#melde{bottom:calc(172px + var(--u))}
 #wFehler:empty{display:none}
 #wolkeRegal h2{font-size:18px;font-weight:600;margin:26px 0 10px}
 #wolkeListe{list-style:none;margin:0;padding:0}
-#wolkeListe li{border-top:1px solid #23263a;display:flex}
+#wolkeListe li{border-top:1px solid #23263a;display:flex;align-items:center}
+#wolkeListe li .mehr{flex:none}
 #wolkeListe li:last-child{border-bottom:1px solid #23263a}
 /* Listen: Cover links, nach Reiter verschieden groß. Bei Büchern und Musik immer das ganze Cover */
 .karte{gap:14px}
@@ -275,3 +279,5 @@ body.mini #lade:not([hidden])~#melde{bottom:calc(172px + var(--u))}
 @media(min-width:700px){.bild{width:76px;height:76px}[data-art=buch] .bild{width:120px;height:120px}[data-art=buch][data-cover=gross] .bild{width:170px;height:170px}[data-art=musik] .breit{width:135px}[data-art=musik][data-cover=gross] .bild{width:120px;height:120px}[data-art=musik][data-cover=gross] .breit{width:213px}[data-art=video] .bild{width:160px;height:90px}}
 #coverFeld{margin-bottom:28px}
 [data-art=musik][data-cover=gross] .name b{-webkit-line-clamp:3}
+#wolkeListe.gemischt li[data-w] .holen{margin-right:28px}
+#wolkeListe.gemischt li[data-id] .holen{margin-right:0}
