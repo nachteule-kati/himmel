@@ -71,6 +71,9 @@ const Speicher=(()=>{
  const entferne=async name=>{try{await(await ordner()).removeEntry(name)}catch(_){}};
  return{
   alle:()=>tx('videos','readonly',s=>s.getAll()),
+  // Hörbücher in der Dropbox, die noch nicht auf dem Gerät sind, mit Bild und Autor
+  regal:()=>tx('dateien','readonly',s=>s.get('wolkenregal')),
+  sichereRegal:l=>tx('dateien','readwrite',s=>s.put(l,'wolkenregal')),
   sichere:v=>tx('videos','readwrite',s=>s.put(v)),
   // Alle oder keiner
   sichereAlle:l=>tx('videos','readwrite',s=>{for(const v of l)s.put(v)}),

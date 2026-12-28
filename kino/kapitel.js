@@ -48,10 +48,12 @@ const Kapitel=(()=>{
   for(let i=0;i<n&&p+9<=d.byteLength;i++){const l=d.getUint8(p+8);aus.push({t:u64(d,p)/1e7,n:utf8(new Uint8Array(d.buffer,p+9,Math.min(l,d.byteLength-p-9)))});p+=9+l}
   return aus;
  }
- async function ausMp4(f){
+ // knapp: nur Titel, Autor und Dauer, ohne Kapitel. So reichen bei Dateien in der Dropbox wenige kurze Abrufe
+ async function ausMp4(f,knapp){
   const r={kapitel:[],titel:'',autor:'',album:'',nr:0,buch:false},moov=(await kaesten(f,0,f.size)).find(b=>b.n==='moov');if(!moov)return r;
   const teile=await kaesten(f,moov.a,moov.e),spuren=new Map,ziele=[];
-  for(const t of teile.filter(b=>b.n==='trak')){
+  if(knapp){const b=teile.find(b=>b.n==='mvhd'),d=b&&await inhalt(f,b),v=d?.getUint8(0),takt=d?.getUint32(v?20:12);if(takt)r.dauer=(v?u64(d,24):d.getUint32(16))/takt}
+  for(const t of knapp?[]:teile.filter(b=>b.n==='trak')){
    const kopf=await hin(f,t,'tkhd');if(kopf){const d=await inhalt(f,kopf);spuren.set(d.getUint32(d.getUint8(0)?20:12),t)}
    const c=await hin(f,t,'tref','chap');if(c){const d=await inhalt(f,c);for(let i=0;i+4<=d.byteLength;i+=4)ziele.push(d.getUint32(i))}
   }
@@ -60,7 +62,7 @@ const Kapitel=(()=>{
    const t=spuren.get(z),art=t&&await hin(f,t,'mdia','hdlr');
    if(art&&/text|sbtl/.test(wort(await inhalt(f,art),8))){const k=await textspur(f,t);if(k.length>r.kapitel.length)r.kapitel=k}
   }
-  const udta=teile.find(b=>b.n==='udta'),chpl=udta&&await hin(f,udta,'chpl');
+  const udta=teile.find(b=>b.n==='udta'),chpl=!knapp&&udta&&await hin(f,udta,'chpl');
   if(chpl){const k=nero(await inhalt(f,chpl));if(k.length>r.kapitel.length)r.kapitel=k}
   const meta=udta&&await hin(f,udta,'meta');
   if(meta){
@@ -104,9 +106,9 @@ const Kapitel=(()=>{
   return r;
  }
  // Ergebnis: Kapitel nach Zeit geordnet, das erste beginnt immer bei 0. Weniger als zwei zählen nicht.
- return async function(f,dauer){
+ return async function(f,dauer,knapp){
   const k=new TextDecoder('latin1').decode(await f.slice(0,8).arrayBuffer());
-  const r=k.startsWith('ID3')?await ausMp3(f):k.slice(4)==='ftyp'?await ausMp4(f):{kapitel:[],titel:'',autor:'',album:'',nr:0,buch:false};
+  const r=k.startsWith('ID3')?await ausMp3(f):k.slice(4)==='ftyp'?await ausMp4(f,knapp):{kapitel:[],titel:'',autor:'',album:'',nr:0,buch:false};
   let l=r.kapitel.filter(x=>x.t>=0&&(!dauer||x.t<dauer-.5)).sort((a,b)=>a.t-b.t);
   l=l.filter((x,i)=>!(i+1<l.length&&l[i+1].t-x.t<.05));
   if(l.length>1&&!l[0].n.trim()&&l[1].n.trim())l.shift();

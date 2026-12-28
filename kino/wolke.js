@@ -40,7 +40,34 @@ const Wolke=(()=>{
   while(d.has_more){d=await ruf('files/list_folder/continue',{cursor:d.cursor});l=l.concat(d.entries)}
   return l;
  }
+ // Ein Stück einer Datei (oder ohne b die ganze). Wie beim Laden abwechselnd auf beiden Wegen der Dropbox
+ const links=new Map;
+ async function stueck(id,a,b){
+  for(let mal=0;;mal++){
+   try{
+    const bereich=b?{Range:`bytes=${a}-${b-1}`}:{};let r;
+    if(mal%2){
+     if(!links.has(id))links.set(id,(await ruf('files/get_temporary_link',{path:id})).link);
+     r=await fetch(links.get(id),{headers:bereich});
+    }else r=await fetch('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{Authorization:'Bearer '+await token(),'Dropbox-API-Arg':JSON.stringify({path:id}),...bereich}});
+    if(r.ok&&(!b||r.status===206))return await r.arrayBuffer();
+    r.body?.cancel().catch(()=>{});throw new Error('Status '+r.status);
+   }catch(x){if(mal>3||x.name==='Getrennt'||x.name==='Rechte')throw x.name==='Getrennt'||x.name==='Rechte'?x:fehler('Netz',x.message);await pause(400*(mal+1))}
+  }
+ }
  return{
+  ganz:id=>stueck(id),
+  // Sieht für die Leser von Kapiteln und Covern aus wie eine Datei, holt aber nur die Stellen, die sie ansehen
+  fern(d){
+   let ab=0,puffer=new ArrayBuffer(0);
+   const hol=async(a,b)=>{
+    if(b<=a)return new ArrayBuffer(0);
+    if(a<ab||b>ab+puffer.byteLength){puffer=await stueck(d.id,a,Math.min(d.size,Math.max(b,a+65536)));ab=a}
+    return puffer.slice(a-ab,b-ab);
+   };
+   const teil=(a,b)=>({size:b-a,arrayBuffer:()=>hol(a,b),slice:(x=0,y=b-a)=>teil(Math.min(b,a+x),Math.min(b,a+y))});
+   return Object.assign(teil(0,d.size),{name:d.name});
+  },
   verbunden:()=>!!w.refresh,wartet:()=>!w.refresh&&!!w.pruef,schluessel:()=>w.key||'',token,
   // Adresse der Freigabe-Seite. Sie zeigt am Ende einen Code, den man in die App einfügt
   async beginne(key){
