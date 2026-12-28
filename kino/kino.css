@@ -281,3 +281,17 @@ body.mini #lade:not([hidden])~#melde{bottom:calc(172px + var(--u))}
 [data-art=musik][data-cover=gross] .name b{-webkit-line-clamp:3}
 #wolkeListe.gemischt li[data-w] .holen{margin-right:28px}
 #wolkeListe.gemischt li[data-id] .holen{margin-right:0}
+/* Begleitheft */
+.heft{display:inline-flex;align-items:center;gap:6px;height:34px;margin-top:8px;padding:0 13px 0 9px;border-radius:17px;box-shadow:inset 0 0 0 1px #3a3e5a;color:var(--glut);font-size:14px;font-weight:600}
+.heft svg{width:19px;height:19px;stroke-width:1.6}
+#heft{position:fixed;inset:0;z-index:35;background:#0b0c14;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
+#heft header{flex:none;display:flex;align-items:center;gap:2px;padding:calc(4px + var(--o)) calc(var(--r) - 10px) 4px calc(var(--l) - 10px);border-bottom:1px solid #23263a}
+#heft header div{flex:1;min-width:0;padding:0 6px}
+#heft header b{display:block;font-weight:400;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#heft header small{color:var(--leise);font-size:14px;font-variant-numeric:tabular-nums}
+#heft header button{flex:none;width:46px;height:46px;display:grid;place-items:center;color:var(--glut)}
+#heft header button:disabled{opacity:.3}
+#heftRolle{position:relative;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;padding-bottom:calc(10px + var(--u))}
+.heftBlatt{margin:8px auto 0;background:#fff;overflow:hidden}
+.heftBlatt canvas{display:block;width:100%;height:100%}
+.heftText{padding:40px 24px;text-align:center;color:var(--leise)}

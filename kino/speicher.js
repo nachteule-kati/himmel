@@ -108,6 +108,7 @@ const Speicher=(()=>{
    }catch(e){await entferne(name);throw e}
   },
   entferne,
+  heft:async name=>(await(await(await ordner()).getFileHandle(name)).getFile()).arrayBuffer(),
   async nimmWeg(q,id){if(q.ablage==='opfs')await entferne(q.name);else if(q.ablage)await tx('dateien','readwrite',s=>s.delete(q.k||id))},
   abbrechen:()=>abbruch&&abbruch(),
   async datei(v,teil=0){
@@ -118,18 +119,20 @@ const Speicher=(()=>{
   },
   // Nur die Datei entfernen, der Eintrag bleibt (erst merken, dann löschen)
   async lagereAus(v){
-   const orte=v.teile||[v],alt=orte.map(q=>({ablage:q.ablage,name:q.name,k:q.k}));v.fern=true;for(const q of orte)q.ablage=q.name='';
-   try{await tx('videos','readwrite',s=>s.put(v))}catch(e){v.fern=false;orte.forEach((q,i)=>Object.assign(q,alt[i]));throw e}
+   const orte=v.teile||[v],alt=orte.map(q=>({ablage:q.ablage,name:q.name,k:q.k}));const hefte=v.hefte;v.fern=true;delete v.hefte;for(const q of orte)q.ablage=q.name='';
+   try{await tx('videos','readwrite',s=>s.put(v))}catch(e){v.fern=false;if(hefte)v.hefte=hefte;orte.forEach((q,i)=>Object.assign(q,alt[i]));throw e}
    for(const q of alt)await this.nimmWeg(q,v.id);
+   for(const h of hefte||[])if(h.opfs)await entferne(h.opfs);
   },
   async loesche(v){
    await tx('videos','readwrite',s=>s.delete(v.id));
    for(const q of v.teile||[v])await this.nimmWeg(q,v.id);
+   for(const h of v.hefte||[])if(h.opfs)await entferne(h.opfs);
   },
   // Reste abgebrochener Kopien entfernen
   async aufraeumen(videos){
    try{
-    const gut=new Set(videos.flatMap(v=>(v.teile||[v]).map(q=>q.name))),d=await ordner(),weg=[];
+    const gut=new Set(videos.flatMap(v=>[...(v.teile||[v]).map(q=>q.name),...(v.hefte||[]).map(h=>h.opfs)])),d=await ordner(),weg=[];
     for await(const n of d.keys())if(!gut.has(n))weg.push(n);
     for(const n of weg)await entferne(n);
    }catch(_){}

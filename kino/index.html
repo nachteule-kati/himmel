@@ -11,11 +11,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Nachtkino">
-<meta name="fassung" content="26">
+<meta name="fassung" content="27">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="kino.css?v=26">
+<link rel="stylesheet" href="kino.css?v=27">
 </head>
 <body>
 <div id="haus">
@@ -84,6 +84,7 @@
    <div class="zeit"><span id="tJetzt">0:00</span><div id="spur" role="slider" tabindex="0" aria-label="Stelle im Video" aria-valuemin="0"><i id="spGel"></i><b id="spKopf"></b></div><span id="tRest">0:00</span></div>
    <div class="knoepfe">
     <button id="bTempo"><span id="tempoT">1×</span></button>
+    <button id="bHeft" hidden><svg viewBox="0 0 24 24"><path d="M6 3.500h9l4 4v13H6zM15 3.500v4h4"/><path d="M8.500 17l2.600-3.600 2 2.400 1.300-1.500 2.100 2.700z"/></svg><span>Begleitheft</span></button>
     <button id="bTimer" aria-label="Einschlaf-Timer"><svg viewBox="0 0 24 24"><path d="M19.500 14.500A8 8 0 119.500 4.500a6.500 6.500 0 0010 10z"/></svg><span id="timerT">Timer</span></button>
     <button id="bUt" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM6.500 15.500h6M15 15.500h2.500M6.500 12h3M12 12h5.500"/></svg><span>Untertitel</span></button>
     <button id="bNext"><svg viewBox="0 0 24 24"><path d="M6 5v14l10-7zM18.500 5v14"/></svg><span>Nächstes</span></button>
@@ -91,13 +92,18 @@
   </div>
  </div>
 </div>
+<section id="heft" hidden role="dialog" aria-modal="true" aria-label="Begleitheft">
+ <header><button id="heftZu" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div><b id="heftTitel"></b><small id="heftSeite"></small></div><button id="heftKlein" aria-label="Kleiner"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button id="heftGross" aria-label="Größer"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></header>
+ <div id="heftRolle"></div>
+</section>
 <canvas id="schnee" aria-hidden="true" hidden></canvas>
 <div id="blattH" hidden><section id="blatt" role="dialog" aria-modal="true"></section></div>
-<script src="speicher.js?v=26"></script>
-<script src="wolke.js?v=26"></script>
-<script src="kapitel.js?v=26"></script>
-<script src="kino.js?v=26"></script>
-<script src="sprueche.js?v=26"></script>
-<script src="jahreszeiten.js?v=26"></script>
+<script src="speicher.js?v=27"></script>
+<script src="wolke.js?v=27"></script>
+<script src="kapitel.js?v=27"></script>
+<script src="heft.js?v=27"></script>
+<script src="kino.js?v=27"></script>
+<script src="sprueche.js?v=27"></script>
+<script src="jahreszeiten.js?v=27"></script>
 </body>
 </html>
