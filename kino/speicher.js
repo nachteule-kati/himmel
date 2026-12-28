@@ -41,6 +41,8 @@ const Speicher=(()=>{
  return{
   alle:()=>tx('videos','readonly',s=>s.getAll()),
   sichere:v=>tx('videos','readwrite',s=>s.put(v)),
+  // Alle oder keiner
+  sichereAlle:l=>tx('videos','readwrite',s=>{for(const v of l)s.put(v)}),
   async speichere(v,file,melde){await this.lege(v,v.id,file,melde);await tx('videos','readwrite',s=>s.put(v))},
   // q bekommt den Platz der Datei: der Eintrag selbst oder ein Teil eines Hörbuchs aus mehreren Dateien
   async lege(q,k,file,melde){

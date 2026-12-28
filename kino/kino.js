@@ -81,9 +81,9 @@ function zeichne(){
  if(n&&pl&&!hierIn(pl))e.innerHTML='Hier ist noch nichts drin. Tippe auf „Titel auswählen“.';
  else if(n){const w=$('suche').value.trim().toLowerCase(),x=Object.entries(REITER).map(([k,t])=>[k,t,k===reiter||!w?0:videos.filter(v=>art(v)===k&&sucht(v,w)).length]).filter(x=>x[2]);e.innerHTML='Hier nichts gefunden.'+x.map(([k,t,z])=>`<br><button class="chip" data-r="${k}">${z} Treffer bei ${t}</button>`).join('')}
  else if(alle)e.innerHTML=reiter==='buch'?'<h2>So kommen deine Hörbücher hierher</h2><ol class="hilfe"><li><b>Eine Datei pro Buch</b><span>M4B, M4A und MP3 gehen. Kapitel, Autor und Bild liest die App aus der Datei.</span></li><li><b>Viele Dateien pro Buch, zum Beispiel von CD</b><span>Öffne diesen Reiter, tippe auf „+“ und wähle alle Dateien des Buchs auf einmal aus. Die App macht daraus ein Hörbuch, und jede Datei wird ein Kapitel.</span></li></ol>':'<p class="kein">Hier ist noch nichts. Tippe oben rechts auf „+“.</p>';
- else e.innerHTML='<h2>So kommen deine Videos in die App</h2>'+hilfe();
+ else e.innerHTML='<h2>So kommen deine Videos in die App</h2>'+hilfe()+'<button class="chip" data-sich>Sicherung einspielen</button>';
  const g=da.filter(v=>v.gesehen);
- $('fuss').innerHTML=(alle?`<span>${alle} Titel, ${groesse(videos.reduce((a,v)=>a+(v.fern?0:v.groesse),0))} auf dem ${GERAET}</span><button data-t="hilfe">Welche Dateien gehen?</button>`+(g.length?`<button data-t="raus">${reiter==='buch'?'Gehörte':'Gesehene'} löschen (${groesse(g.reduce((a,v)=>a+v.groesse,0))})</button>`:''):'')+`<span>Fassung ${FASSUNG}</span>`;
+ $('fuss').innerHTML=(alle?`<span>${alle} Titel, ${groesse(videos.reduce((a,v)=>a+(v.fern?0:v.groesse),0))} auf dem ${GERAET}</span><button data-t="hilfe">Welche Dateien gehen?</button><button data-t="sicherung">Sicherung</button>`+(g.length?`<button data-t="raus">${reiter==='buch'?'Gehörte':'Gesehene'} löschen (${groesse(g.reduce((a,v)=>a+v.groesse,0))})</button>`:''):'')+`<span>Fassung ${FASSUNG}</span>`;
 }
 function hilfe(){
  return'<ol class="hilfe">'+(iOS&&!installiert&&!rahmen?'<li><b>Zuerst auf den Homescreen</b><span>In Safari auf Share tippen, dann „Add to Home Screen“. Danach die App vom Homescreen öffnen und erst dort Videos hinzufügen, denn beide haben getrennte Speicher.</span></li>':'')+
@@ -158,13 +158,13 @@ $('filter').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filter=b.data
 $('plWahl').onclick=()=>titelWaehlen(liste());
 $('plMehr').onclick=()=>playlistMenue(liste());
 function wechsleReiter(k){reiter=k;filter='alle';merk('reiter',k);zeichne()}
-$('reiter').onclick=$('leer').onclick=e=>{const b=e.target.closest('[data-r]');if(b)wechsleReiter(b.dataset.r)};
+$('reiter').onclick=$('leer').onclick=e=>{if(e.target.closest('[data-sich]')){sicherungBlatt();return}const b=e.target.closest('[data-r]');if(b)wechsleReiter(b.dataset.r)};
 $('reiter').onkeydown=e=>{if(/^Arrow(Left|Right)$/.test(e.key)){const r=Object.keys(REITER);wechsleReiter(r[(r.indexOf(reiter)+(e.key==='ArrowRight'?1:2))%3]);$('reiter').querySelector('[aria-selected=true]').focus()}};
 $('suche').oninput=zeichne;
 $('sort').onchange=e=>{sort=e.target.value;merk('sort',sort);zeichne()};
 $('bPlus').onclick=()=>waehle();
 $('leinwand').onclick=()=>held?oeffne(held):waehle();
-$('fuss').onclick=e=>{const t=e.target.dataset.t;if(t==='hilfe')blatt('<h3>So kommen deine Videos in die App</h3>'+hilfe()+'<div class="zwei" style="margin-top:16px"><button data-n>Schließen</button></div>'),$('blatt').onclick=e=>{if(e.target.closest('[data-n]'))blattZu()};
+$('fuss').onclick=e=>{const t=e.target.dataset.t;if(t==='sicherung')sicherungBlatt();if(t==='hilfe')blatt('<h3>So kommen deine Videos in die App</h3>'+hilfe()+'<div class="zwei" style="margin-top:16px"><button data-n>Schließen</button></div>'),$('blatt').onclick=e=>{if(e.target.closest('[data-n]'))blattZu()};
  if(t==='raus'){const g=imReiter().filter(v=>v.gesehen&&!v.fern);frage(reiter==='buch'?g.length===1?'Das gehörte Hörbuch löschen?':g.length+' gehörte Hörbücher löschen?':g.length===1?'Das gesehene Video löschen?':g.length+' gesehene Videos löschen?',async()=>{for(const v of g)await weg(v);zeichne();melde('Gelöscht')})}};
 
 // ---------- Blätter (Menüs)
@@ -284,6 +284,87 @@ async function originalBild(v){
  }catch(x){melde('Das hat nicht geklappt: '+(x.message||x.name),1)}
 }
 const sichern=v=>Speicher.sichere(v).catch(e=>console.warn('Speichern',e));
+
+// ---------- Sicherung: eine Datei mit Titeln, Covern, Playlists und Hörstellen, ohne die Musik und Videos selbst.
+// Beim Einspielen kommen fehlende Titel ausgegraut in die Liste. Wählt man ihre Dateien aus, landet jede an ihrem Platz.
+const datum=t=>new Date(t).toLocaleDateString('de',{day:'numeric',month:'long',year:'numeric'});
+const ohneOrt=q=>{const{ablage,name,k,...x}=q;return x};
+function sicherungBauen(){
+ if(jetzt)halteFest(true);
+ const kopf={art:'nachtkino-sicherung',stand:1,wann:Date.now(),sort,einst,jahreszeit:jahreszeitWahl(),listen};
+ // Stück für Stück, damit auch viele Cover nicht als ein riesiger Text im Arbeitsspeicher liegen
+ const teile=[JSON.stringify(kopf).slice(0,-1)+',"titel":['];
+ videos.forEach((v,i)=>{const x=ohneOrt(v);if(v.teile)x.teile=v.teile.map(ohneOrt);teile.push((i?',':'')+JSON.stringify(x))});
+ const d=new Date,z=n=>String(n).padStart(2,'0');
+ return new File([...teile,']}'],`Nachtkino-Sicherung ${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}.json`,{type:'application/json'});
+}
+async function sicherungSpeichern(){
+ const f=sicherungBauen(),handy=iOS||/Android/.test(navigator.userAgent);
+ if(handy&&navigator.canShare?.({files:[f]}))try{await navigator.share({files:[f]});merk('gesichert',Date.now());blattZu();melde('Sicherung übergeben ('+groesse(f.size)+')',1);return}catch(e){if(e.name==='AbortError')return}
+ const a=document.createElement('a'),u=URL.createObjectURL(f);a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+ merk('gesichert',Date.now());blattZu();melde('Sicherung liegt bei den Downloads ('+groesse(f.size)+')',1);
+}
+function sicherungBlatt(){
+ const w=lies('gesichert',0),n=videos.length;
+ blatt(`<h3>Sicherung</h3><p>${n?'Speichert Playlists, Cover, Titel, Reihenfolge und deine Hörstellen in einer Datei. Leg sie am besten in die Dropbox. ':'Wähle deine Sicherung aus, dann sind Playlists, Cover und Hörstellen wieder da. '}Musik, Hörbücher und Videos stecken nicht darin, die Dateien brauchst du also weiterhin.</p>${w?`<p>Zuletzt gesichert am ${datum(w)}</p>`:''}${n?'<button class="zeile" data-t="sichern">Sicherung speichern</button>':''}<button class="zeile" data-t="einspielen">Sicherung einspielen</button><div class="zwei unten"><button data-n>Schließen</button></div>`);
+ $('blatt').onclick=e=>{
+  if(e.target.closest('[data-n]')){blattZu();return}
+  const t=e.target.closest('[data-t]')?.dataset.t;
+  if(t==='sichern')sicherungSpeichern().catch(x=>melde('Das hat nicht geklappt: '+(x.message||x.name),1));
+  if(t==='einspielen'){$('datSich').value='';$('datSich').click()}
+ };
+}
+$('datSich').onchange=e=>{const f=e.target.files[0];if(f)sicherungOeffnen(f)};
+const kennung=x=>typeof x==='string'&&/^[\w-]{1,60}$/.test(x),bildOk=b=>typeof b==='string'&&/^data:image\/[\w+.-]+;base64,[\w+/=]+$/.test(b)?b:'';
+async function sicherungOeffnen(f){
+ let s;
+ try{s=JSON.parse(await f.text());if(s.art!=='nachtkino-sicherung'||!Array.isArray(s.titel))throw 0}catch(_){melde('Das ist keine Sicherung aus dem Nachtkino.',1);return}
+ const zahl=x=>Number.isFinite(x)&&x>=0?x:0;
+ s.titel=s.titel.filter(v=>v&&kennung(v.id)&&typeof v.titel==='string'&&typeof v.datei==='string').map(v=>({...ohneOrt(v),groesse:zahl(v.groesse),dauer:zahl(v.dauer),stelle:zahl(v.stelle),dazu:zahl(v.dazu),zuletzt:zahl(v.zuletzt),typ:String(v.typ||''),bild:bildOk(v.bild),bildAlt:bildOk(v.bildAlt),...(v.teile?{teile:v.teile.map(ohneOrt)}:{})}));
+ s.listen=(Array.isArray(s.listen)?s.listen:[]).filter(l=>l&&kennung(l.id)&&Array.isArray(l.titel)).map(l=>({id:l.id,name:String(l.name),art:REITER[l.art]?l.art:'musik',titel:l.titel.filter(kennung)}));
+ const c=s.titel.filter(v=>v.eigen).length,p=s.listen.length;
+ blatt(`<h3>Sicherung vom ${datum(s.wann)} einspielen?</h3><p>${s.titel.length} Titel, ${p} ${p===1?'Playlist':'Playlists'}, ${c} ${c===1?'eigenes':'eigene'} Cover.</p>${videos.length?'<p>Gelöscht wird nichts. Titel, die schon in der App sind, bekommen Namen und eigene Cover aus der Sicherung. Playlists werden ergänzt.</p>':''}<div class="zwei"><button data-n>Abbrechen</button><button class="haupt" data-j>Einspielen</button></div>`);
+ $('blatt').onclick=async e=>{
+  if(e.target.closest('[data-n]'))blattZu();
+  if(e.target.closest('[data-j]')){
+   if(amLaden){melde('Es werden gerade noch Dateien kopiert. Versuch es danach noch einmal.',1);return}
+   blattZu();try{await einspielen(s)}catch(x){melde('Das Einspielen hat nicht geklappt: '+(x.name==='QuotaExceededError'?'Der Speicher ist voll.':x.message||x.name),1)}
+  }
+ };
+}
+async function einspielen(s){
+ const leer=!videos.length,neuAn=new Map,alt=[],neu=[],da=new Set(videos.map(v=>v.id));
+ const name=v=>v.datei.normalize();
+ for(const x of s.titel){
+  // Dasselbe Stück an Kennung oder an der Datei erkennen, denn auf einem anderen Gerät hat es eine andere Kennung
+  const v=videos.find(v=>v.id===x.id)||videos.find(v=>v.groesse===x.groesse&&name(v)===name(x)&&!v.teile===!x.teile);
+  if(!v){neu.push({...x,...(x.teile?{teile:x.teile.map(q=>({...q,ablage:'',name:''}))}:{}),ablage:'',name:'',fern:true});neuAn.set(x.id,x.id);continue}
+  neuAn.set(x.id,v.id);
+  const n={titel:x.titel,reiter:x.reiter||v.reiter,vtt:v.vtt||x.vtt||''};
+  if(x.eigen&&x.bild)Object.assign(n,{bild:x.bild,eigen:true,bildAlt:v.eigen?v.bildAlt:v.bild||x.bildAlt});
+  if(v!==jetzt&&x.zuletzt>(v.zuletzt||0))Object.assign(n,{stelle:x.stelle,gesehen:!!x.gesehen,zuletzt:x.zuletzt});
+  alt.push([v,n]);
+ }
+ await Speicher.sichereAlle([...neu,...alt.map(([v,n])=>({...v,...n}))]);
+ for(const[v,n]of alt)Object.assign(v,n);
+ videos.push(...neu);
+ for(const l of s.listen){
+  const t=[...new Set(l.titel.map(id=>neuAn.get(id)).filter(Boolean))],h=listen.find(x=>x.id===l.id)||listen.find(x=>x.name===l.name&&x.art===l.art);
+  if(h)h.titel=[...t,...h.titel.filter(id=>!t.includes(id))];else listen.push({...l,titel:t});
+ }
+ listenMerken();
+ if(leer){
+  if(SORT[s.sort]){sort=s.sort;merk('sort',sort)}
+  if(s.einst&&typeof s.einst==='object'){einst={...einst,...s.einst};merk('einst',einst)}
+  if(typeof s.jahreszeit==='string'){jahreszeitMerken(s.jahreszeit);$('zeitWahl').value=s.jahreszeit}
+  if(videos.length&&!imReiter().length)reiter=art(videos.find(musik)||videos[0]);merk('reiter',reiter);
+ }
+ if(jetzt){$('spTitel').textContent=$('spTitel2').textContent=$('miTitel').textContent=jetzt.titel;tonBild(jetzt);mediaInfo(jetzt)}
+ filter='alle';zeichne();
+ const f=neu.length;if(!f){melde('Sicherung eingespielt',1);return}
+ blatt(`<h3>Deine Sicherung ist drin</h3><p>${f===1?'Ein Titel ist':f+' Titel sind'} noch grau, weil die Datei dazu auf diesem ${GERAET} fehlt. Wähle deine Dateien aus, gern viele auf einmal. Die App erkennt sie und setzt jede an ihren Platz, mit Cover und Playlist.</p><div class="zwei"><button data-n>Später</button><button class="haupt" data-j>Dateien auswählen</button></div>`);
+ $('blatt').onclick=e=>{if(e.target.closest('[data-j]')){waehle();blattZu()}else if(e.target.closest('[data-n]'))blattZu()};
+}
 
 // ---------- Untertitel
 let utZiel=null;
@@ -432,7 +513,7 @@ const istTon=f=>typ(f).startsWith('audio/');
 // Alles, was schon wartet oder gerade kopiert wird, arbeitet eine Schleife der Reihe nach ab
 function starte(){Speicher.behalten();if(!amLaden)(navigator.locks?navigator.locks.request('nachtkino-laden',arbeite):arbeite())}
 function nimm(dateien,zu){
- let d=[...dateien];if(!d.length)return;
+ let d=[...dateien];const s=d.find(f=>/\.json$/i.test(f.name));if(s&&!zu){d=d.filter(f=>f!==s);if(!d.length){sicherungOeffnen(s);return}}if(!d.length)return;
  if(zu){const x=d.filter(istTon);if(x.length){warteschlange.push({name:zu.titel,dateien:x,zu});starte()}else melde('Zum Anhängen brauche ich Tondateien.',1);return}
  // Ausgelagertes Hörbuch aus mehreren Dateien: gehört die Auswahl dazu, kommt es an seinen alten Platz
  for(const v of videos.filter(v=>v.fern&&v.teile)){
@@ -525,7 +606,7 @@ async function arbeite(){
     v.vtt=await leseVtt(f);await sichern(v);gut++;continue;
    }
    if(/^image\//.test(f.type)){schlecht.push([f.name,'Das ist ein Bild, kein Video.']);continue}
-   const alt=videos.find(v=>v.fern&&!v.teile&&v.groesse===f.size)||videos.find(v=>v.fern&&!v.teile&&v.datei.normalize()===f.name.normalize());
+   const alt=videos.find(v=>v.fern&&!v.teile&&v.groesse===f.size&&v.datei.normalize()===f.name.normalize())||videos.find(v=>v.fern&&!v.teile&&v.groesse===f.size)||videos.find(v=>v.fern&&!v.teile&&v.datei.normalize()===f.name.normalize());
    if(alt){
     if(f.size>await Speicher.platz()){schlecht.push([f.name,'Dafür reicht der Speicher gerade nicht.']);continue}
     const vorher={groesse:alt.groesse,datei:alt.datei,typ:alt.typ};Object.assign(alt,{groesse:f.size,datei:f.name,typ:typ(f),fern:false});
