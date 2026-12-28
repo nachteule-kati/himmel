@@ -60,7 +60,7 @@ $('liste').addEventListener('load',e=>{const i=e.target,li=i.closest?.('li');if(
 $('coverWahl').onchange=e=>{einst.cover={...einst.cover,[reiter]:e.target.value};merk('einst',einst);zeichne()};
 // Fortschritt rechts neben dem Cover, nur bei Angefangenem
 const weit=v=>{if(!begonnen(v)||musik(v))return'';const p=Math.max(1,Math.min(99,Math.round(anteil(v)*100)));return`<span class="weit"><i><i style="width:${p}%"></i></i>${p} %</span>`};
-let held=null,zug=null,reiter=lies('reiter','musik');
+let zug=null,reiter=lies('reiter','musik');
 const imReiter=()=>videos.filter(v=>art(v)===reiter);
 function zeichne(){
  if(zug){zug.neu=true;return}
@@ -69,12 +69,6 @@ function zeichne(){
  $('reiter').hidden=!alle&&!Wolke.verbunden();$('reiter').innerHTML=Object.entries(REITER).map(([k,t])=>{const z=videos.filter(v=>art(v)===k).length;return`<button role="tab" data-r="${k}" aria-selected="${k===reiter}">${t}${z?` <small>${z}</small>`:''}</button>`}).join('');
   const pl=liste();if(filter!=='alle'&&!pl&&!(FILTER[filter]&&hier.some(FILTER[filter][1])))filter='alle';
  const da=hier.filter(v=>!v.fern&&(!pl||pl.titel.includes(v.id)));
- held=(jetzt&&art(jetzt)===reiter&&(!pl||pl.titel.includes(jetzt.id))&&jetzt)||da.filter(begonnen).sort((a,b)=>b.zuletzt-a.zuletzt)[0]||(pl&&da.sort((a,b)=>pl.titel.indexOf(a.id)-pl.titel.indexOf(b.id))[0])||da.filter(v=>!v.gesehen).sort(SORT.neu)[0]||[...da].sort((a,b)=>b.zuletzt-a.zuletzt)[0]||null;
- $('lwLeer').hidden=!!held;$('lwLeer').lastChild.textContent=n?'Alles ausgelagert. Neues hinzufügen':'Hier geht gleich dein erstes '+(alle?{musik:'Lied',buch:'Hörbuch',video:'Video'}[reiter]:'Video')+' auf';$('lwKnopf').hidden=!held||held===jetzt;$('lwBild').hidden=!held?.bild;
- if(held?.bild)$('lwBild').src=held.bild;
- $('leinwand').setAttribute('aria-label',held?(begonnen(held)?hoer(held)?'Weiterhören: ':'Weiterschauen: ':'Abspielen: ')+held.titel:'Videos hinzufügen');
- $('lwSchatten').setAttribute('d',held&&begonnen(held)?phase(anteil(held),101,1):'');
- $('lwText').innerHTML=held?esc(held.titel)+`<small>${held===jetzt?'Läuft gerade':begonnen(held)?'Noch '+minuten(held.dauer-held.stelle):minuten(held.dauer)}</small>`:'';
  $('regal').dataset.art=reiter;$('regal').dataset.cover=einst.cover?.[reiter]||'mittel';$('coverFeld').hidden=reiter==='video';$('coverWahl').value=einst.cover?.[reiter]||'mittel';const imRegal=regalAuswahl('').length;$('leiste').hidden=!n&&imRegal<3;$('filter').hidden=!n;$('suche').hidden=n+imRegal<3&&!$('suche').value;$('sort').parentNode.hidden=n<3||!!pl;$('leiste').classList.toggle('breit',!!pl);
  $('sort').value=sort;
  const chip=(k,t,z)=>`<button class="chip" data-f="${k}" aria-pressed="${k===filter}">${t} ${z}</button>`;
@@ -215,7 +209,6 @@ $('reiter').onkeydown=e=>{if(/^Arrow(Left|Right)$/.test(e.key)){const r=Object.k
 $('suche').oninput=zeichne;
 $('sort').onchange=e=>{sort=e.target.value;merk('sort',sort);zeichne()};
 $('bPlus').onclick=()=>plus();
-$('leinwand').onclick=()=>held?oeffne(held):plus();
 $('fuss').onclick=e=>{const t=e.target.dataset.t;if(t==='sicherung')sicherungBlatt();if(t==='dropbox')dropboxBlatt();if(t==='hilfe')blatt('<h3>So kommen deine Videos in die App</h3>'+hilfe()+'<div class="zwei" style="margin-top:16px"><button data-n>Schließen</button></div>'),$('blatt').onclick=e=>{if(e.target.closest('[data-n]'))blattZu()};
  if(t==='raus'){const g=imReiter().filter(v=>v.gesehen&&!v.fern);frage(reiter==='buch'?g.length===1?'Das gehörte Hörbuch löschen?':g.length+' gehörte Hörbücher löschen?':g.length===1?'Das gesehene Video löschen?':g.length+' gesehene Videos löschen?',async()=>{for(const v of g)await weg(v);zeichne();melde('Gelöscht')})}};
 
