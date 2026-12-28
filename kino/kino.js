@@ -233,7 +233,7 @@ function holen(v){
 }
 const weg=async v=>{if(v===jetzt)schliesse();await Speicher.loesche(v);videos=videos.filter(x=>x!==v);for(const l of listen)l.titel=l.titel.filter(id=>id!==v.id);listenMerken()};
 function menue(v){
- blatt(`<h3>${esc(v.titel)}</h3><button class="zeile" data-t="um">Umbenennen</button><button class="zeile" data-t="hoch">Ganz nach oben</button><button class="zeile" data-t="pl">Zu Playlist hinzufügen</button>${liste()?`<button class="zeile" data-t="plraus">Aus „${esc(liste().name)}“ nehmen</button>`:''}${Object.entries(REITER).filter(([k])=>k!==art(v)&&!(v.teile&&k!=='buch')).map(([k,t])=>`<button class="zeile" data-t="reiter" data-k="${k}">Zu ${k==='buch'?'Hörbüchern':t} verschieben</button>`).join('')}${buch(v)&&!v.fern?'<button class="zeile" data-t="mehr">Weitere Dateien anhängen</button>':''}${v.fern?'<button class="zeile" data-t="holen">Wieder laden</button>':`<button class="zeile" data-t="aus">Vom ${GERAET} nehmen (${groesse(v.groesse)})</button>`}${!v.fern&&(v.stelle>5||v.gesehen)?'<button class="zeile" data-t="vorn">Von vorn abspielen</button>':''}${musik(v)?'':`<button class="zeile" data-t="ges">${v.gesehen?'Als neu markieren':buch(v)?'Als gehört markieren':'Als gesehen markieren'}</button>`}${v.bild||v.fern?'':'<button class="zeile" data-t="bild">Bild suchen</button>'}${hoer(v)?'':`<button class="zeile" data-t="ut">${v.vtt?'Untertitel ersetzen':'Untertitel hinzufügen'}</button>`}<button class="zeile rot" data-t="weg">${v.fern?'Ganz aus der Liste löschen':`Löschen (${groesse(v.groesse)})`}</button>`);
+ blatt(`<h3>${esc(v.titel)}</h3><button class="zeile" data-t="um">Umbenennen</button><button class="zeile" data-t="hoch">Ganz nach oben</button><button class="zeile" data-t="pl">Zu Playlist hinzufügen</button>${liste()?`<button class="zeile" data-t="plraus">Aus „${esc(liste().name)}“ nehmen</button>`:''}${Object.entries(REITER).filter(([k])=>k!==art(v)&&!(v.teile&&k!=='buch')).map(([k,t])=>`<button class="zeile" data-t="reiter" data-k="${k}">Zu ${k==='buch'?'Hörbüchern':t} verschieben</button>`).join('')}${buch(v)&&!v.fern?'<button class="zeile" data-t="mehr">Weitere Dateien anhängen</button>':''}${v.fern?'<button class="zeile" data-t="holen">Wieder laden</button>':`<button class="zeile" data-t="aus">Vom ${GERAET} nehmen (${groesse(v.groesse)})</button>`}${!v.fern&&(v.stelle>5||v.gesehen)?'<button class="zeile" data-t="vorn">Von vorn abspielen</button>':''}${musik(v)?'':`<button class="zeile" data-t="ges">${v.gesehen?'Als neu markieren':buch(v)?'Als gehört markieren':'Als gesehen markieren'}</button>`}${v.bild||v.fern?'':'<button class="zeile" data-t="bild">Bild suchen</button>'}<button class="zeile" data-t="eigen">${v.eigen?'Anderes Cover einfügen':'Eigenes Cover einfügen'}</button>${v.eigen?'<button class="zeile" data-t="original">Original-Cover wiederherstellen</button>':''}${hoer(v)?'':`<button class="zeile" data-t="ut">${v.vtt?'Untertitel ersetzen':'Untertitel hinzufügen'}</button>`}<button class="zeile rot" data-t="weg">${v.fern?'Ganz aus der Liste löschen':`Löschen (${groesse(v.groesse)})`}</button>`);
  $('blatt').onclick=async e=>{
   const t=e.target.closest('[data-t]')?.dataset.t;if(!t)return;
   if(t==='um'){
@@ -255,9 +255,33 @@ function menue(v){
   if(t==='bild'){
    melde('Suche …');try{await coverHolen(v);melde(v.bild?'Bild gefunden':'In dieser Datei steckt kein Bild.',1)}catch(e){melde('Das Bild ließ sich nicht lesen: '+(e.message||e.name),1)}
   }
+  if(t==='eigen'){bildZiel=v;$('datBild').value='';$('datBild').click()}
+  if(t==='original')originalBild(v);
   if(t==='ut'){utZiel=v;$('datUt').click()}
   if(t==='weg')frage('„'+v.titel+'“ löschen?',async()=>{await weg(v);zeichne();melde('Gelöscht')});
  };
+}
+// ---------- Eigenes Cover. Das Bild aus der Datei bleibt in v.bildAlt liegen und lässt sich so auch bei ausgelagerten Titeln zurückholen
+let bildZiel=null;
+async function setzeBild(v,neu){
+ const alt={bild:v.bild,eigen:v.eigen,bildAlt:v.bildAlt};Object.assign(v,neu);
+ try{await Speicher.sichere(v)}catch(e){Object.assign(v,alt);throw e}
+ if(v===jetzt){tonBild(v);mediaInfo(v)}
+ zeichne();
+}
+$('datBild').addEventListener('cancel',()=>bildZiel=null);
+$('datBild').onchange=async e=>{
+ const f=e.target.files[0],v=bildZiel;bildZiel=null;if(!f||!v)return;let b;
+ try{b=await verkleinert(f,1000)}catch(_){melde('Dieses Bild kann das '+GERAET+' nicht öffnen. JPG und PNG gehen immer.',1);return}
+ if(!videos.includes(v))return;
+ try{await setzeBild(v,{bild:b,eigen:true,bildAlt:v.eigen?v.bildAlt:v.bild});melde('Dein Cover ist drin')}catch(x){melde('Das Cover ließ sich nicht speichern: '+(x.message||x.name),1)}
+};
+async function originalBild(v){
+ try{
+  await setzeBild(v,{bild:v.bildAlt||'',eigen:false,bildAlt:''});
+  if(!v.bild&&!v.fern&&v.coverStand!==5)await coverHolen(v);
+  melde(v.bild?'Original-Cover ist wieder da':v.fern?'Dein Cover ist weg. Von der Datei ist gerade kein Bild da.':'Dein Cover ist weg. In der Datei selbst steckt kein Bild.',!v.bild);
+ }catch(x){melde('Das hat nicht geklappt: '+(x.message||x.name),1)}
 }
 const sichern=v=>Speicher.sichere(v).catch(e=>console.warn('Speichern',e));
 
@@ -364,6 +388,13 @@ async function bildAuf(b){
   catch(_){return await createImageBitmap(b)}
  }finally{setTimeout(()=>URL.revokeObjectURL(u),5000)}
 }
+// Als JPEG für die Liste und den Player, höchstens so breit und bei Hochformat höchstens anderthalbmal so hoch wie „breit“
+async function verkleinert(b,breit){
+ const i=await bildAuf(b),W=i.naturalWidth||i.width,H=i.naturalHeight||i.height;if(!W||!H)throw new Error('Bild nicht lesbar');
+ const m=Math.min(1,breit/W,breit*1.5/H),c=document.createElement('canvas');
+ c.width=Math.max(1,Math.round(W*m));c.height=Math.max(1,Math.round(H*m));c.getContext('2d').drawImage(i,0,0,c.width,c.height);
+ return c.toDataURL('image/jpeg',.8);
+}
 // Leerer Text: Datei hat kein Cover. Lesefehler werden geworfen, damit sie nicht als „kein Cover“ gelten
 async function cover(f){
  const kopf=new TextDecoder('latin1').decode(await f.slice(0,8).arrayBuffer());
@@ -371,16 +402,13 @@ async function cover(f){
  if(!b||b.size<64)return'';
  // Safari braucht einen Bildtyp, deshalb an den ersten Bytes erkennen. Der Ausschnitt kommt dafür in den Arbeitsspeicher
  const d=await b.arrayBuffer(),a=new Uint8Array(d,0,4);
- const i=await bildAuf(new Blob([d],{type:a[0]===255?'image/jpeg':a[0]===137?'image/png':a[0]===82?'image/webp':'image/gif'}));
- const W=i.naturalWidth||i.width,H=i.naturalHeight||i.height,w=Math.min(640,W),c=document.createElement('canvas');
- c.width=w;c.height=Math.round(w*H/W);c.getContext('2d').drawImage(i,0,0,c.width,c.height);
- return c.toDataURL('image/jpeg',.8);
+ return verkleinert(new Blob([d],{type:a[0]===255?'image/jpeg':a[0]===137?'image/png':a[0]===82?'image/webp':'image/gif'}),640);
 }
 const istMusik=v=>/^audio\//.test(v.typ);
 // Alles ohne Bild wird nach einem Cover durchsucht, jede Datei einmal. Nach einem Lesefehler beim nächsten Start noch einmal.
 // Auch für Dateien, die das Gerät beim Hinzufügen nicht rechtzeitig als Musik erkannt hatte.
 async function coverHolen(v){
- v.bild=await cover(await Speicher.datei(v));v.coverStand=5;
+ const b=await cover(await Speicher.datei(v));v[v.eigen?'bildAlt':'bild']=b;v.coverStand=5;
  if(istMusik(v))v.ton=true;
  if(!videos.includes(v))return;
  await sichern(v);
@@ -867,8 +895,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)halteFest(t
 
 // ---------- neue Fassung und Offline-Betrieb
 async function schauNeu(){
- if(rahmen||jetzt||amLaden||wartT||!$('blattH').hidden)return;
- try{const r=await fetch('fassung.txt',{cache:'no-store'});if(!r.ok)return;const n=(await r.text()).trim();if(/^\d+$/.test(n)&&+n>+FASSUNG&&lies('versucht')!==n&&!wartT&&!amLaden&&!jetzt){merk('versucht',n);location.reload()}}catch(_){}
+ if(rahmen||jetzt||amLaden||wartT||bildZiel||!$('blattH').hidden)return;
+ try{const r=await fetch('fassung.txt',{cache:'no-store'});if(!r.ok)return;const n=(await r.text()).trim();if(/^\d+$/.test(n)&&+n>+FASSUNG&&lies('versucht')!==n&&!wartT&&!bildZiel&&!amLaden&&!jetzt){merk('versucht',n);location.reload()}}catch(_){}
 }
 if(!rahmen&&'serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 

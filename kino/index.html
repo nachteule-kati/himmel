@@ -11,11 +11,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Nachtkino">
-<meta name="fassung" content="19">
+<meta name="fassung" content="20">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="kino.css?v=19">
+<link rel="stylesheet" href="kino.css?v=20">
 </head>
 <body>
 <div id="haus">
@@ -55,6 +55,7 @@
 <div id="ablage" hidden>Videos hier loslassen</div>
 <input id="datei" class="weg" type="file" multiple tabindex="-1" aria-hidden="true">
 <input id="datUt" type="file" hidden>
+<input id="datBild" type="file" accept="image/*" hidden>
 
 <div id="spieler" hidden role="dialog" aria-modal="true" aria-label="Player">
  <video id="v" playsinline webkit-playsinline preload="auto"></video>
@@ -98,10 +99,10 @@
 </div>
 <canvas id="schnee" aria-hidden="true" hidden></canvas>
 <div id="blattH" hidden><section id="blatt" role="dialog" aria-modal="true"></section></div>
-<script src="speicher.js?v=19"></script>
-<script src="kapitel.js?v=19"></script>
-<script src="kino.js?v=19"></script>
-<script src="sprueche.js?v=19"></script>
-<script src="jahreszeiten.js?v=19"></script>
+<script src="speicher.js?v=20"></script>
+<script src="kapitel.js?v=20"></script>
+<script src="kino.js?v=20"></script>
+<script src="sprueche.js?v=20"></script>
+<script src="jahreszeiten.js?v=20"></script>
 </body>
 </html>
