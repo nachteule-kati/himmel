@@ -229,8 +229,8 @@ body.mini #lade:not([hidden])~#melde{bottom:calc(172px + var(--u))}
 
 /* Winter */
 #schnee{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:16}
-#zeitFeld{display:flex;align-items:center;justify-content:center;gap:10px;margin:-14px 16px calc(30px + var(--u));color:var(--leise);font-size:15px}
-#zeitWahl{height:44px;border:0;border-radius:12px;padding:0 12px;background:var(--flaeche);color:var(--ink);font-size:16px}
+#zeitFeld,#coverFeld{display:flex;align-items:center;justify-content:center;gap:10px;margin:-14px 16px calc(30px + var(--u));color:var(--leise);font-size:15px}
+#zeitWahl,#coverWahl{height:44px;border:0;border-radius:12px;padding:0 12px;background:var(--flaeche);color:var(--ink);font-size:16px}
 #gruss{margin:3px 0 0;font-size:16px;line-height:1.3;color:var(--leise)}
 
 /* Fenster mit Eingabefeld stehen oben, damit die Tastatur die Knöpfe nicht verdeckt */
@@ -268,3 +268,22 @@ body.mini #lade:not([hidden])~#melde{bottom:calc(172px + var(--u))}
 #wolkeListe{list-style:none;margin:0;padding:0}
 #wolkeListe li{border-top:1px solid #23263a;display:flex}
 #wolkeListe li:last-child{border-bottom:1px solid #23263a}
+/* Listen: Cover links, nach Reiter verschieden groß. Bei Büchern und Musik immer das ganze Cover */
+.karte{gap:14px}
+.bild{width:64px;height:64px;border-radius:8px}
+.bild img{object-fit:contain}
+[data-art=buch] .bild{width:96px;height:96px}
+[data-art=buch][data-cover=gross] .bild{width:124px;height:124px}
+[data-art=musik] .breit{width:114px}
+[data-art=musik][data-cover=gross] .bild{width:96px;height:96px}
+[data-art=musik][data-cover=gross] .breit{width:160px;height:90px}
+[data-art=video] .bild{width:128px;height:72px}[data-art=video] .bild img{object-fit:cover}
+.fern .bild img{filter:grayscale(.55);opacity:.62}.fern .name b{opacity:.62}.fern .bild>svg{display:block!important}
+.karte>.holen,.fern .karte>.holen{flex:none;width:28px;height:28px;stroke:currentColor;stroke-width:1.8;color:var(--glut);opacity:.9}
+#wolkeListe .karte>.holen{margin-right:9px}
+.weit{display:flex;align-items:center;gap:10px;margin-top:7px;font-size:14px;color:var(--leise);font-variant-numeric:tabular-nums}
+.weit>i{flex:1;max-width:260px;height:4px;border-radius:2px;background:#2b2f4a;overflow:hidden}
+.weit>i>i{display:block;height:100%;border-radius:2px;background:var(--glut)}
+@media(min-width:700px){.bild{width:76px;height:76px}[data-art=buch] .bild{width:120px;height:120px}[data-art=buch][data-cover=gross] .bild{width:170px;height:170px}[data-art=musik] .breit{width:135px}[data-art=musik][data-cover=gross] .bild{width:120px;height:120px}[data-art=musik][data-cover=gross] .breit{width:213px}[data-art=video] .bild{width:160px;height:90px}}
+#coverFeld{margin-bottom:28px}
+[data-art=musik][data-cover=gross] .name b{-webkit-line-clamp:3}

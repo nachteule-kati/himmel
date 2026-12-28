@@ -53,7 +53,13 @@ function teileEin(v){
  if(soll===!!v.abschnitte)return false;
  v.abschnitte=soll;v.kapitel=soll?Array.from({length:Math.max(1,Math.round(v.dauer/900))},(_,i)=>({t:i*900,n:'Abschnitt '+(i+1)})):[];return true;
 }
-const stand=v=>v===jetzt?'Läuft gerade':v.fern?'Nicht auf dem '+GERAET+(begonnen(v)?', noch '+minuten(v.dauer-v.stelle):''):v.gesehen?buch(v)?'Gehört':'Gesehen':begonnen(v)?'Noch '+minuten(v.dauer-v.stelle)+(buch(v)&&v.kapitel?.length>1?`, ${kapWort(v)} ${kapI(v,v.stelle)+1} von ${v.kapitel.length}`:''):musik(v)?uhr(v.dauer):buch(v)?minuten(v.dauer)+kapZahl(v):'Neu, '+minuten(v.dauer);
+const stand=v=>v===jetzt?'Läuft gerade':v.fern?'Nicht auf dem '+GERAET+(begonnen(v)?', noch '+minuten(v.dauer-v.stelle):''):v.gesehen?buch(v)?'Gehört':'Gesehen':begonnen(v)?'Noch '+minuten(v.dauer-v.stelle)+(buch(v)&&v.kapitel?.length>1?`, ${v.abschnitte?'Abschn.':'Kap.'} ${kapI(v,v.stelle)+1}/${v.kapitel.length}`:''):musik(v)?uhr(v.dauer):buch(v)?minuten(v.dauer)+kapZahl(v):'Neu, '+minuten(v.dauer);
+// Musik von YouTube hat oft breite Bilder. Sie bekommen auch einen breiten Platz statt schwarzer Balken
+const breite=new Set;
+$('liste').addEventListener('load',e=>{const i=e.target,li=i.closest?.('li');if(li&&i.naturalWidth>i.naturalHeight*1.3){breite.add(li.dataset.id);i.parentNode.classList.add('breit')}},true);
+$('coverWahl').onchange=e=>{einst.cover={...einst.cover,[reiter]:e.target.value};merk('einst',einst);zeichne()};
+// Fortschritt rechts neben dem Cover, nur bei Angefangenem
+const weit=v=>{if(!begonnen(v)||musik(v))return'';const p=Math.max(1,Math.min(99,Math.round(anteil(v)*100)));return`<span class="weit"><i><i style="width:${p}%"></i></i>${p} %</span>`};
 let held=null,zug=null,reiter=lies('reiter','musik');
 const imReiter=()=>videos.filter(v=>art(v)===reiter);
 function zeichne(){
@@ -69,13 +75,13 @@ function zeichne(){
  $('leinwand').setAttribute('aria-label',held?(begonnen(held)?hoer(held)?'Weiterhören: ':'Weiterschauen: ':'Abspielen: ')+held.titel:'Videos hinzufügen');
  $('lwSchatten').setAttribute('d',held&&begonnen(held)?phase(anteil(held),101,1):'');
  $('lwText').innerHTML=held?esc(held.titel)+`<small>${held===jetzt?'Läuft gerade':begonnen(held)?'Noch '+minuten(held.dauer-held.stelle):minuten(held.dauer)}</small>`:'';
- const imRegal=regalAuswahl('').length;$('leiste').hidden=!n&&imRegal<3;$('filter').hidden=!n;$('suche').hidden=n+imRegal<3&&!$('suche').value;$('sort').parentNode.hidden=n<3||!!pl;$('leiste').classList.toggle('breit',!!pl);
+ $('regal').dataset.art=reiter;$('regal').dataset.cover=einst.cover?.[reiter]||'mittel';$('coverFeld').hidden=reiter==='video';$('coverWahl').value=einst.cover?.[reiter]||'mittel';const imRegal=regalAuswahl('').length;$('leiste').hidden=!n&&imRegal<3;$('filter').hidden=!n;$('suche').hidden=n+imRegal<3&&!$('suche').value;$('sort').parentNode.hidden=n<3||!!pl;$('leiste').classList.toggle('breit',!!pl);
  $('sort').value=sort;
  const chip=(k,t,z)=>`<button class="chip" data-f="${k}" aria-pressed="${k===filter}">${t} ${z}</button>`;
  $('filter').innerHTML=Object.entries(FILTER).filter(([k])=>k==='alle'||n>2&&(reiter!=='musik'||k==='fern')).map(([k,[t,f]])=>{const z=hier.filter(f).length;return z?chip(k,k==='gesehen'&&reiter==='buch'?'Gehört':t,z):''}).join('')+listen.filter(l=>l.art===reiter||hierIn(l)).map(l=>chip('l:'+l.id,esc(l.name),hierIn(l))).join('')+'<button class="chip neu" data-neu>+ Playlist</button>';
  $('plKopf').hidden=!pl;if(pl){const x=hier.filter(v=>pl.titel.includes(v.id));$('plName').textContent=pl.name;$('plInfo').textContent=x.length?x.length+' Titel, '+minuten(x.reduce((a,v)=>a+v.dauer,0)):'Noch leer'}
  const l=auswahl();
- $('liste').innerHTML=l.map(v=>`<li data-id="${v.id}"${v===jetzt?' class="an"':v.fern?' class="fern"':''}><button class="karte" aria-label="${esc(v.titel)} ${v.fern?'wieder laden':'abspielen'}, ${stand(v)}"><svg viewBox="-22 -22 44 44" aria-hidden="true"><circle r="19" class="rund"/><path class="licht" d="${phase(v.gesehen?1:begonnen(v)?Math.max(.06,anteil(v)):0,19)}"/></svg><span class="name"><b>${esc(v.titel)}</b>${buch(v)&&v.autor?`<small class="autor">${esc(v.autor)}</small>`:''}<small>${stand(v)}</small></span><span class="bild">${bildHtml(v)}${v.fern?HOLEN:''}</span></button><button class="mehr" aria-label="Mehr zu ${esc(v.titel)}"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.800"/><circle cx="12" cy="12" r="1.800"/><circle cx="12" cy="19" r="1.800"/></svg></button></li>`).join('');
+ $('liste').innerHTML=l.map(v=>`<li data-id="${v.id}"${v===jetzt?' class="an"':v.fern?' class="fern"':''}><button class="karte" aria-label="${esc(v.titel)} ${v.fern?'wieder laden':'abspielen'}, ${stand(v)}"><span class="bild${breite.has(v.id)?' breit':''}">${bildHtml(v)}</span><span class="name"><b>${esc(v.titel)}</b>${buch(v)&&v.autor?`<small class="autor">${esc(v.autor)}</small>`:''}<small>${stand(v)}</small>${weit(v)}</span>${v.fern?HOLEN:''}</button><button class="mehr" aria-label="Mehr zu ${esc(v.titel)}"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.800"/><circle cx="12" cy="12" r="1.800"/><circle cx="12" cy="19" r="1.800"/></svg></button></li>`).join('');
  $('ziehTipp').hidden=l.length<2||lies('gezogen',false);
  const e=$('leer');e.hidden=n>0&&l.length>0;e.className=n?'kein':'';
  if(n&&pl&&!hierIn(pl))e.innerHTML='Hier ist noch nichts drin. Tippe auf „Titel auswählen“.';
@@ -96,7 +102,7 @@ function regalAuswahl(s=$('suche').value.trim().toLowerCase()){
 }
 function regalZeichnen(){
  const l=regalAuswahl();$('wolkeRegal').hidden=!l.length;
- $('wolkeListe').innerHTML=l.map(e=>{const an=kommt.has(e.dateien[0].id);return`<li class="fern" data-w="${esc(e.dateien[0].id)}"><button class="karte" aria-label="${esc(e.titel)} aus der Dropbox laden"><span class="name"><b>${esc(e.titel)}</b>${e.autor?`<small class="autor">${esc(e.autor)}</small>`:''}<small>${an?'Wird geladen …':(e.dauer?minuten(e.dauer)+', ':'')+groesse(e.groesse)}</small></span><span class="bild">${e.bild?`<img src="${esc(e.bild)}" alt="" loading="lazy">`:BUCH}${HOLEN}</span></button></li>`}).join('');
+ $('wolkeListe').innerHTML=l.map(e=>{const an=kommt.has(e.dateien[0].id);return`<li class="fern" data-w="${esc(e.dateien[0].id)}"><button class="karte" aria-label="${esc(e.titel)} aus der Dropbox laden"><span class="bild">${e.bild?`<img src="${esc(e.bild)}" alt="" loading="lazy">`:BUCH}</span><span class="name"><b>${esc(e.titel)}</b>${e.autor?`<small class="autor">${esc(e.autor)}</small>`:''}<small>${an?'Wird geladen …':(e.dauer?minuten(e.dauer)+', ':'')+groesse(e.groesse)}</small></span>${HOLEN}</button></li>`}).join('');
  return l.length;
 }
 const regalMerken=()=>Speicher.sichereRegal(regal).catch(e=>console.warn('Regal',e));
@@ -218,8 +224,8 @@ let blattVon=null;
 function blatt(html){$('melde').classList.remove('da');if($('blattH').hidden)blattVon=document.activeElement;$('blatt').innerHTML=html;$('blattH').classList.toggle('oben',!!$('blatt').querySelector('input'));$('blattH').hidden=false;document.body.classList.add('zu');$('blatt').querySelector('input,button')?.focus({preventScroll:true})}
 function blattZu(){$('blattH').hidden=true;$('blatt').onclick=$('blatt').onsubmit=null;if(!offen())document.body.classList.remove('zu');blattVon?.focus?.({preventScroll:true});zeige()}
 $('blattH').onclick=e=>{if(e.target===$('blattH'))blattZu()};
-function frage(t,ja){
- blatt(`<h3>${esc(t)}</h3><p>Gelöscht wird nur die Kopie in dieser App. Deine ursprüngliche Datei bleibt, wo sie ist.</p><div class="zwei"><button data-n>Behalten</button><button class="haupt" data-j>Löschen</button></div>`);
+function frage(t,ja,text){
+ blatt(`<h3>${esc(t)}</h3><p>${text||'Gelöscht wird nur die Kopie in dieser App. Deine ursprüngliche Datei bleibt, wo sie ist, zum Beispiel in der Dropbox.'}</p><div class="zwei"><button data-n>Behalten</button><button class="haupt" data-j>Löschen</button></div>`);
  $('blatt').onclick=async e=>{if(e.target.closest('[data-n]'))blattZu();if(e.target.closest('[data-j]')){blattZu();try{await ja()}catch(x){melde('Das Löschen hat nicht geklappt: '+x.message,1)}}};
 }
 // ---------- Playlists anlegen und füllen
@@ -267,7 +273,7 @@ function playlistMenue(l){
 }
 // Auslagern: Die Datei geht vom Gerät, Titel, Bild und Stelle bleiben ausgegraut in der Liste
 function auslagern(v){
- blatt(`<h3>„${esc(v.titel)}“ vom ${GERAET} nehmen?</h3><p>Das macht ${groesse(v.groesse)} frei. Titel, Bild und deine Stelle bleiben in der Liste. Zum Abspielen wählst du die Datei wieder aus, zum Beispiel aus der Dropbox. Behalte sie dort also.</p><div class="zwei"><button data-n>Behalten</button><button class="haupt" data-j>Auslagern</button></div>`);
+ blatt(`<h3>Download von „${esc(v.titel)}“ entfernen?</h3><p>Das macht ${groesse(v.groesse)} frei. Titel, Bild und deine Stelle bleiben in der Liste. Zum Abspielen lädst du die Datei wieder, zum Beispiel aus der Dropbox. Behalte sie dort also.</p><div class="zwei"><button data-n>Behalten</button><button class="haupt" data-j>Entfernen</button></div>`);
  $('blatt').onclick=async e=>{
   if(e.target.closest('[data-n]'))blattZu();
   if(e.target.closest('[data-j]')){blattZu();if(v===jetzt)schliesse();try{await Speicher.lagereAus(v);melde(groesse(v.groesse)+' frei gemacht')}catch(x){melde('Das hat nicht geklappt: '+x.message,1)}zeichne()}
@@ -278,8 +284,10 @@ function holen(v){
  $('blatt').onclick=e=>{if(e.target.closest('[data-w]')){blattZu();ausWolkeHolen(v)}else if(e.target.closest('[data-j]')){waehle();blattZu()}else if(e.target.closest('[data-n]'))blattZu()};
 }
 const weg=async v=>{if(v===jetzt)schliesse();await Speicher.loesche(v);videos=videos.filter(x=>x!==v);for(const l of listen)l.titel=l.titel.filter(id=>id!==v.id);listenMerken()};
+// Ob ein Hörbuch in der Dropbox liegt, weiß die App aus dem Regal. Bei allem anderen nur allgemein
+const loeschText=v=>(buch(v)&&regal.some(e=>passtZu(e,v))?'<b>In der Dropbox ist das Buch weiterhin da.</b> Du kannst es jederzeit wieder laden, es steht dann grau unter „In der Dropbox“.':'Gelöscht wird nur in dieser App. Deine ursprüngliche Datei bleibt, wo sie ist, zum Beispiel in der Dropbox.')+`<br><br>Hier in der App ${musik(v)?'sind dann auch dein eigenes Cover und der Platz in Playlists weg':'sind dann auch deine Stelle, dein eigenes Cover und der Platz in Playlists weg'}. Willst du nur Platz schaffen, nimm „Download entfernen“.`;
 function menue(v){
- blatt(`<h3>${esc(v.titel)}</h3><button class="zeile" data-t="um">Umbenennen</button><button class="zeile" data-t="hoch">Ganz nach oben</button><button class="zeile" data-t="pl">Zu Playlist hinzufügen</button>${liste()?`<button class="zeile" data-t="plraus">Aus „${esc(liste().name)}“ nehmen</button>`:''}${Object.entries(REITER).filter(([k])=>k!==art(v)&&!(v.teile&&k!=='buch')).map(([k,t])=>`<button class="zeile" data-t="reiter" data-k="${k}">Zu ${k==='buch'?'Hörbüchern':t} verschieben</button>`).join('')}${buch(v)&&!v.fern?'<button class="zeile" data-t="mehr">Weitere Dateien anhängen</button>':''}${v.fern?'<button class="zeile" data-t="holen">Wieder laden</button>':`<button class="zeile" data-t="aus">Vom ${GERAET} nehmen (${groesse(v.groesse)})</button>`}${!v.fern&&(v.stelle>5||v.gesehen)?'<button class="zeile" data-t="vorn">Von vorn abspielen</button>':''}${musik(v)?'':`<button class="zeile" data-t="ges">${v.gesehen?'Als neu markieren':buch(v)?'Als gehört markieren':'Als gesehen markieren'}</button>`}${v.bild||v.fern?'':'<button class="zeile" data-t="bild">Bild suchen</button>'}<button class="zeile" data-t="eigen">${v.eigen?'Anderes Cover einfügen':'Eigenes Cover einfügen'}</button>${v.eigen?'<button class="zeile" data-t="original">Original-Cover wiederherstellen</button>':''}${hoer(v)?'':`<button class="zeile" data-t="ut">${v.vtt?'Untertitel ersetzen':'Untertitel hinzufügen'}</button>`}<button class="zeile rot" data-t="weg">${v.fern?'Ganz aus der Liste löschen':`Löschen (${groesse(v.groesse)})`}</button>`);
+ blatt(`<h3>${esc(v.titel)}</h3><button class="zeile" data-t="um">Umbenennen</button><button class="zeile" data-t="hoch">Ganz nach oben</button><button class="zeile" data-t="pl">Zu Playlist hinzufügen</button>${liste()?`<button class="zeile" data-t="plraus">Aus „${esc(liste().name)}“ nehmen</button>`:''}${Object.entries(REITER).filter(([k])=>k!==art(v)&&!(v.teile&&k!=='buch')).map(([k,t])=>`<button class="zeile" data-t="reiter" data-k="${k}">Zu ${k==='buch'?'Hörbüchern':t} verschieben</button>`).join('')}${buch(v)&&!v.fern?'<button class="zeile" data-t="mehr">Weitere Dateien anhängen</button>':''}${v.fern?'<button class="zeile" data-t="holen">Wieder laden</button>':`<button class="zeile" data-t="aus">Download entfernen (${groesse(v.groesse)})</button>`}${!v.fern&&(v.stelle>5||v.gesehen)?'<button class="zeile" data-t="vorn">Von vorn abspielen</button>':''}${musik(v)?'':`<button class="zeile" data-t="ges">${v.gesehen?'Als neu markieren':buch(v)?'Als gehört markieren':'Als gesehen markieren'}</button>`}${v.bild||v.fern?'':'<button class="zeile" data-t="bild">Bild suchen</button>'}<button class="zeile" data-t="eigen">${v.eigen?'Anderes Cover einfügen':'Eigenes Cover einfügen'}</button>${v.eigen?'<button class="zeile" data-t="original">Original-Cover wiederherstellen</button>':''}${hoer(v)?'':`<button class="zeile" data-t="ut">${v.vtt?'Untertitel ersetzen':'Untertitel hinzufügen'}</button>`}<button class="zeile rot" data-t="weg">${v.fern?'Ganz aus der Liste löschen':`Löschen (${groesse(v.groesse)})`}</button>`);
  $('blatt').onclick=async e=>{
   const t=e.target.closest('[data-t]')?.dataset.t;if(!t)return;
   if(t==='um'){
@@ -304,7 +312,7 @@ function menue(v){
   if(t==='eigen'){bildZiel=v;$('datBild').value='';$('datBild').click()}
   if(t==='original')originalBild(v);
   if(t==='ut'){utZiel=v;$('datUt').click()}
-  if(t==='weg')frage('„'+v.titel+'“ löschen?',async()=>{await weg(v);zeichne();melde('Gelöscht')});
+  if(t==='weg')frage('„'+v.titel+'“ löschen?',async()=>{await weg(v);zeichne();melde('Gelöscht')},loeschText(v));
  };
 }
 // ---------- Eigenes Cover. Das Bild aus der Datei bleibt in v.bildAlt liegen und lässt sich so auch bei ausgelagerten Titeln zurückholen
