@@ -46,7 +46,9 @@ const Speicher=(()=>{
   async lege(q,k,file,melde){
    const name=k+(/\.\w{2,5}$/.exec(file.name)||['.mp4'])[0].toLowerCase();
    try{
-    await kopiere(name,file,melde);
+    // Manchmal meldet der Browser kurz „kein Platz“, obwohl genug frei ist. Dann die Datei noch einmal schreiben, erst danach aufgeben
+    for(let mal=1;;mal++)try{await kopiere(name,file,melde);break}
+     catch(e){if(e.name!=='QuotaExceededError'||mal>3||await this.platz()<file.size*1.05)throw e;await entferne(name);await new Promise(k=>setTimeout(k,mal*400))}
     const da=await(await(await ordner()).getFileHandle(name)).getFile();
     if(da.size!==file.size)throw fehler('Unvollständig');
     q.ablage='opfs';q.name=name;q.k=k;

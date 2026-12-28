@@ -45,8 +45,15 @@ function auswahl(){
 }
 const HOLEN='<svg class="holen" viewBox="0 0 24 24"><path d="M12 4v11M7.500 10.500L12 15l4.500-4.500M5 20h14"/></svg>';
 const bildHtml=v=>v.bild?`<img src="${esc(v.bild)}" alt="" loading="lazy">`:musik(v)?NOTE:buch(v)?BUCH:'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
-const kapZahl=v=>v.kapitel?.length>1?', '+v.kapitel.length+' Kapitel':'';
-const stand=v=>v===jetzt?'Läuft gerade':v.fern?'Nicht auf dem '+GERAET+(begonnen(v)?', noch '+minuten(v.dauer-v.stelle):''):v.gesehen?buch(v)?'Gehört':'Gesehen':begonnen(v)?'Noch '+minuten(v.dauer-v.stelle)+(buch(v)&&v.kapitel?.length>1?`, Kapitel ${kapI(v,v.stelle)+1} von ${v.kapitel.length}`:''):musik(v)?uhr(v.dauer):buch(v)?minuten(v.dauer)+kapZahl(v):'Neu, '+minuten(v.dauer);
+const kapWort=v=>v.abschnitte?'Abschnitt':'Kapitel';
+const kapZahl=v=>v.kapitel?.length>1?', '+v.kapitel.length+(v.abschnitte?' Abschnitte':' Kapitel'):'';
+// Lange Hörbücher ohne Kapitel bekommen feste Abschnitte von 15 Minuten, damit man springen kann
+function teileEin(v){
+ const soll=buch(v)&&v.dauer>3600&&!v.teile&&(v.abschnitte||!v.kapitel?.length);
+ if(soll===!!v.abschnitte)return false;
+ v.abschnitte=soll;v.kapitel=soll?Array.from({length:Math.max(1,Math.round(v.dauer/900))},(_,i)=>({t:i*900,n:'Abschnitt '+(i+1)})):[];return true;
+}
+const stand=v=>v===jetzt?'Läuft gerade':v.fern?'Nicht auf dem '+GERAET+(begonnen(v)?', noch '+minuten(v.dauer-v.stelle):''):v.gesehen?buch(v)?'Gehört':'Gesehen':begonnen(v)?'Noch '+minuten(v.dauer-v.stelle)+(buch(v)&&v.kapitel?.length>1?`, ${kapWort(v)} ${kapI(v,v.stelle)+1} von ${v.kapitel.length}`:''):musik(v)?uhr(v.dauer):buch(v)?minuten(v.dauer)+kapZahl(v):'Neu, '+minuten(v.dauer);
 let held=null,zug=null,reiter=lies('reiter','musik');
 const imReiter=()=>videos.filter(v=>art(v)===reiter);
 function zeichne(){
@@ -241,7 +248,7 @@ function menue(v){
   if(t==='hoch'){const s=liste()?auswahl():[...videos].sort(SORT[sort]||SORT.neu);ordne([v,...s.filter(x=>x!==v)]);zeichne()}
   if(t==='pl')inPlaylist(v);
   if(t==='plraus'){const l=liste();l.titel=l.titel.filter(id=>id!==v.id);listenMerken();zeichne()}
-  if(t==='reiter'){v.reiter=e.target.closest('[data-t]').dataset.k;await sichern(v);zeichne();melde('Jetzt bei '+REITER[v.reiter].replace('bücher','büchern'))}
+  if(t==='reiter'){v.reiter=e.target.closest('[data-t]').dataset.k;teileEin(v);await sichern(v);if(v===jetzt)zeigeAn(v);zeichne();melde('Jetzt bei '+REITER[v.reiter].replace('bücher','büchern'))}
   if(t==='mehr'){if(v===jetzt)schliesse();waehle(v)}
   if(t==='aus')auslagern(v);
   if(t==='holen')holen(v);
@@ -385,6 +392,7 @@ async function kapitelHolen(v,f){const r=await Kapitel(f||await Speicher.datei(v
 async function kapitelNachholen(){
  let neu=false;
  for(const v of videos.filter(v=>!v.fern&&!v.teile&&v.kapStand!==1))try{if(/\.m4b$/i.test(v.datei))v.typ='audio/mp4';await kapitelHolen(v);if(!videos.includes(v))continue;await sichern(v);neu=true;if(v===jetzt)kapitelZeile(true)}catch(e){console.warn('Kapitel',v.titel,e)}
+ for(const v of videos)if(v.kapStand===1&&teileEin(v)){await sichern(v);neu=true;if(v===jetzt)kapitelZeile(true)}
  if(neu&&!offen()&&$('blattH').hidden)zeichne();
 }
 async function coverNachholen(){
@@ -453,7 +461,7 @@ async function buchLaden(auf){
   if(x.every(a=>a.r.nr)&&new Set(x.map(a=>a.r.nr)).size===x.length)x.sort((a,b)=>a.r.nr-b.r.nr);
   else x.sort((a,b)=>a.f.name.localeCompare(b.f.name,'de',{numeric:true}));
   const teile=zu?zu.teile?[...zu.teile]:[{ablage:zu.ablage,name:zu.name,k:zu.k||zu.id,typ:zu.typ,datei:zu.datei,groesse:zu.groesse,dauer:zu.dauer,ab:0}]:[];
-  const kapitel=zu?zu.kapitel?.length?[...zu.kapitel]:[{t:0,n:teilName('',zu.datei,0,zu.titel)}]:[];
+  const kapitel=zu?zu.kapitel?.length&&!zu.abschnitte?[...zu.kapitel]:[{t:0,n:teilName('',zu.datei,0,zu.titel)}]:[];
   const doppelt=x.length>1&&new Set(x.map(a=>a.r.titel)).size<x.length;
   let ab=zu?zu.dauer:0;const stempel=Date.now().toString(36);
   for(const a of x){
@@ -465,7 +473,7 @@ async function buchLaden(auf){
    }
    teile.push(q);ab+=a.dauer;
   }
-  if(zu){Object.assign(zu,{teile,kapitel,dauer:ab,groesse:zu.groesse+summe,ablage:'',name:'',gesehen:false,reiter:'buch'});await sichern(zu);return}
+  if(zu){Object.assign(zu,{abschnitte:false,teile,kapitel,dauer:ab,groesse:zu.groesse+summe,ablage:'',name:'',gesehen:false,reiter:'buch'});await sichern(zu);return}
   const n={id,titel:name,datei:teile[0].datei,groesse:summe,typ:teile[0].typ,dauer:ab,b:0,h:0,ton:true,buch:true,reiter:'buch',autor:x[0].r.autor,teile,kapitel,kapStand:1,bild:'',coverStand:0,platz:videos.some(x=>x.platz!=null)?Math.max(...videos.map(x=>x.platz??-1))+1:undefined,stelle:0,gesehen:false,dazu:Date.now(),zuletzt:0,vtt:''};
   try{n.bild=await cover(x[0].f);n.coverStand=5}catch(_){}
   await sichern(n);videos.push(n);
@@ -509,6 +517,7 @@ async function arbeite(){
    let gelesen=0;const v={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),titel:titelAus(f.name),datei:f.name,groesse:f.size,typ:typ(f),dauer:p.dauer,b:p.b,h:p.h,ton:/^audio\//.test(typ(f))||p.dauer>0&&!p.b,bild:p.bild||await cover(f).then(b=>{gelesen=5;return b}).catch(()=>''),coverStand:gelesen,platz:videos.some(x=>x.platz!=null)?Math.max(...videos.map(x=>x.platz??-1))+1:undefined,stelle:0,gesehen:false,dazu:seit-platz++,zuletzt:0,vtt:''};
    try{const r=await kapitelHolen(v,f);if(buch(v)&&!/\s/.test(v.titel)&&r.titel)v.titel=r.titel}catch(_){}
    if(f.ziel==='buch'&&v.ton)v.reiter='buch';
+   teileEin(v);
    await Speicher.speichere(v,f,a=>kopiert(a,f,rest));
    videos.push(v);gut++;if(liste())filter='alle';neuIn.add(art(v));if(!neuIn.has(reiter)){reiter=art(v);merk('reiter',reiter)}zeichne();
   }catch(e){
@@ -675,7 +684,7 @@ function kapitelSprung(r){
 $('kapZur').onclick=()=>kapitelSprung(-1);$('kapVor').onclick=()=>kapitelSprung(1);
 $('kapAuf').onclick=()=>{
  const k=jetzt.kapitel,d=dauer(),i=kapI(jetzt,wo());
- blatt('<h3>Kapitel</h3>'+k.map((x,j)=>`<button class="zeile kap" data-i="${j}"${j===i?' aria-current="true"':''}><span>${esc(x.n)}</span><small>${uhr((k[j+1]?.t??d)-x.t)}</small></button>`).join(''));
+ blatt(`<h3>${jetzt.abschnitte?'Abschnitte zu 15 Minuten':'Kapitel'}</h3>`+k.map((x,j)=>`<button class="zeile kap" data-i="${j}"${j===i?' aria-current="true"':''}><span>${esc(x.n)}</span><small>${uhr((k[j+1]?.t??d)-x.t)}</small></button>`).join(''));
  $('blatt').querySelector('[aria-current]').scrollIntoView({block:'center'});
  $('blatt').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;blattZu();gehe(k[b.dataset.i].t);if(m.paused&&!S.classList.contains('laeuft'))spiele()};
 };
@@ -798,7 +807,7 @@ const TEMPI=[.5,.75,1,1.25,1.5,1.75,2],zahl=n=>String(n).replace('.',',');
 const tempoText=()=>{$('tempoT').textContent=zahl(tempo())+'×';$('bTempo').setAttribute('aria-label','Tempo und Wiedergabe, jetzt '+zahl(tempo())+'-fach')};
 let timerKap=0,sprungMerk=0;
 function setzeTimer(t){timer=t;if(t==='kapitel')timerKap=kapI(jetzt,wo());timerText()}
-function timerText(){$('timerT').textContent=!timer?'Timer':timer==='ende'?'Bis Ende':timer==='kapitel'?'Kapitelende':Math.max(1,Math.ceil((timer-Date.now())/60000))+' Min.';$('bTimer').setAttribute('aria-pressed',!!timer)}
+function timerText(){$('timerT').textContent=!timer?'Timer':timer==='ende'?'Bis Ende':timer==='kapitel'?jetzt?.abschnitte?'Abschnittsende':'Kapitelende':Math.max(1,Math.ceil((timer-Date.now())/60000))+' Min.';$('bTimer').setAttribute('aria-pressed',!!timer)}
 function pruefeTimer(){if(!timer||timer==='ende')return;
  if(timer==='kapitel'){if(!m.paused&&wo()>=(jetzt.kapitel?.[timerKap+1]?.t??dauer()-.3)-.05){setzeTimer(null);m.pause()}return}
  timerText();if(Date.now()>=timer){setzeTimer(null);m.pause()}}
@@ -814,7 +823,7 @@ function tempoBlatt(){
 }
 $('bTempo').onclick=tempoBlatt;
 $('bTimer').onclick=()=>{
- blatt('<h3>Einschlaf-Timer</h3><p>Danach hält die Wiedergabe an, und die Stelle ist gemerkt.</p><div class="wahlen">'+[['','Aus'],[10,'10 Min.'],[20,'20 Min.'],[30,'30 Min.'],[45,'45 Min.'],[60,'60 Min.'],...(hatKap()?[['kapitel','Bis Kapitelende']]:[]),['ende','Bis zum Ende']].map(([w,t])=>`<button class="chip" data-w="${w}" aria-pressed="${w===''?!timer:w===timer}">${t}</button>`).join('')+'</div>');
+ blatt('<h3>Einschlaf-Timer</h3><p>Danach hält die Wiedergabe an, und die Stelle ist gemerkt.</p><div class="wahlen">'+[['','Aus'],[10,'10 Min.'],[20,'20 Min.'],[30,'30 Min.'],[45,'45 Min.'],[60,'60 Min.'],...(hatKap()?[['kapitel',jetzt.abschnitte?'Bis Abschnittsende':'Bis Kapitelende']]:[]),['ende','Bis zum Ende']].map(([w,t])=>`<button class="chip" data-w="${w}" aria-pressed="${w===''?!timer:w===timer}">${t}</button>`).join('')+'</div>');
  $('blatt').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const w=b.dataset.w;setzeTimer(!w?null:w==='ende'||w==='kapitel'?w:Date.now()+w*60000);blattZu()};
 };
 // Untertitel im Player
