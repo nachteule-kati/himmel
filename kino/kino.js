@@ -78,8 +78,8 @@ const einSchluessel=x=>!x.dateien?stSchluessel(x):x.dateien.length>1?`teile|${x.
 const geraten=new Map;
 // x ist ein Titel (v) oder ein Buch, das nur in der Dropbox liegt (e). r = Reihe, n = Teil, g = Genre
 function rate(x){
- const d=x.dateien?x.dateien[0].name:x.datei,k=[d,x.titel,x.autor].join('\n');
- let g=geraten.get(k);if(!g){g=Reihen.raten({titel:x.titel,namen:[d],autor:x.autor});geraten.set(k,g)}return g;
+ const d=x.dateien?x.dateien[0].name:x.datei,k=[d,x.titel,x.autor,x.genre].join('\n');
+ let g=geraten.get(k);if(!g){g=Reihen.raten({titel:x.titel,namen:[d],autor:x.autor,genre:x.genre});geraten.set(k,g)}return g;
 }
 function ein(x){const g=rate(x),o=einteilung[einSchluessel(x)];return o?{r:o.r??g.r,n:o.n??g.n,g:o.g??g.g}:g}
 function setzeEin(x,o){const k=einSchluessel(x);einteilung[k]={...einteilung[k],...o,t:Date.now()};merk('einteilung',einteilung);if(x===jetzt)reiheImPlayer(x);zeichne();stellenBald()}
@@ -229,17 +229,18 @@ async function regalAuffrischen(sofort){
  if(regalLaeuft){regalNochmal=regalNochmal||!!sofort;return}
  if(!navigator.onLine)return;
  regalLaeuft=true;
- try{if(sofort||Date.now()-regalZeit>300000)regalUebernehmen(await wolkenInhalt('buch'));await regalFuellen();await hefteLeise()}catch(x){console.warn('Dropbox-Regal',x.message)}
+ try{if(sofort||Date.now()-regalZeit>300000)regalUebernehmen(await wolkenInhalt('buch'));await regalFuellen();await genreNachholen();await hefteLeise()}catch(x){console.warn('Dropbox-Regal',x.message)}
  finally{regalLaeuft=false;if(regalNochmal){regalNochmal=false;regalAuffrischen(true)}}
 }
 // Bild, Autor und Dauer einmal je Buch: Bild aus dem JPG im Ordner, sonst aus der Hörbuchdatei. Bei schlechtem Netz geht es beim nächsten Mal weiter
 async function regalFuellen(){
- for(const e of regal.filter(e=>e.geprueft!==1)){
+ // Bücher aus älteren Fassungen haben noch kein Genre, bei ihnen fehlt nur das. Neue Bücher kommen zuerst dran
+ for(const e of regal.filter(e=>e.geprueft!==1||e.genre===undefined).sort((a,b)=>(a.geprueft===1)-(b.geprueft===1))){
   if(amLaden||regalNochmal||!regal.includes(e))return;
   const f=Wolke.fern(e.dateien[0]),netz=x=>{if(['Netz','Getrennt','Rechte'].includes(x.name))throw x;console.warn('Regal',e.titel,x)};
-  if(e.jpg&&!e.bild)try{e.bild=await verkleinert(new Blob([await Wolke.ganz(e.jpg)],{type:/png$/i.test(e.jpgName)?'image/png':'image/jpeg'}),640)}catch(x){netz(x)}
-  try{const r=await Kapitel(f,0,true);e.autor=r.autor;if(e.dateien.length===1)e.dauer=r.dauer||0}catch(x){netz(x)}
-  if(!e.bild)try{e.bild=await cover(f)}catch(x){netz(x)}
+  if(e.jpg&&!e.bild&&e.geprueft!==1)try{e.bild=await verkleinert(new Blob([await Wolke.ganz(e.jpg)],{type:/png$/i.test(e.jpgName)?'image/png':'image/jpeg'}),640)}catch(x){netz(x)}
+  try{const r=await Kapitel(f,0,true);e.autor=r.autor;e.genre=r.genre||'';if(e.dateien.length===1)e.dauer=r.dauer||0}catch(x){netz(x);e.genre=e.genre||''}
+  if(!e.bild&&e.geprueft!==1)try{e.bild=await cover(f)}catch(x){netz(x)}
   e.geprueft=1;await regalMerken();regalBald();
  }
 }
@@ -822,7 +823,17 @@ async function coverHolen(v){
  if(!offen()&&$('blattH').hidden)zeichne();
 }
 // Kapitel, Autor und Hörbuch-Kennung einmal pro Datei lesen, auch bei Stücken aus älteren Fassungen
-async function kapitelHolen(v,f){const r=await Kapitel(f||await Speicher.datei(v),v.dauer);v.kapitel=r.kapitel;v.autor=v.autor||r.autor;v.buch=v.buch||r.buch;v.kapStand=1;return r}
+async function kapitelHolen(v,f){const r=await Kapitel(f||await Speicher.datei(v),v.dauer);v.kapitel=r.kapitel;v.autor=v.autor||r.autor;v.genre=r.genre||'';v.buch=v.buch||r.buch;v.kapStand=1;return r}
+// Das Genre-Feld bei Hörbüchern nachtragen, die schon vor Fassung 31 da waren. Ohne Datei auf dem Gerät hilft der Eintrag aus der Dropbox
+async function genreNachholen(){
+ let neu=false;
+ for(const v of videos.filter(v=>buch(v)&&v.genre===undefined))try{
+  if(v.fern){const e=regal.find(e=>e.genre!==undefined&&passtZu(e,v));if(!e)continue;v.genre=e.genre}
+  else v.genre=(await Kapitel(await Speicher.datei(v),0,true)).genre||'';
+  if(videos.includes(v)){await sichern(v);neu=true}
+ }catch(e){console.warn('Genre',v.titel,e)}
+ if(neu&&!offen()&&$('blattH').hidden)zeichne();
+}
 async function kapitelNachholen(){
  let neu=false;
  for(const v of videos.filter(v=>!v.fern&&!v.teile&&v.kapStand!==1))try{if(/\.m4b$/i.test(v.datei))v.typ='audio/mp4';await kapitelHolen(v);if(!videos.includes(v))continue;await sichern(v);neu=true;if(v===jetzt)kapitelZeile(true)}catch(e){console.warn('Kapitel',v.titel,e)}
@@ -908,7 +919,7 @@ async function buchLaden(auf){
    teile.push(q);ab+=a.dauer;
   }
   if(zu){Object.assign(zu,{abschnitte:false,teile,kapitel,dauer:ab,groesse:zu.groesse+summe,ablage:'',name:'',gesehen:false,reiter:'buch'});await sichern(zu);return}
-  const n={id,titel:name,datei:teile[0].datei,groesse:summe,typ:teile[0].typ,dauer:ab,b:0,h:0,ton:true,buch:true,reiter:'buch',autor:x[0].r.autor,teile,kapitel,kapStand:1,bild:'',coverStand:0,platz:videos.some(x=>x.platz!=null)?Math.max(...videos.map(x=>x.platz??-1))+1:undefined,stelle:0,gesehen:false,dazu:Date.now(),zuletzt:0,vtt:''};
+  const n={id,titel:name,datei:teile[0].datei,groesse:summe,typ:teile[0].typ,dauer:ab,b:0,h:0,ton:true,buch:true,reiter:'buch',autor:x[0].r.autor,genre:x[0].r.genre||'',teile,kapitel,kapStand:1,bild:'',coverStand:0,platz:videos.some(x=>x.platz!=null)?Math.max(...videos.map(x=>x.platz??-1))+1:undefined,stelle:0,gesehen:false,dazu:Date.now(),zuletzt:0,vtt:''};
   try{n.bild=await cover(x[0].f);n.coverStand=5}catch(_){}
   n.bild=n.bild||dateien.find(f=>f.ersatzBild)?.ersatzBild||'';
   await sichern(n);videos.push(n);
@@ -1503,7 +1514,7 @@ async function schauNeu(){
 if(!rahmen&&'serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 
 zeichne();
-Speicher.alle().then(l=>{videos=l;if(videos.length&&!imReiter().length)reiter=art(videos.find(musik)||videos[0]);zeichne();coverNachholen().then(kapitelNachholen);
+Speicher.alle().then(l=>{videos=l;if(videos.length&&!imReiter().length)reiter=art(videos.find(musik)||videos[0]);zeichne();coverNachholen().then(kapitelNachholen).then(genreNachholen);
  Speicher.regal().then(r=>{regal=r||[];if(regal.length)zeichne()}).catch(()=>{}).then(()=>{regalAuffrischen();nachDropbox()});
  // nur aufräumen, wenn gerade kein anderes Fenster kopiert
  if(navigator.locks)navigator.locks.request('nachtkino-laden',{ifAvailable:true},async s=>{if(s)await Speicher.aufraeumen(await Speicher.alle())});

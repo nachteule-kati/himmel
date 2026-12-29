@@ -48,7 +48,7 @@ const Kapitel=(()=>{
   for(let i=0;i<n&&p+9<=d.byteLength;i++){const l=d.getUint8(p+8);aus.push({t:u64(d,p)/1e7,n:utf8(new Uint8Array(d.buffer,p+9,Math.min(l,d.byteLength-p-9)))});p+=9+l}
   return aus;
  }
- // knapp: nur Titel, Autor und Dauer, ohne Kapitel. So reichen bei Dateien in der Dropbox wenige kurze Abrufe
+ // knapp: nur Titel, Autor, Genre und Dauer, ohne Kapitel. So reichen bei Dateien in der Dropbox wenige kurze Abrufe
  async function ausMp4(f,knapp){
   const r={kapitel:[],titel:'',autor:'',album:'',nr:0,buch:false},moov=(await kaesten(f,0,f.size)).find(b=>b.n==='moov');if(!moov)return r;
   const teile=await kaesten(f,moov.a,moov.e),spuren=new Map,ziele=[];
@@ -73,7 +73,7 @@ const Kapitel=(()=>{
    const s=n=>wert[n]?utf8(wert[n]).trim():'';
    const z=n=>wert[n]?.length>3?wert[n][2]<<8|wert[n][3]:0;r.album=s('\xa9alb');r.nr=z('trkn')&&z('disk')*10000+z('trkn');
    r.titel=s('\xa9nam')||s('\xa9alb');r.autor=s('\xa9ART')||s('aART');
-   r.buch=wert.stik?.at(-1)===2||/h(ö|oe)rb(u|ü|ue)ch|audio ?book/i.test(s('\xa9gen'));
+   r.genre=s('\xa9gen');r.buch=wert.stik?.at(-1)===2||/h(ö|oe)rb(u|ü|ue)ch|audio ?book/i.test(s('\xa9gen'));
   }
   return r;
  }
@@ -102,7 +102,7 @@ const Kapitel=(()=>{
    }else if(/^(TIT2|TT2|TPE1|TP1|TCON|TCO|TALB|TAL|TRCK|TRK|TPOS|TPA)$/.test(n))wert[n]=text(d);
   }
   const z=x=>parseInt(x)||0,t=z(wert.TRCK||wert.TRK);r.album=wert.TALB||wert.TAL||'';r.nr=t&&z(wert.TPOS||wert.TPA)*10000+t;
-  r.titel=wert.TIT2||wert.TT2||'';r.autor=wert.TPE1||wert.TP1||'';r.buch=/h(ö|oe)rb(u|ü|ue)ch|audio ?book/i.test(wert.TCON||wert.TCO||'');
+  r.titel=wert.TIT2||wert.TT2||'';r.autor=wert.TPE1||wert.TP1||'';r.genre=wert.TCON||wert.TCO||'';r.buch=/h(ö|oe)rb(u|ü|ue)ch|audio ?book/i.test(wert.TCON||wert.TCO||'');
   return r;
  }
  // Ergebnis: Kapitel nach Zeit geordnet, das erste beginnt immer bei 0. Weniger als zwei zählen nicht.
