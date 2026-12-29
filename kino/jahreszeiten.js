@@ -122,7 +122,7 @@ const $=i=>document.getElementById(i);
   }else{
    kante($('suche'),10,12);if(!$('sort').parentNode.hidden)kante($('sort'),10,12);
    document.querySelectorAll('#filter .chip,#plWahl').forEach(e=>kante(e,7,22));
-   document.querySelectorAll('#regal .bild').forEach(e=>kante(e,8,6));
+   document.querySelectorAll('#regal .bild:not(.stapel),#regal .stapel>span').forEach(e=>kante(e,8,6));
    if(!S.hidden){
     // Was hinter dem kleinen Player liegt, bekommt keinen Schnee
     const m=S.getBoundingClientRect();for(let i=f.length;i--;)if((f[i].r?f[i].ky-f[i].r:f[i].y)>m.top-10)f.splice(i,1);

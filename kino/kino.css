@@ -272,15 +272,12 @@ body.mini #lade:not([hidden])~#melde{bottom:calc(172px + var(--u))}
 [data-art=video] .bild{width:128px;height:72px}[data-art=video] .bild img{object-fit:cover}
 .fern .bild img{filter:grayscale(.55);opacity:.62}.fern .name b{opacity:.62}.fern .bild>svg{display:block!important}
 .karte>.holen,.fern .karte>.holen{flex:none;width:28px;height:28px;stroke:currentColor;stroke-width:1.8;color:var(--glut);opacity:.9}
-#wolkeListe .karte>.holen{margin-right:9px}
 .weit{display:flex;align-items:center;gap:10px;margin-top:7px;font-size:14px;color:var(--leise);font-variant-numeric:tabular-nums}
 .weit>i{flex:1;max-width:260px;height:4px;border-radius:2px;background:#2b2f4a;overflow:hidden}
 .weit>i>i{display:block;height:100%;border-radius:2px;background:var(--glut)}
 @media(min-width:700px){.bild{width:76px;height:76px}[data-art=buch] .bild{width:120px;height:120px}[data-art=buch][data-cover=gross] .bild{width:170px;height:170px}[data-art=musik] .breit{width:135px}[data-art=musik][data-cover=gross] .bild{width:120px;height:120px}[data-art=musik][data-cover=gross] .breit{width:213px}[data-art=video] .bild{width:160px;height:90px}}
 #coverFeld{margin-bottom:28px}
 [data-art=musik][data-cover=gross] .name b{-webkit-line-clamp:3}
-#wolkeListe.gemischt li[data-w] .holen{margin-right:28px}
-#wolkeListe.gemischt li[data-id] .holen{margin-right:0}
 /* Begleitheft */
 .heft{display:inline-flex;align-items:center;gap:6px;height:34px;margin-top:8px;padding:0 13px 0 9px;border-radius:17px;box-shadow:inset 0 0 0 1px #3a3e5a;color:var(--glut);font-size:14px;font-weight:600}
 .heft svg{width:19px;height:19px;stroke-width:1.6}
@@ -297,3 +294,61 @@ body.mini #lade:not([hidden])~#melde{bottom:calc(172px + var(--u))}
 .heftText{padding:40px 24px;text-align:center;color:var(--leise)}
 #blatt .hilfe a{color:var(--glut);text-underline-offset:3px}
 #blatt p.rot,#blatt p .rot{color:#ffab93}
+/* Reihen, Genres und Sammlungen */
+#weiterListe,#reiheListe{list-style:none;margin:0;padding:0}
+#weiterListe li,#reiheListe li{display:flex;align-items:center;border-top:1px solid #23263a}
+#weiterListe li:last-child,#reiheListe li:last-child{border-bottom:1px solid #23263a}
+#weiterListe .an b,#reiheListe .an b{color:var(--glut)}
+#weiterKopf,#hierKopf,.gKopf h2{font-size:18px;font-weight:600;line-height:1.3;margin:0 0 10px}
+#weiterFeld:not([hidden])~#hierKopf{margin-top:26px}
+#weiterFeld:not([hidden])+#hierKopf[hidden]+#liste .gKopf:first-child h2{margin-top:26px}
+#liste .gKopf{border:0}
+.gKopf h2{margin-top:26px}#liste .gKopf:first-child h2{margin-top:0}
+.gKopf small{font-size:18px;font-weight:400;color:var(--leise)}
+#liste li:has(+.gKopf){border-bottom:1px solid #23263a}
+#regal.inReihe>:not(#reihe){display:none!important}
+/* Stapel: vorn der Teil, bei dem man gerade ist, dahinter die nächsten */
+#regal .stapel{position:relative;display:block;overflow:visible;background:none;border-radius:0}
+.stapel>span{position:absolute;width:83.300%;height:83.300%;border-radius:7px;overflow:hidden;background:var(--flaeche2);box-shadow:0 0 0 2px var(--nacht);display:grid;place-items:center}
+.stapel>span:last-child{left:0;top:16.700%}
+.stapel>span:nth-last-child(2){left:8.300%;top:8.300%;filter:brightness(.72)}
+.stapel>span:nth-last-child(3){left:16.700%;top:0;filter:brightness(.5)}
+.s2>span:last-child{top:14.500%}.s2>span:nth-last-child(2){left:14.500%;top:0}
+#regal .stapel img{object-fit:cover}
+.karte>.auf{flex:none;width:24px;height:24px;stroke:currentColor;color:var(--glut)}
+#reiheKopf{display:flex;align-items:center;gap:4px;margin:-6px 0 14px}
+#reiheKopf>div{flex:1}
+#reiheZur{flex:none;width:44px;height:52px;margin-left:-14px;display:grid;place-items:center;color:var(--glut)}
+#reiheZur svg{width:26px;height:26px}
+#reiheKopf h2{margin:0;font-weight:300;font-size:26px;line-height:1.2;overflow-wrap:anywhere}
+#reiheKopf p{margin:2px 0 0;font-size:15px;color:var(--leise)}
+#reiheLos{width:100%;min-height:50px;border-radius:25px;font-size:17px;margin-bottom:14px}
+#reiheLos:disabled{opacity:.55}
+.nr{flex:none;min-width:20px;text-align:center;font-size:22px;font-weight:300;color:var(--leise)}
+.an .nr{color:var(--glut)}
+#reiheListe .karte{gap:12px}
+#regal #reiheListe .bild{width:74px;height:74px}
+#regal[data-cover=gross] #reiheListe .bild{width:100px;height:100px}
+.chip.samm{display:inline-flex;align-items:center;gap:8px;color:var(--glut)}
+#filter .samm[aria-pressed=true]{color:var(--nacht);max-width:80%}
+.samm span{overflow:hidden;text-overflow:ellipsis}
+.samm svg{width:19px;height:19px}
+#blatt h4{margin:20px 0 10px;font-size:16px;font-weight:600;color:var(--leise)}
+#blatt .chip small{font-size:15px;font-weight:400}
+#blatt .glut,#blatt .einteilen small{color:var(--glut)}
+#blatt .einteilen small{font-size:15px}
+#blatt .schalter{min-height:64px;border-top:0}
+.schalter span{flex:1}.schalter b{display:block;font-size:17px;line-height:1.3}.schalter small{display:block;font-size:15px;font-weight:400;color:var(--leise);line-height:1.35}
+.schalter>i{flex:none;position:relative;width:52px;height:32px;border-radius:16px;background:#3a3e5a}
+.schalter>i::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:var(--ink);transition:transform .15s}
+.schalter[aria-checked=true]>i{background:var(--glut)}
+.schalter[aria-checked=true]>i::after{background:var(--auf);transform:translateX(20px)}
+#blatt .zaehler{min-height:62px}
+.zaehler span{flex:1}.zaehler b{min-width:44px;text-align:center;font-size:24px;font-weight:400;color:var(--glut)}
+.zaehler button{width:46px;height:46px;border-radius:50%;background:var(--flaeche2);font-size:24px;line-height:1}
+.folgt{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.folgt .bild{width:96px;height:96px;background:var(--flaeche2)}
+.folgt>span:last-child{flex:1}.folgt b{display:block;font-weight:400;font-size:20px;line-height:1.25;color:var(--glut)}.folgt small{display:block;font-size:15px;color:var(--leise)}
+#spReihe{display:none}
+#spieler.hoch #spReihe:not(:empty){display:block;flex:none;margin:4px 22px 0;text-align:center;font-size:16px;line-height:1.3;color:var(--leise)}
+#regal .fern .karte>.auf{opacity:.9}

@@ -1,0 +1,59 @@
+// Reihe, Teil und Genre aus Dateinamen erraten. Was Kati im Menü ändert, geht immer vor (kino.js, einteilung).
+const Reihen=(()=>{
+ const GENRES=['Fantasy','Horror','Krimi','Liebe','Sachbuch','Science-Fiction'];
+ // Bekannte Reihen in Hörreihenfolge. Gibt es ein Buch deutsch und englisch, sind es zwei Reihen. „|“ trennt andere Titel desselben Teils
+ const WISSEN=[
+  ['Cormoran Strike (Deutsch)','Krimi','Der Ruf des Kuckucks','Der Seidenspinner','Die Ernte des Bösen','Weißer Tod','Böses Blut','Das tiefschwarze Herz','Das strömende Grab','Der Tote mit dem Silberzeichen'],
+  ['Cormoran Strike (Englisch)','Krimi',"The Cuckoo's Calling",'The Silkworm','Career of Evil','Lethal White','Troubled Blood','The Ink Black Heart','The Running Grave','The Hallmarked Man'],
+  ['Harry Potter (Englisch)','Fantasy',"Harry Potter and the Philosopher's Stone|Harry Potter and the Sorcerer's Stone",'Harry Potter and the Chamber of Secrets','Harry Potter and the Prisoner of Azkaban','Harry Potter and the Goblet of Fire','Harry Potter and the Order of the Phoenix','Harry Potter and the Half-Blood Prince','Harry Potter and the Deathly Hallows'],
+  ['Harry Potter (Deutsch)','Fantasy','Harry Potter und der Stein der Weisen','Harry Potter und die Kammer des Schreckens','Harry Potter und der Gefangene von Askaban','Harry Potter und der Feuerkelch','Harry Potter und der Orden des Phönix','Harry Potter und der Halbblutprinz','Harry Potter und die Heiligtümer des Todes'],
+  ['The Farseer Trilogy','Fantasy',"Assassin's Apprentice",'Royal Assassin',"Assassin's Quest"],
+  ['The Liveship Traders','Fantasy','Ship of Magic','The Mad Ship|Mad Ship','Ship of Destiny'],
+  ['The Tawny Man','Fantasy',"Fool's Errand",'The Golden Fool|Golden Fool',"Fool's Fate"],
+  ['Fitz and the Fool','Fantasy',"Fool's Assassin","Fool's Quest","Assassin's Fate"],
+  ['Mistborn','Fantasy','Mistborn|The Final Empire|Mistborn: The Final Empire','The Well of Ascension','The Hero of Ages','The Alloy of Law','Shadows of Self','The Bands of Mourning','The Lost Metal'],
+  ['The Stormlight Archive','Fantasy','The Way of Kings','Words of Radiance','Oathbringer','Rhythm of War','Wind and Truth'],
+  ['The Others','Fantasy','Written in Red','Murder of Crows','Vision in Silver','Marked in Flesh','Etched in Bone'],
+  ['Fever','Fantasy','Darkfever','Bloodfever','Faefever','Dreamfever','Shadowfever','Iced','Burned','Feverborn','Feversong','High Voltage','Kingdom of Shadow and Light'],
+  ['Licanius','Fantasy','The Shadow of What Was Lost','An Echo of Things to Come','The Light of All That Falls'],
+  ['Outlander','Liebe','Outlander','Dragonfly in Amber','Voyager','Drums of Autumn','The Fiery Cross','A Breath of Snow and Ashes','An Echo in the Bone',"Written in My Own Heart's Blood",'Go Tell the Bees That I Am Gone'],
+  ['Vergissmeinnicht','Fantasy','Was man bei Licht nicht sehen kann'],
+  ['Wild','Liebe','The Simple Wild','Wild at Heart']
+ ];
+ const EINZELN={Fantasy:['Fairy Tale'],Horror:['It','The Shining','The Stand'],'Science-Fiction':['Project Hail Mary'],Sachbuch:['Conspiracy','Escaping the Rabbit Hole','Fettlogik überwinden','The Clash of Civilizations and the Remaking of World Order','The Misinformation Age','Why Darwin Matters']};
+ // Nur wenn über das Buch selbst nichts bekannt ist
+ const AUTOR={'stephen king':'Horror','robert galbraith':'Krimi','sebastian fitzek':'Krimi','brandon sanderson':'Fantasy','robin hobb':'Fantasy','anne bishop':'Fantasy','karen marie moning':'Fantasy','kerstin gier':'Fantasy','james islington':'Fantasy','j.k. rowling':'Fantasy','andy weir':'Science-Fiction','diana gabaldon':'Liebe','k.a. tucker':'Liebe','michael shermer':'Sachbuch','alexander benesch':'Sachbuch'};
+ const eben=s=>String(s||'').normalize('NFC').replace(/[’‘`´]/g,"'").toLowerCase().replace(/\s+/g,' ').trim();
+ const TITEL=new Map,NAMEN=new Map,GENRE=new Map;
+ for(const[r,g,...t]of WISSEN){NAMEN.set(eben(r),[r,g]);t.forEach((x,i)=>x.split('|').forEach(x=>TITEL.set(eben(x),{r,n:i+1,g})))}
+ for(const g in EINZELN)for(const t of EINZELN[g])GENRE.set(eben(t),g);
+ // Audible-Downloads heißen „Titel_ Untertitel [Nummer].m4b“
+ const roh=s=>String(s||'').normalize('NFC').replace(/\.[a-z0-9]{2,5}$/i,'').replace(/\s*\[[\w-]{8,14}\]\s*$/,'').trim();
+ const klammer=s=>s.replace(/\s*\([^()]*\)\s*$/,'').trim();
+ // Haupttitel ohne Untertitel, für die Anzeige
+ const haupt=s=>roh(s).split('_ ')[0].trim();
+ const TEIL=/^(.{2,60}?),?\s+(Book|Volume|Vol\.|Band|Teil|Buch|Folge)\s+(\d{1,3}(?:[.,]\d)?)$/i;
+ // Unbekannter Titel, aber „Name der Reihe, Book 3“ oder „…, Band 3“ steht im Namen
+ function ausName(s){
+  for(const x of roh(s).split(/_ |: | - /).reverse()){
+   const m=TEIL.exec(klammer(x));if(!m)continue;
+   const n=parseFloat(m[3].replace(',','.')),name=m[1].replace(/[\s,–-]+$/,'').trim(),deutsch=/^(band|teil|buch|folge)$/i.test(m[2]);
+   const b=NAMEN.get(eben(name+(deutsch?' (Deutsch)':' (Englisch)')))||NAMEN.get(eben(name));
+   // Deutsche Ausgabe einer Reihe, die hier sonst englisch ist
+   if(b)return{r:deutsch&&!/\(Deutsch\)$/.test(b[0])&&b[0]!=='Vergissmeinnicht'?b[0]+' (Deutsch)':b[0],n,g:b[1]};
+   return{r:name,n,g:''};
+  }
+ }
+ return{GENRES,haupt,klammer,
+  raten({titel,namen,autor}){
+   const alle=[...namen,titel].filter(Boolean);let f;
+   const stuecke=alle.flatMap(s=>[roh(s),...roh(s).split(/_ |: | - /)].map(x=>eben(klammer(x))));
+   f=stuecke.map(x=>TITEL.get(x)).find(Boolean);
+   f=f?{...f}:alle.map(ausName).find(Boolean)||{r:'',n:0,g:''};
+   // Harry Potter gibt es als Hörspielfassung mit vielen Sprechern und als Lesung. Das sind zwei Reihen
+   if(/^Harry Potter \(/.test(f.r)&&!alle.some(s=>/full[- ]cast|voller besetzung/i.test(s)))f.r=f.r.replace(')',', Lesung)');
+   f.g=f.g||stuecke.map(x=>GENRE.get(x)).find(Boolean)||'';
+   f.g=f.g||String(autor||'').split(/[,;&/]/).map(a=>AUTOR[eben(a)]).find(Boolean)||'';
+   return f;
+  }};
+})();
