@@ -161,7 +161,7 @@ function zeichne(){
  $('reiter').hidden=!alle&&!Wolke.verbunden();$('reiter').innerHTML=Object.entries(REITER).map(([k,t])=>{const z=videos.filter(v=>art(v)===k).length+(k==='buch'?regalRest().length:0);return`<button role="tab" data-r="${k}" aria-selected="${k===reiter}">${t}${z?` <small>${z}</small>`:''}</button>`}).join('');
   const pl=liste();const da0=hier.filter(v=>!v.fern).length,fort=n-da0+(reiter==='buch'?regalRest().length:0);const zahlen=bu?genreZahlen():new Map;if(filter.startsWith('g:')?!zahlen.has(filter.slice(2)):filter!=='alle'&&!pl&&!(FILTER[filter]&&da0&&fort))filter='alle';
  const da=hier.filter(v=>!v.fern&&(!pl||pl.titel.includes(v.id)));
- $('regal').dataset.art=reiter;$('regal').dataset.cover=einst.cover?.[reiter]||'mittel';$('coverFeld').hidden=reiter==='video';$('coverWahl').value=einst.cover?.[reiter]||'mittel';const imRegal=reiter==='buch'?regalRest().length:0;$('leiste').hidden=!n&&imRegal<3;const viele=n+imRegal>2;$('sucheZeile').hidden=!sucheAuf;$('bLupe').hidden=!viele&&!sucheAuf;$('bLupe').setAttribute('aria-expanded',sucheAuf);if(sucheAuf)$('leiste').hidden=false;$('filter').hidden=!n&&!imRegal||sucheAuf&&filter==='alle';
+ $('regal').dataset.art=reiter;$('regal').dataset.cover=einst.cover?.[reiter]||'mittel';$('coverFeld').hidden=reiter==='video';$('coverWahl').value=einst.cover?.[reiter]||'mittel';const imRegal=reiter==='buch'?regalRest().length:0;$('leiste').hidden=!n&&imRegal<3;const viele=n+imRegal>2;$('sucheZeile').hidden=!sucheAuf;$('bLupe').hidden=!alle&&!regalRest().length&&!sucheAuf;$('bLupe').setAttribute('aria-expanded',sucheAuf);if(sucheAuf)$('leiste').hidden=false;$('filter').hidden=!n&&!imRegal||sucheAuf&&filter==='alle';
  sortZeigen();if(jetzt)$('bHeft').hidden=!hefteZu(jetzt).length;
  const chip=(k,t,z)=>`<button class="chip" data-f="${k}" aria-pressed="${k===filter}">${t}${z===undefined?'':' '+z}</button>`;
  const grund=(fort&&da0?chip('da',FILTER.da[0])+chip('box',imRegal||hier.some(v=>v.fern&&inBox(v))?FILTER.box[0]:'Nicht auf dem '+GERAET):'')+(n+imRegal?chip('alle','Alle'):''),wahl=pl?pl.name:filter.startsWith('g:')?genreName(filter.slice(2))+' '+zahlen.get(filter.slice(2)):'';
@@ -192,9 +192,9 @@ function zeichne(){
  $('listKopf').hidden=!voll||!!pl||!sortDa&&(!bu||nachGenre||!oben&&!unten.length);
  $('ziehTipp').hidden=!sichtbar||sichtbar.length<2||lies('gezogen',false);
  reiheZeichnen();
- const e=$('leer');e.hidden=n>0&&l.length>0;e.className=n?'kein':'';
+ const e=$('leer');e.hidden=n>0&&l.length>0;e.className=n||$('suche').value.trim()?'kein':'';
  if(n&&pl&&!hierIn(pl))e.innerHTML='Hier ist noch nichts drin. Tippe auf „Titel auswählen“.';
- else if(n){const w=$('suche').value.trim().toLowerCase(),x=Object.entries(REITER).map(([k,t])=>[k,t,k===reiter||!w?0:videos.filter(v=>art(v)===k&&sucht(v,w)).length]).filter(x=>x[2]);e.innerHTML='Hier nichts gefunden.'+x.map(([k,t,z])=>`<br><button class="chip" data-r="${k}">${z} Treffer bei ${t}</button>`).join('')}
+ else if(n||$('suche').value.trim()){const w=$('suche').value.trim().toLowerCase(),x=Object.entries(REITER).map(([k,t])=>[k,t,k===reiter||!w?0:videos.filter(v=>art(v)===k&&sucht(v,w)).length]).filter(x=>x[2]);e.innerHTML='Hier nichts gefunden.'+x.map(([k,t,z])=>`<br><button class="chip" data-r="${k}">${z} Treffer bei ${t}</button>`).join('')}
  else if(alle)e.innerHTML=reiter==='buch'?'<h2>So kommen deine Hörbücher hierher</h2><ol class="hilfe"><li><b>Eine Datei pro Buch</b><span>M4B, M4A und MP3 gehen. Kapitel, Autor und Bild liest die App aus der Datei.</span></li><li><b>Viele Dateien pro Buch, zum Beispiel von CD</b><span>Öffne diesen Reiter, tippe auf „+“ und wähle alle Dateien des Buchs auf einmal aus. Die App macht daraus ein Hörbuch, und jede Datei wird ein Kapitel.</span></li></ol>':'<p class="kein">Hier ist noch nichts. Tippe oben rechts auf „+“.</p>';
  else e.innerHTML='<h2>So kommen deine Videos in die App</h2>'+hilfe()+'<button class="chip" data-sich>Sicherung einspielen</button>';
  regalZeichnen(unten);if(dort.length&&(!n||!l.length&&!pl))e.hidden=true;
