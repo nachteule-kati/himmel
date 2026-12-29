@@ -30,6 +30,8 @@ const Reihen=(()=>{
  // Audible-Downloads heißen „Titel_ Untertitel [Nummer].m4b“
  const roh=s=>String(s||'').normalize('NFC').replace(/\.[a-z0-9]{2,5}$/i,'').replace(/\s*\[[\w-]{8,14}\]\s*$/,'').trim();
  const klammer=s=>s.replace(/\s*\([^()]*\)\s*$/,'').trim();
+ // Nur der Buchtitel, ohne „(Full-Cast Edition)“, „- Gesprochen von …“ und „, Book 1“
+ const blank=s=>klammer(s).replace(/\s*[-.,]?\s*Gesprochen von .*$/i,'').replace(/,\s*(Book|Band|Teil|Buch)\s+\d+$/i,'').trim();
  // Haupttitel ohne Untertitel, für die Anzeige
  const haupt=s=>roh(s).split('_ ')[0].trim();
  const TEIL=/^(.{2,60}?),?\s+(Book|Volume|Vol\.|Band|Teil|Buch|Folge)\s+(\d{1,3}(?:[.,]\d)?)$/i;
@@ -44,14 +46,15 @@ const Reihen=(()=>{
    return{r:name,n,g:''};
   }
  }
- return{GENRES,haupt,klammer,
+ return{GENRES,haupt,klammer:blank,
   raten({titel,namen,autor}){
    const alle=[...namen,titel].filter(Boolean);let f;
-   const stuecke=alle.flatMap(s=>[roh(s),...roh(s).split(/_ |: | - /)].map(x=>eben(klammer(x))));
+   // Hinter dem Haupttitel meint „Mistborn, Book 3“ die Reihe und nicht das Buch „Mistborn“
+   const stuecke=alle.flatMap(s=>[roh(s),...roh(s).split(/_ |: | - /)].map((x,i)=>eben(i<2?blank(x):klammer(x))));
    f=stuecke.map(x=>TITEL.get(x)).find(Boolean);
    f=f?{...f}:alle.map(ausName).find(Boolean)||{r:'',n:0,g:''};
-   // Harry Potter gibt es als Hörspielfassung mit vielen Sprechern und als Lesung. Das sind zwei Reihen
-   if(/^Harry Potter \(/.test(f.r)&&!alle.some(s=>/full[- ]cast|voller besetzung/i.test(s)))f.r=f.r.replace(')',', Lesung)');
+   // Harry Potter gibt es mit vielen Sprechern und als Lesung, auf Deutsch sogar zwei (Rufus Beck steht im Titel, Felix von Manteuffel nicht). Jede Fassung ist eine eigene Reihe
+   if(/^Harry Potter \(/.test(f.r)&&!alle.some(s=>/full[- ]cast|voller besetzung/i.test(s)))f.r=f.r.replace(')',alle.some(s=>/rufus beck/i.test(s))?', Rufus Beck)':', Lesung)');
    f.g=f.g||stuecke.map(x=>GENRE.get(x)).find(Boolean)||'';
    f.g=f.g||String(autor||'').split(/[,;&/]/).map(a=>AUTOR[eben(a)]).find(Boolean)||'';
    return f;
