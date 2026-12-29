@@ -316,7 +316,7 @@ function seitLos(e){
  setTimeout(()=>{r.transition=r.transform=r.opacity='';if(offeneReihe)reiheZu()},150);
 }
 function seitWischen(an){
- document.body.classList.toggle('inReihe',an);if(an===seitAn)return;seitAn=an;const f=an?'addEventListener':'removeEventListener';
+ if(an===seitAn)return;seitAn=an;const f=an?'addEventListener':'removeEventListener';
  document[f]('touchstart',seitStart,{passive:true});document[f]('touchmove',seitZug,{passive:false});document[f]('touchend',seitLos);document[f]('touchcancel',seitLos);
 }
 // Nach dem Wischen soll das Buch unter dem Finger nicht auch noch starten
@@ -396,6 +396,47 @@ $('plWahl').onclick=()=>titelWaehlen(liste());
 $('plMehr').onclick=()=>playlistMenue(liste());
 function wechsleReiter(k){reiter=k;filter='alle';offeneReihe='';merk('reiter',k);zeichne()}
 $('reiter').onclick=$('leer').onclick=e=>{if(e.target.closest('[data-sich]')){sicherungBlatt();return}const b=e.target.closest('[data-r]');if(b?.dataset.r==='lesen')lesenBlatt();else if(b)wechsleReiter(b.dataset.r)};
+// Im Hauptmenü wischt man zwischen Musik, Videos und Hörbüchern hin und her. Ist ein Genre oder eine Playlist gewählt, führt „nach rechts“ erst zurück zu „Alle“.
+// Bewegt werden nur die sichtbaren Zeilen, bei 270 Büchern wäre die ganze Liste zu schwer. Quer scrollt hier nichts (touch-action im CSS), darum genügt passives Zuhören
+{
+ let w=null,ende=0;const rollte={};
+ const teile=()=>[...$('regal').querySelectorAll('#leiste,#plKopf,#weiterKopf,.kopfZeile,li,#leer,#ziehTipp')].filter(e=>{if(e.parentElement.closest('#leer'))return false;const r=e.getBoundingClientRect();return r.height&&r.bottom>0&&r.top<innerHeight});
+ const ziel=d=>{
+  if(d>0&&/^(g:|l:)/.test(filter))return'alle';
+  const r=Object.keys(REITER);return r[r.indexOf(reiter)+(d<0?1:-1)];
+ };
+ const stell=(l,d,k)=>l.forEach(e=>{e.style.transform=d?`translateX(${d}px)`:'';e.style.opacity=k==null?'':k});
+ const los=(l,d,zurueck)=>{stell(l,0);if(d&&!ruhig.matches)l.forEach(e=>e.animate([{transform:`translateX(${d}px)`,opacity:zurueck?.9:.25},{transform:'none',opacity:1}],{duration:190,easing:'ease-out'}))};
+ const ruhig=matchMedia('(prefers-reduced-motion:reduce)');
+ document.addEventListener('touchstart',e=>{
+  if(w?.an)los(w.l,0);w=null;
+  if(offeneReihe||zug||e.touches.length>1||$('reiter').hidden||!$('blattH').hidden||offen()||Heft.offen()||e.target.closest?.('#spieler,#lade,#filter,#sucheZeile,select'))return;
+  const t=e.touches[0];w={x:t.clientX,y:t.clientY,d:0,an:false,t:e.timeStamp};
+ },{passive:true});
+ document.addEventListener('touchmove',e=>{
+  if(!w)return;if(zug||e.touches.length>1){if(w.an)los(w.l,0);w=null;return}
+  const t=e.touches[0],d=t.clientX-w.x,dy=t.clientY-w.y;
+  if(!w.an){
+   if(Math.abs(d)<12&&Math.abs(dy)<12)return;
+   if(Math.abs(d)<Math.abs(dy)*1.5){w=null;return}
+   w.an=true;w.l=teile();
+  }
+  // Wo es nicht weitergeht, gibt die Liste nur ein kleines Stück nach
+  w.d=d;const geht=ziel(d),x=geht?d*.55:d*.14;stell(w.l,x,geht?1-Math.min(.55,Math.abs(d)/innerWidth*.9):1);
+ },{passive:true});
+ const fertig=e=>{
+  const v=w;w=null;if(!v?.an)return;ende=Date.now();
+  const k=ziel(v.d),weit=Math.abs(v.d),schnell=weit/Math.max(1,e.timeStamp-v.t)>.35&&weit>35;
+  if(e.type==='touchcancel'||!k||weit<Math.min(100,innerWidth*.25)&&!schnell){los(v.l,v.d*(k?.55:.14),true);return}
+  stell(v.l,0);
+  if(k==='alle'){filter='alle';zeichne();scrollTo(0,0)}
+  else{rollte[reiter]=scrollY;wechsleReiter(k);scrollTo(0,rollte[k]||0)}
+  los(teile(),v.d<0?70:-70);
+ };
+ document.addEventListener('touchend',fertig);document.addEventListener('touchcancel',fertig);
+ // Nach dem Wischen soll das Buch unter dem Finger nicht auch noch starten
+ document.addEventListener('click',e=>{if(Date.now()-ende<400){e.preventDefault();e.stopImmediatePropagation()}},true);
+}
 function lesenBlatt(){
  blatt('<h3>Hier ziehen bald deine Bücher ein</h3><p>Dann liest du deine EPUBs direkt im Nachtkino, und die App merkt sich, wo du warst.</p><div class="zwei"><button class="haupt" data-n>Bis bald</button></div>');
  $('blatt').onclick=e=>{if(e.target.closest('[data-n]'))blattZu()};
