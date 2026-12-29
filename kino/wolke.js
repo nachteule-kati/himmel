@@ -1,4 +1,5 @@
-// Dropbox: Anmeldung (OAuth mit PKCE, ohne Geheimnis im Code), Ordner und Dateien auflisten. Nur lesend.
+// Dropbox: Anmeldung (OAuth mit PKCE, ohne Geheimnis im Code), Ordner und Dateien auflisten.
+// Geschrieben und gelöscht wird ausschließlich im Ordner /Sicherung und nur bei Dateien mit den Namen aus ERLAUBT.
 // Geladen wird in speicher.js. Der Zugang liegt nur auf diesem Gerät (kino_wolke) und kommt nicht in die Sicherung.
 const Wolke=(()=>{
  const LAGER='kino_wolke',API='https://api.dropboxapi.com/';
@@ -55,7 +56,42 @@ const Wolke=(()=>{
    }catch(x){if(mal>3||x.name==='Getrennt'||x.name==='Rechte')throw x.name==='Getrennt'||x.name==='Rechte'?x:fehler('Netz',x.message);await pause(400*(mal+1))}
   }
  }
+ const SICHER='/Sicherung/',ERLAUBT=/^(Nachtkino-Sicherung \d{4}-\d\d-\d\d [A-Za-z]+|Hörstellen)\.json$/;
+ const pfad=name=>{if(!ERLAUBT.test(name))throw fehler('Name','Unerlaubter Dateiname: '+name);return SICHER+name};
+ // Kopfzeilen dürfen nur ASCII enthalten
+ const kopf=o=>JSON.stringify(o).replace(/[\u007f-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
+ const ohneRecht=()=>{w.schreiben=false;merke();return fehler('Schreibrecht','Der Dropbox fehlt noch das Schreibrecht.')};
  return{
+  // Schreibrecht gibt es erst nach dem Häkchen bei files.content.write und neuem Verbinden
+  schreibt:()=>!!w.refresh&&w.schreiben!==undefined&&w.schreiben!==false,
+  // rev: nur überschreiben, wenn die Datei noch diese Fassung hat ('' = es darf noch keine geben), ohne rev immer. false: Inzwischen hat ein anderes Gerät geschrieben
+  async schreib(name,text,rev){
+   const arg={path:pfad(name),mode:rev===undefined?'overwrite':rev?{'.tag':'update',update:rev}:'add',strict_conflict:rev!==undefined,autorename:false,mute:true},body=new Blob([text],{type:'application/octet-stream'});
+   for(let mal=0;;mal++){
+    let r;try{r=await fetch('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{Authorization:'Bearer '+await token(mal===1),'Content-Type':'application/octet-stream','Dropbox-API-Arg':kopf(arg)},body})}
+    catch(x){if(x.name==='Getrennt'||mal>3)throw x.name==='Getrennt'?x:fehler('Netz','Keine Verbindung zur Dropbox.');await pause(700*(mal+1));continue}
+    if(r.ok)return r.json();
+    const t=await r.text().catch(()=>'');
+    if(/missing_scope/.test(t))throw ohneRecht();
+    if(r.status===409&&/conflict/.test(t)&&rev!==undefined)return false;
+    if(/insufficient_space/.test(t))throw fehler('Voll','Deine Dropbox ist voll.');
+    if((r.status===401&&mal<2)||((r.status===429||r.status>=500)&&mal<4)){await pause(r.status===401?0:1000*(mal+1));continue}
+    throw fehler('Dropbox','Die Dropbox meldet einen Fehler ('+r.status+').');
+   }
+  },
+  // null: gibt es noch nicht. Ist die Fassung gleich geblieben (rev), kommt kein Text mit
+  async lies(name,rev){
+   let m;try{m=await ruf('files/get_metadata',{path:pfad(name)})}catch(x){if(x.name==='Weg')return null;throw x}
+   if(m.rev===rev)return{rev};
+   links.delete(m.id);return{rev:m.rev,text:new TextDecoder().decode(await stueck(m.id))};
+  },
+  async sicherungen(){
+   let l;try{l=await liste('/Sicherung',false)}catch(x){if(x.name==='Weg')return[];throw x}
+   return l.filter(e=>e['.tag']==='file'&&ERLAUBT.test(e.name.normalize())&&/^Nachtkino/.test(e.name)).map(e=>({id:e.id,name:e.name,size:e.size,tag:e.name.slice(20,30),geraet:e.name.slice(31,-5)})).sort((a,b)=>a.tag<b.tag?1:a.tag>b.tag?-1:a.geraet.localeCompare(b.geraet));
+  },
+  loescheSicherung:name=>ruf('files/delete_v2',{path:pfad(name)}),
+  // Neu verbinden, ohne die alte Verbindung vorher zu verlieren. Ein angefangener Versuch gilt weiter
+  erneuere(){if(!w.pruef){w.pruef=b64(crypto.getRandomValues(new Uint8Array(48)));merke()}return this.adresse()},
   ganz:id=>stueck(id),
   // Sieht für die Leser von Kapiteln und Covern aus wie eine Datei, holt aber nur die Stellen, die sie ansehen
   fern(d){
@@ -81,15 +117,16 @@ const Wolke=(()=>{
   async schliesseAb(code){
    const r=await marke({grant_type:'authorization_code',code,client_id:w.key,code_verifier:w.pruef}),d=await r.json().catch(()=>({}));
    if(!r.ok||!d.refresh_token)throw fehler('Code',d.error==='invalid_grant'?'Der Code passt nicht oder ist abgelaufen. Hol dir über „Dropbox öffnen“ einen neuen.':'Die Dropbox hat abgelehnt: '+(d.error_description||d.error||r.status));
-   w.refresh=d.refresh_token;zugang=d.access_token;bis=Date.now()+Math.max(60,d.expires_in-3600)*1000;delete w.pruef;delete w.verloren;merke();
+   w.refresh=d.refresh_token;zugang=d.access_token;bis=Date.now()+Math.max(60,d.expires_in-3600)*1000;delete w.pruef;delete w.verloren;
+   w.schreiben=typeof d.scope==='string'?/\bfiles\.content\.write\b/.test(d.scope):null;merke();
   },
   vonVorn(){delete w.pruef;merke()},
-  async trenne(){try{await ruf('auth/token/revoke',null)}catch(_){}delete w.refresh;delete w.pruef;delete w.verloren;zugang='';merke()},
+  async trenne(){try{await ruf('auth/token/revoke',null)}catch(_){}delete w.refresh;delete w.pruef;delete w.verloren;delete w.schreiben;zugang='';merke()},
   ordner:k=>w.ordner[k]||null,
   setzeOrdner(k,o){w.ordner[k]=o;merke()},
   // Für die Sicherung: Schlüssel und Ordner, aber nie der Zugang selbst
   sicherung:()=>w.key?{key:w.key,ordner:w.ordner}:undefined,
-  einspielen(s){if(!s||typeof s.key!=='string'||w.key)return;w.key=s.key;for(const k in s.ordner||{})if(typeof s.ordner[k]?.id==='string'&&typeof s.ordner[k].name==='string')w.ordner[k]={id:s.ordner[k].id,name:s.ordner[k].name};merke()},
+  einspielen(s){if(!s||typeof s.key!=='string'||w.key&&w.key!==s.key)return;w.key=s.key;for(const k in s.ordner||{})if(!w.ordner[k]&&typeof s.ordner[k]?.id==='string'&&typeof s.ordner[k].name==='string')w.ordner[k]={id:s.ordner[k].id,name:s.ordner[k].name};merke()},
   async unterordner(id){return(await liste(id,false)).filter(e=>e['.tag']==='folder').map(e=>({id:e.id,name:e.name})).sort((a,b)=>a.name.localeCompare(b.name,'de',{numeric:true}))},
   // Alle Dateien im Ordner und in seinen Unterordnern. ort ist der Unterordner, leer heißt direkt im Ordner
   async dateien(id){
