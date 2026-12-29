@@ -25,4 +25,5 @@ Adresse: https://nachteule-kati.github.io/himmel/kino/
 - Suche: Die Lupe öffnet `#sucheZeile` (`sucheAuf`), „Fertig“ leert und schließt sie. Solange „Alle“ gilt, sind die Filter dabei ausgeblendet.
 - Die Sortierung steht neben der ersten Überschrift der Liste (`#sortFeld` wandert zwischen `#listKopf` und `#wolkeKopf`). Das echte Auswahlfeld liegt durchsichtig über dem Text.
 - Glasoptik: nur Verläufe und Kanten, absichtlich ohne `backdrop-filter`, das würde mit dem Schnee zusammen Leistung kosten. Schnee bleibt auf den Knöpfen liegen (`messen` in `jahreszeiten.js`).
+- App-Icon: `icon-180.png` und `icon-512.png`, Katis Gemini-Eule mit Play-Knopf. Auf dem iPhone ändert sich das Icon nur, wenn die App neu zum Homescreen kommt, und jedes Icon hat eigenen Speicher. Bei einem neuen Bild das `?v=` an den Icons in `index.html` und `manifest.json` hochzählen.
 - Schriften: Jost, für den Namen Quicksand, für den Spruch Caveat (auf lateinische Zeichen verkleinert), alle SIL Open Font License (`schrift-LICENSE.txt`).
