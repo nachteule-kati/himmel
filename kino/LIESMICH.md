@@ -29,3 +29,13 @@ Adresse: https://nachteule-kati.github.io/himmel/kino/
 - Glasoptik: nur Verläufe und Kanten, absichtlich ohne `backdrop-filter`, das würde mit dem Schnee zusammen Leistung kosten. Schnee bleibt auf den Knöpfen liegen (`messen` in `jahreszeiten.js`), dort absichtlich flach. Der Schneemann steht unten rechts, weil links die Cover sind. `#zeitraffer` an der Adresse lässt ihn zum Testen schneller wachsen.
 - App-Icon: `icon-180.png` und `icon-512.png`, Katis Gemini-Eule mit Play-Knopf. Auf dem iPhone ändert sich das Icon nur, wenn die App neu zum Homescreen kommt, und jedes Icon hat eigenen Speicher. Bei einem neuen Bild das `?v=` an den Icons in `index.html` und `manifest.json` hochzählen.
 - Schriften: Jost, für den Namen Quicksand, für den Spruch Caveat (auf lateinische Zeichen verkleinert), alle SIL Open Font License (`schrift-LICENSE.txt`).
+
+## Stand am 29.12.2026 (Fassung 42) und was offen ist
+
+- Umzug aufs Eulen-Icon am iPhone steht noch aus: Die alte Homescreen-App (Mond-Icon) hat alle Downloads (rund 14 GB) und bleibt, bis die neue fertig ist. Reihenfolge: im Mond frische Sicherung als Datei, App in Safari neu zum Homescreen, in der neuen App Datei einspielen (App key und Ordner kommen mit), Dropbox mit neuem Code verbinden, Bücher laden, erst dann den Mond löschen. Solange beide verbunden sind, schreiben sie dieselbe Tagessicherung.
+- Am Windows-Laptop zeigt die installierte App teils noch das Mond-Icon (Browser oder Windows merkt sich das alte Bild).
+- Nächstes Vorhaben: EPUBs lesen unter „Bücher“. Erst Designvorschlag (Leser mit Nachtmodus, Schriftgröße, Inhaltsverzeichnis, gemerkte Stelle; Quelle ein Ordner in der Dropbox), dann mit drei bis fünf EPUBs aus Katis Calibre (MacBook) testen. Mit einer Auswahl anfangen, nicht mit allen über 1500.
+- Harry Potter auf Englisch mit verschiedenen Sprechern (Stephen Fry, Jim Dale) käme bisher in denselben Stapel „Lesung“. Welche Sprecher Kati hat, ist noch offen.
+- Die Eule könnte blinzeln, dafür fehlt ein zweites Bild mit geschlossenen Augen.
+- Ideen von früher: „Eingeschlafen?“-Knopf, sanft wieder einsteigen und Sprünge zurücknehmen, Lesezeichen.
+- Nach jeder Änderung prüfen, ob `fassung.txt` online die neue Zahl zeigt. Vor größeren Änderungen am Aussehen erst einen Entwurf zeigen.
