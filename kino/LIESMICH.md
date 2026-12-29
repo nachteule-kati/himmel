@@ -21,7 +21,7 @@ Adresse: https://nachteule-kati.github.io/himmel/kino/
 - `kurz` zeigt bei Audible-Dateien („Titel_ Untertitel“) nur den Titel, `v.titel` bleibt unverändert.
 - Filter über der Liste (bei Hörbüchern stehen Playlists und Genres hinter „Sammlungen“): Runtergeladen, Dropbox, Alle und Playlists (ohne Zahlen, damit die Zeile passt; eine Zeile, seitlich wischbar). Angefangen, neu und gehört gibt es nur als Sortierung (`SORT`, `STANDSORT`). Titel ohne Download (`v.fern`) stehen im Abschnitt „In der Dropbox“ (`dortAuswahl`), nur in Playlists bleiben sie an ihrem Platz.
 - Über der Liste stehen nur Kopfzeile, Reiter und Filter. Das große Cover gibt es nur im Player.
-- Kopfzeile: Lupe links, Plus rechts, in der Mitte Name, Eule (`eule.webp`, Katis Bild von Gemini, 264 px hoch, angezeigt mit 70) und Spruch. Die Größe der Eule steht in `kino.css` bei `#eule`.
+- Kopfzeile: Lupe links, Plus rechts, in der Mitte Name, Eule (`eule.webp`, Katis Bild von Gemini, 264 px hoch, angezeigt mit 70) und Spruch. Die Größe der Eule steht in `kino.css` bei `#eule`, der Abstand nach oben in `--k` (auf iPhones mit Kamerainsel absichtlich knapp darunter).
 - Suche: Die Lupe öffnet `#sucheZeile` (`sucheAuf`), „Fertig“ leert und schließt sie. Solange „Alle“ gilt, sind die Filter dabei ausgeblendet.
 - Die Sortierung steht neben der ersten Überschrift der Liste (`#sortFeld` wandert zwischen `#listKopf` und `#wolkeKopf`). Das echte Auswahlfeld liegt durchsichtig über dem Text.
 - Glasoptik: nur Verläufe und Kanten, absichtlich ohne `backdrop-filter`, das würde mit dem Schnee zusammen Leistung kosten. Schnee bleibt auf den Knöpfen liegen (`messen` in `jahreszeiten.js`).

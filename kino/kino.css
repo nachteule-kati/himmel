@@ -15,14 +15,16 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-l
 .weg{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 button svg{width:22px;height:22px;flex:none}
 
+/* --k: Beginn der Kopfzeile. Bei iPhones mit Kamerainsel oder Kerbe rückt sie 10 px in den sicheren Rand hinein, bleibt aber unter Insel und Uhr */
+:root{--k:max(min(8px + var(--o),30px),var(--o) - 10px)}
 /* Glas: nur Verlauf und Kanten, kein echter Weichzeichner. Der würde mit dem Schnee zusammen Leistung kosten */
 .rundKnopf,#reiter button,#filter .chip,#sucheZeile label{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.045));box-shadow:inset 0 0 0 1px rgba(255,255,255,.17),inset 0 1.500px 0 rgba(255,255,255,.2),0 5px 14px rgba(0,0,0,.35)}
-#kopf{position:relative;display:flex;flex-direction:column;align-items:center;max-width:760px;margin:0 auto;padding:calc(8px + var(--o)) var(--r) 0 var(--l);text-align:center}
+#kopf{position:relative;display:flex;flex-direction:column;align-items:center;max-width:760px;margin:0 auto;padding:var(--k) var(--r) 0 var(--l);text-align:center}
 h1{font-family:Name,Jost,system-ui,sans-serif;font-weight:600;font-size:30px;line-height:36px;margin:0}
 #eule{display:block;height:70px;width:auto;margin-top:2px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;pointer-events:none}
 .rundKnopf{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:var(--glut)}
 .rundKnopf svg{width:23px;height:23px;stroke-width:1.7}
-#bLupe,#bPlus{position:absolute;top:calc(12px + var(--o))}
+#bLupe,#bPlus{position:absolute;top:calc(4px + var(--k))}
 #bLupe{left:var(--l)}#bPlus{right:var(--r)}
 .haupt{background:var(--glut);color:var(--auf);font-weight:600}
 .rund{fill:#1c1f30;stroke:none}.licht{fill:var(--glut);stroke:none}
