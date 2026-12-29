@@ -121,7 +121,7 @@ const $=i=>document.getElementById(i);
    kreis($('bPlay'),11);
   }else{
    // Auf den Knöpfen oben bleibt der Tiefschnee flach, sonst verschwinden Spruch und Uhr dahinter
-   document.querySelectorAll('#reiter button,#sucheZeile label').forEach(e=>kante(e,7,23,6));kreis($('bLupe').hidden?null:$('bLupe'),6,1,.2);kreis($('bPlus'),6,1,.2);
+   document.querySelectorAll('#reiter button,#sucheZeile label').forEach(e=>kante(e,7,17,5));kreis($('bLupe').hidden?null:$('bLupe'),6,1,.2);kreis($('bPlus'),6,1,.2);
    document.querySelectorAll('#filter .chip,#plWahl').forEach(e=>kante(e,6,18,6));
    document.querySelectorAll('#regal .bild:not(.stapel),#regal .stapel>span').forEach(e=>kante(e,8,6));
    if(!S.hidden){

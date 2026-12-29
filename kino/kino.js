@@ -14,7 +14,9 @@ const groesse=b=>b>=1e9?(b/1e9).toLocaleString('de',{maximumFractionDigits:1})+'
 const GERAET=iOS?'Handy':'Gerät';
 const anteil=v=>v.dauer?Math.min(1,v.stelle/v.dauer):0;
 // Reiter: Musik oder Videos. v.reiter ist Katis eigene Zuordnung, sonst entscheidet die Datei
-const REITER={musik:'Musik',buch:'Hörbücher',video:'Videos'};
+const REITER={musik:'Musik',video:'Videos',buch:'Hörbücher'};
+// Symbole der Knöpfe oben. „lesen“ ist noch kein richtiger Reiter, dort kommen später die EPUBs hin
+const SYMBOL={musik:'<path d="M9 18V5.500L19.500 3.500V16"/><path d="M9 9L19.500 7"/><circle cx="6.300" cy="18" r="2.700" class="voll"/><circle cx="16.800" cy="16" r="2.700" class="voll"/>',video:'<rect x="2.500" y="4.500" width="19" height="15" rx="3.200"/><path d="M10 8.800v6.400l5.400-3.200z" class="voll"/>',buch:'<path d="M3.700 13V11a8.300 8.300 0 0 1 16.600 0v2"/><rect x="1.600" y="12.300" width="3.900" height="6.700" rx="1.700" class="voll"/><rect x="18.500" y="12.300" width="3.900" height="6.700" rx="1.700" class="voll"/><path d="M12 11.600c-1.200-1-2.600-1.300-4.200-1.100v9c1.600-.2 3 .1 4.200 1.100 1.200-1 2.600-1.300 4.200-1.100v-9c-1.600-.2-3 .1-4.200 1.100zM12 11.600v9"/>',lesen:'<path d="M12 6.500C10 5 7 4.500 3 5v13.500c4-.5 7 0 9 1.500 2-1.500 5-2 9-1.500V5c-4-.5-7 0-9 1.500zM12 6.500V20"/><path d="M6 9.200c1.200 0 2.200.2 3.200.6M6 12.400c1.200 0 2.200.2 3.200.6M18 9.200c-1.200 0-2.200.2-3.200.6M18 12.400c-1.200 0-2.200.2-3.200.6"/>'};
 const art=v=>v.reiter||(v.buch||/\.m4b$/i.test(v.datei)?'buch':v.ton?'musik':'video');
 const musik=v=>art(v)==='musik',buch=v=>art(v)==='buch',hoer=v=>art(v)!=='video';
 const begonnen=v=>!v.gesehen&&v.stelle>5;
@@ -158,7 +160,7 @@ function zeichne(){
  clearTimeout(regalT);regalT=0;
  const alle=videos.length;
  const hier=imReiter(),n=hier.length,bu=reiter==='buch';if(bu)serienBauen();if(offeneReihe&&(!bu||!serien.has(offeneReihe)))offeneReihe='';
- $('reiter').hidden=!alle&&!Wolke.verbunden();$('reiter').innerHTML=Object.entries(REITER).map(([k,t])=>{const z=videos.filter(v=>art(v)===k).length+(k==='buch'?regalRest().length:0);return`<button role="tab" data-r="${k}" aria-selected="${k===reiter}">${t}${z?` <small>${z}</small>`:''}</button>`}).join('');
+ $('reiter').hidden=!alle&&!Wolke.verbunden();$('reiter').innerHTML=Object.entries(REITER).map(([k,t])=>{return`<button role="tab" data-r="${k}" aria-selected="${k===reiter}"><svg viewBox="0 0 24 24">${SYMBOL[k]}</svg><span>${t}</span></button>`}).join('')+`<button role="tab" data-r="lesen" aria-selected="false" aria-haspopup="dialog"><svg viewBox="0 0 24 24">${SYMBOL.lesen}</svg><span>Bücher</span></button>`;
   const pl=liste();const da0=hier.filter(v=>!v.fern).length,fort=n-da0+(reiter==='buch'?regalRest().length:0);const zahlen=bu?genreZahlen():new Map;if(filter.startsWith('g:')?!zahlen.has(filter.slice(2)):filter!=='alle'&&!pl&&!(FILTER[filter]&&da0&&fort))filter='alle';
  const da=hier.filter(v=>!v.fern&&(!pl||pl.titel.includes(v.id)));
  $('regal').dataset.art=reiter;$('regal').dataset.cover=einst.cover?.[reiter]||'mittel';$('coverFeld').hidden=reiter==='video';$('coverWahl').value=einst.cover?.[reiter]||'mittel';const imRegal=reiter==='buch'?regalRest().length:0;$('leiste').hidden=!n&&imRegal<3;const viele=n+imRegal>2;$('sucheZeile').hidden=!sucheAuf;$('bLupe').hidden=!alle&&!regalRest().length&&!sucheAuf;$('bLupe').setAttribute('aria-expanded',sucheAuf);if(sucheAuf)$('leiste').hidden=false;$('filter').hidden=!n&&!imRegal||sucheAuf&&filter==='alle';
@@ -354,7 +356,11 @@ $('filter').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filter=b.data
 $('plWahl').onclick=()=>titelWaehlen(liste());
 $('plMehr').onclick=()=>playlistMenue(liste());
 function wechsleReiter(k){reiter=k;filter='alle';offeneReihe='';merk('reiter',k);zeichne()}
-$('reiter').onclick=$('leer').onclick=e=>{if(e.target.closest('[data-sich]')){sicherungBlatt();return}const b=e.target.closest('[data-r]');if(b)wechsleReiter(b.dataset.r)};
+$('reiter').onclick=$('leer').onclick=e=>{if(e.target.closest('[data-sich]')){sicherungBlatt();return}const b=e.target.closest('[data-r]');if(b?.dataset.r==='lesen')lesenBlatt();else if(b)wechsleReiter(b.dataset.r)};
+function lesenBlatt(){
+ blatt('<h3>Hier ziehen bald deine Bücher ein</h3><p>Dann liest du deine EPUBs direkt im Nachtkino, und die App merkt sich, wo du warst.</p><div class="zwei"><button class="haupt" data-n>Bis bald</button></div>');
+ $('blatt').onclick=e=>{if(e.target.closest('[data-n]'))blattZu()};
+}
 $('reiter').onkeydown=e=>{if(/^Arrow(Left|Right)$/.test(e.key)){const r=Object.keys(REITER);wechsleReiter(r[(r.indexOf(reiter)+(e.key==='ArrowRight'?1:2))%3]);$('reiter').querySelector('[aria-selected=true]').focus()}};
 $('suche').oninput=zeichne;
 // Die Lupe öffnet das Suchfeld. Der Fokus muss direkt im Tipp gesetzt werden, sonst kommt auf dem iPhone keine Tastatur
