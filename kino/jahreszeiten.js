@@ -112,16 +112,17 @@ const $=i=>document.getElementById(i);
  const gross=()=>!S.hidden&&!S.classList.contains('klein'),film=()=>gross()&&$('nurTon').hidden;
  // Worauf Schnee liegen bleibt: Kanten mit Lage und größter Höhe
  function messen(){
-  const f=[],kante=(e,h,rund=8)=>{if(!e||e.offsetParent===null&&getComputedStyle(e).position!=='fixed')return;const r=e.getBoundingClientRect();if(r.width&&r.bottom>0&&r.top<H+30)f.push({x:r.left,b:r.width,y:r.top,h,rund:Math.min(rund,r.width/2),t:{10:34,7:15,8:24,12:44}[h]||20})},
-  kreis=(e,h,k=1)=>{if(!e)return;const r=e.getBoundingClientRect();if(r.width&&r.bottom>0&&r.top<H)f.push({kx:r.left+r.width/2,ky:r.top+r.height/2,r:r.width/2*k,h,t:r.width/2*k*.5})};
+  const f=[],kante=(e,h,rund=8,t={10:34,7:15,8:24,12:44}[h]||20)=>{if(!e||e.offsetParent===null&&getComputedStyle(e).position!=='fixed')return;const r=e.getBoundingClientRect();if(r.width&&r.bottom>0&&r.top<H+30)f.push({x:r.left,b:r.width,y:r.top,h,rund:Math.min(rund,r.width/2),t})},
+  kreis=(e,h,k=1,t=.5)=>{if(!e)return;const r=e.getBoundingClientRect();if(r.width&&r.bottom>0&&r.top<H)f.push({kx:r.left+r.width/2,ky:r.top+r.height/2,r:r.width/2*k,h,t:r.width/2*k*t})};
   if(gross()){
    const b=$('tonBild');
    if(b.hidden)kreis($('nurTon').querySelector('svg'),17,.92);
    else{const r=b.getBoundingClientRect(),v=b.naturalWidth/b.naturalHeight||1,w=Math.min(r.width,r.height*v),h=w/v;f.push({x:r.left+(r.width-w)/2,b:w,y:r.top+(r.height-h)/2,h:15,rund:4,t:46})}
    kreis($('bPlay'),11);
   }else{
-   document.querySelectorAll('#reiter button,#sucheZeile label').forEach(e=>kante(e,8,23));kreis($('bLupe').hidden?null:$('bLupe'),6);kreis($('bPlus'),6);
-   document.querySelectorAll('#filter .chip,#plWahl').forEach(e=>kante(e,7,18));
+   // Auf den Knöpfen oben bleibt der Tiefschnee flach, sonst verschwinden Spruch und Uhr dahinter
+   document.querySelectorAll('#reiter button,#sucheZeile label').forEach(e=>kante(e,7,23,6));kreis($('bLupe').hidden?null:$('bLupe'),6,1,.2);kreis($('bPlus'),6,1,.2);
+   document.querySelectorAll('#filter .chip,#plWahl').forEach(e=>kante(e,6,18,6));
    document.querySelectorAll('#regal .bild:not(.stapel),#regal .stapel>span').forEach(e=>kante(e,8,6));
    if(!S.hidden){
     // Was hinter dem kleinen Player liegt, bekommt keinen Schnee
@@ -157,17 +158,17 @@ const $=i=>document.getElementById(i);
  function schneedecke(g,T){
   flaechen.forEach((f,n)=>{const [o,u]=decke(f,n,g,T),v=x.createLinearGradient(0,o,0,u);v.addColorStop(0,'#ffffff');v.addColorStop(.6,'#eaf0f8');v.addColorStop(1,'#c3cfe2');x.fillStyle=v;x.fill()});
  }
- // Der Schneemann baut sich Kugel für Kugel zusammen
+ // Der Schneemann baut sich Kugel für Kugel zusammen, unten rechts, weil links die Cover stehen. Er schaut nach links in die App hinein
  function schneemann(s,g,T){
   const p=(ab,d)=>weich(Math.max(0,Math.min(1,(s-ab)/d)));if(s<95)return;
   const n=flaechen.findIndex(f=>f.h===12&&!f.boden),k=n>=0?n:flaechen.length-1,f=flaechen[k];if(!f)return;
-  const u=f.b*.24,X=f.x+u,Y=f.y-hoehe(f,u,k,g,T)+7,a=26*p(95,26),b=18.5*p(125,22),c0=13*p(152,18);
+  const X=Math.min(f.x+f.b,B)-Math.max(44,Math.min(110,B*.08)),u=X-f.x,Y=f.y-hoehe(f,u,k,g,T)+7,a=26*p(95,26),b=18.5*p(125,22),c0=13*p(152,18);
   const kugel=(y,q)=>{if(q<1)return;const v=x.createRadialGradient(X-q*.35,y-q*.4,q*.15,X,y,q*1.04);v.addColorStop(0,'#ffffff');v.addColorStop(.62,'#e6edf7');v.addColorStop(1,'#a9b9d4');x.fillStyle=v;x.beginPath();x.arc(X,y,q,0,TAU);x.fill()};
   const y1=Y-a*.85,y2=y1-a*.82-b*.62,y3=y2-b*.78-c0*.66,q=p(172,7),r1=p(180,7),hut=p(188,8);
   if(r1>0){x.strokeStyle='#8a6a4c';x.lineWidth=2.2;x.lineCap='round';x.beginPath();for(const m of[-1,1]){const l=r1*17;x.moveTo(X+m*b*.8,y2-2);x.lineTo(X+m*(b*.8+l),y2-2-l*.55);if(r1>.8){x.moveTo(X+m*(b*.8+l*.7),y2-2-l*.385);x.lineTo(X+m*(b*.8+l*.8),y2-2-l*.8)}}x.stroke()}
   kugel(y1,a);kugel(y2,b);kugel(y3,c0);
-  if(q>0){x.globalAlpha=q;x.fillStyle='#23263a';for(const [dx,dy,z0]of[[-4.300,-3,1.600],[4.300,-3,1.600]]){x.beginPath();x.arc(X+dx,y3+dy,z0,0,TAU);x.fill()}for(let i=-2;i<=2;i++){x.beginPath();x.arc(X+i*2.6,y3+6.300-Math.abs(i)*.9,.85,0,TAU);x.fill()}for(const d of[-5,1.500,8]){x.beginPath();x.arc(X,y2+d,1.5,0,TAU);x.fill()}x.fillStyle='#f08a3c';x.beginPath();x.moveTo(X-1,y3-1.200);x.lineTo(X+11,y3+1.800);x.lineTo(X-1,y3+2.400);x.closePath();x.fill();x.globalAlpha=1}
-  if(r1>0){x.globalAlpha=r1;x.fillStyle='#c9553f';x.beginPath();x.ellipse(X,y3+c0*.92,c0*.92,3.600,0,0,TAU);x.fill();x.fillRect(X+4,y3+c0*.92,5.500,13*r1);x.globalAlpha=1}
+  if(q>0){x.globalAlpha=q;x.fillStyle='#23263a';for(const [dx,dy,z0]of[[-4.300,-3,1.600],[4.300,-3,1.600]]){x.beginPath();x.arc(X+dx,y3+dy,z0,0,TAU);x.fill()}for(let i=-2;i<=2;i++){x.beginPath();x.arc(X+i*2.6,y3+6.300-Math.abs(i)*.9,.85,0,TAU);x.fill()}for(const d of[-5,1.500,8]){x.beginPath();x.arc(X,y2+d,1.5,0,TAU);x.fill()}x.fillStyle='#f08a3c';x.beginPath();x.moveTo(X+1,y3-1.200);x.lineTo(X-11,y3+1.800);x.lineTo(X+1,y3+2.400);x.closePath();x.fill();x.globalAlpha=1}
+  if(r1>0){x.globalAlpha=r1;x.fillStyle='#c9553f';x.beginPath();x.ellipse(X,y3+c0*.92,c0*.92,3.600,0,0,TAU);x.fill();x.fillRect(X-9.500,y3+c0*.92,5.500,13*r1);x.globalAlpha=1}
   if(hut>0){const h=y3-c0*.8-(1-hut)*46;x.globalAlpha=Math.min(1,hut*2);x.fillStyle='#343852';x.fillRect(X-13,h-1.500,26,3.600);x.fillRect(X-8.500,h-16,17,15);x.fillStyle='#f3e7b8';x.fillRect(X-8.500,h-5.500,17,3);x.globalAlpha=1}
  }
  // #zeitraffer an der Adresse lässt alles zwölfmal so schnell wachsen (zum Testen)
