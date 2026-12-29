@@ -1,6 +1,6 @@
-// Reihe, Teil und Genre erraten: aus dem Dateinamen, das Genre sonst aus dem Autor und dem Genre-Feld der Datei. Was Kati im Menü ändert, geht immer vor (kino.js, einteilung).
+// Reihe, Teil und Genres erraten: aus dem Dateinamen, die Genres auch aus dem Genre-Feld der Datei. Mehrere Genres stehen mit „, “ getrennt in g. Was Kati im Menü ändert, geht immer vor (kino.js, einteilung).
 const Reihen=(()=>{
- const GENRES=['Fantasy','Horror','Krimi','Liebe','Sachbuch','Science-Fiction'];
+ const GENRES=['Fantasy','Historische Romane','Horror','Krimi','Romance','Sachbuch','Science-Fiction','Thriller'];
  // Bekannte Reihen in Hörreihenfolge. Gibt es ein Buch deutsch und englisch, sind es zwei Reihen. „|“ trennt andere Titel desselben Teils
  const WISSEN=[
   ['Cormoran Strike (Deutsch)','Krimi','Der Ruf des Kuckucks','Der Seidenspinner','Die Ernte des Bösen','Weißer Tod','Böses Blut','Das tiefschwarze Herz','Das strömende Grab','Der Tote mit dem Silberzeichen'],
@@ -16,24 +16,24 @@ const Reihen=(()=>{
   ['The Others','Fantasy','Written in Red','Murder of Crows','Vision in Silver','Marked in Flesh','Etched in Bone'],
   ['Fever','Fantasy','Darkfever','Bloodfever','Faefever','Dreamfever','Shadowfever','Iced','Burned','Feverborn','Feversong','High Voltage','Kingdom of Shadow and Light'],
   ['Licanius','Fantasy','The Shadow of What Was Lost','An Echo of Things to Come','The Light of All That Falls'],
-  ['Outlander','Liebe','Outlander','Dragonfly in Amber','Voyager','Drums of Autumn','The Fiery Cross','A Breath of Snow and Ashes','An Echo in the Bone',"Written in My Own Heart's Blood",'Go Tell the Bees That I Am Gone'],
-  ['A Court of Thorns and Roses','Fantasy','A Court of Thorns and Roses','A Court of Mist and Fury','A Court of Wings and Ruin','A Court of Frost and Starlight','A Court of Silver Flames'],
+  ['Outlander','Romance, Historische Romane','Outlander','Dragonfly in Amber','Voyager','Drums of Autumn','The Fiery Cross','A Breath of Snow and Ashes','An Echo in the Bone',"Written in My Own Heart's Blood",'Go Tell the Bees That I Am Gone'],
+  ['A Court of Thorns and Roses','Fantasy, Romance','A Court of Thorns and Roses','A Court of Mist and Fury','A Court of Wings and Ruin','A Court of Frost and Starlight','A Court of Silver Flames'],
   ['Throne of Glass','Fantasy','Throne of Glass','Crown of Midnight','Heir of Fire','Queen of Shadows','Empire of Storms','Tower of Dawn','Kingdom of Ash'],
   ['The Folk of the Air','Fantasy','The Cruel Prince','The Wicked King','The Queen of Nothing'],
   ['The Dresden Files','Fantasy','Storm Front','Fool Moon'],
-  ['Night Huntress','Fantasy','Halfway to the Grave','One Foot in the Grave',"At Grave's End",'Destined for an Early Grave','This Side of the Grave','One Grave at a Time','Up from the Grave'],
+  ['Night Huntress','Fantasy, Romance','Halfway to the Grave','One Foot in the Grave',"At Grave's End",'Destined for an Early Grave','This Side of the Grave','One Grave at a Time','Up from the Grave'],
   ['The Mortal Instruments','Fantasy','City of Bones','City of Ashes','City of Glass','City of Fallen Angels','City of Lost Souls','City of Heavenly Fire'],
   ['Der Herr der Ringe','Fantasy','Die Gefährten','Die zwei Türme','Die Rückkehr des Königs'],
   ['Das Lied von Eis und Feuer','Fantasy',...Array.from({length:10},(_,i)=>`Game of Thrones - Das Lied von Eis und Feuer ${i+1}`)],
-  ['Hannibal Lecter','Krimi','Red Dragon','The Silence of the Lambs','Hannibal'],
-  ['Grant County','Krimi','Blindsighted','Kisscut','A Faint Cold Fear','Indelible','Faithless'],
+  ['Hannibal Lecter','Krimi, Thriller','Red Dragon','The Silence of the Lambs','Hannibal'],
+  ['Grant County','Krimi, Thriller','Blindsighted','Kisscut','A Faint Cold Fear','Indelible','Faithless'],
   ['Magic Cleaning','Sachbuch','Wie richtiges Aufräumen Ihr Leben verändert','Magic Cleaning'],
   ['Vergissmeinnicht','Fantasy','Was man bei Licht nicht sehen kann'],
-  ['Wild','Liebe','The Simple Wild','Wild at Heart']
+  ['Wild','Romance','The Simple Wild','Wild at Heart']
  ];
- const EINZELN={Fantasy:['Fairy Tale','The Hobbit','Warbreaker','The Invisible Life of Addie LaRue'],Horror:['It','The Shining','The Stand'],'Science-Fiction':['Project Hail Mary'],Liebe:['Dating You ∕ Hating You','From Lukov with Love','Marriage for One',"Here's Looking at You",'The Flatshare','The Bookish Life of Nina Hill','The Claiming of Sleeping Beauty'],Krimi:['The Kill'],Sachbuch:['Angela Merkel ist Hitlers Tochter','Eselsweisheit',"Putin's Playbook",'Suspicious Minds','The End of the World Is Just the Beginning','The Singularity Is Near','Transcend','Conspiracy','Escaping the Rabbit Hole','Fettlogik überwinden','The Clash of Civilizations and the Remaking of World Order','The Misinformation Age','Why Darwin Matters']};
+ const EINZELN={Fantasy:['Fairy Tale','The Hobbit','Warbreaker','The Invisible Life of Addie LaRue'],Horror:['It','The Shining','The Stand'],'Science-Fiction':['Project Hail Mary'],Romance:['Dating You ∕ Hating You','From Lukov with Love','Marriage for One',"Here's Looking at You",'The Flatshare','The Bookish Life of Nina Hill','The Claiming of Sleeping Beauty'],'Krimi, Thriller':['The Kill'],Sachbuch:['Angela Merkel ist Hitlers Tochter','Eselsweisheit',"Putin's Playbook",'Suspicious Minds','The End of the World Is Just the Beginning','The Singularity Is Near','Transcend','Conspiracy','Escaping the Rabbit Hole','Fettlogik überwinden','The Clash of Civilizations and the Remaking of World Order','The Misinformation Age','Why Darwin Matters']};
  // Nur wenn über das Buch selbst nichts bekannt ist
- const AUTOR={'stephen king':'Horror','robert galbraith':'Krimi','sebastian fitzek':'Krimi','brandon sanderson':'Fantasy','robin hobb':'Fantasy','anne bishop':'Fantasy','karen marie moning':'Fantasy','kerstin gier':'Fantasy','james islington':'Fantasy','j.k. rowling':'Fantasy','andy weir':'Science-Fiction','diana gabaldon':'Liebe','k.a. tucker':'Liebe','michael shermer':'Sachbuch','alexander benesch':'Sachbuch','sarah j. maas':'Fantasy','holly black':'Fantasy','jim butcher':'Fantasy','jeaniene frost':'Fantasy','cassandra clare':'Fantasy','j.r.r. tolkien':'Fantasy','george r.r. martin':'Fantasy','karin slaughter':'Krimi','thomas harris':'Krimi','mariana zapata':'Liebe','christina lauren':'Liebe'};
+ const AUTOR={'stephen king':'Horror','robert galbraith':'Krimi','sebastian fitzek':'Krimi','brandon sanderson':'Fantasy','robin hobb':'Fantasy','anne bishop':'Fantasy','karen marie moning':'Fantasy','kerstin gier':'Fantasy','james islington':'Fantasy','j.k. rowling':'Fantasy','andy weir':'Science-Fiction','diana gabaldon':'Romance','k.a. tucker':'Romance','michael shermer':'Sachbuch','alexander benesch':'Sachbuch','sarah j. maas':'Fantasy','holly black':'Fantasy','jim butcher':'Fantasy','jeaniene frost':'Fantasy','cassandra clare':'Fantasy','j.r.r. tolkien':'Fantasy','george r.r. martin':'Fantasy','karin slaughter':'Krimi','thomas harris':'Krimi','mariana zapata':'Romance','christina lauren':'Romance'};
  const eben=s=>String(s||'').normalize('NFC').replace(/[’‘`´]/g,"'").toLowerCase().replace(/\s+/g,' ').trim();
  const TITEL=new Map,NAMEN=new Map,GENRE=new Map;
  for(const[r,g,...t]of WISSEN){NAMEN.set(eben(r),[r,g]);t.forEach((x,i)=>x.split('|').forEach(x=>TITEL.set(eben(x),{r,n:i+1,g})))}
@@ -58,33 +58,39 @@ const Reihen=(()=>{
   }
  }
  // Das Genre-Feld der Datei, bei Audible meist mehrere mit Komma: „Epic Fantasy, Action & Abenteuer, Historische Romane“.
- // Je Eintrag gilt die erste passende Regel. 3 zählt als eindeutig, 1 nur als Hinweis
- const REGELN=[
+ // Ein Eintrag kann für mehrere Genres stehen („Historische Liebesromane“). 3 zählt als eindeutig, 1 nur als Hinweis
+ const H='Historische Romane',ALLEIN=[
   [/science[ -]?fiction (&|und|and) fantasy|sci-?fi (&|und|and) fantasy/,{'Science-Fiction':1,Fantasy:1}],
+  [/krimis? (&|und) thriller|(mystery|crime),? (thriller )?(&|und|and) (thriller|suspense)/,{Krimi:1,Thriller:1}],
   [/wahre verbrechen|true crime|partnerschaft|beziehung|relationship|nonfiction|sachb(u|ü)ch/,{Sachbuch:3}],
+  [/paranormale? (roman(ze|tik)|liebe)|paranormal romance/,{Fantasy:3,Romance:3}],
+  [/romantische (spannung|thriller)|romantic suspense/,{Romance:3,Thriller:1}]
+ ],REGELN=[
+  [/^historisch$|histori(sche|cal) .*(roman|fiction|fiktion|krimi|mystery|thriller|liebe|romance|fantasy)/,{[H]:3}],
   [/fantasy|zauber|magie|magisch(?!er realismus)|hexe|drache|fabelwesen|elfen|märchen|wizard|witch|dragon|fairy ?tale/,{Fantasy:3}],
-  [/science[ -]?fiction|sci-?fi|weltraum|space opera|dystop|cyberpunk|außerirdisch|alien|(post)?apokaly/,{'Science-Fiction':3}],
+  [/science[ -]?fiction|sci-?fi|weltraum|space opera|dystop|cyberpunk|außerirdisch|alien|apokaly/,{'Science-Fiction':3}],
   [/zeitreise|time travel/,{'Science-Fiction':1}],
   [/horror|grusel|okkult|occult/,{Horror:3}],
-  [/liebe|romanze|romance|romant|erotik|erotic|new adult/,{Liebe:3}],
+  [/liebe|romanze|romance|romantisch|romantic|erotik|erotic|new adult/,{Romance:3}],
   [/vampir|werw(o|ö)lf|paranormal|übernatürlich|supernatural|gestaltwandler/,{Fantasy:1}],
-  [/krimi(?!nolog|nalität)|thriller|detektiv|detective|polizei|police|ermittl|serienmörder|serial killer|mystery|noir|spannung|suspense|whodunit/,{Krimi:3}],
-  [/mord|murder|verbrechen|crime|spionage|espionage/,{Krimi:1}],
-  [/psychologie|psychology|philosoph|politi|soziolog|sozialwissen|gesellschaft|wissenschaft|scien(ce|tific)|natur|physik|biolog|evolution|astronom|mathemat|medizin|medicine|gesund|health|ernährung|nutrition|diät|diet|fitness|sport|ratgeber|selbsthilfe|self[ -]help|persönlich|personal|kommunikation|erfolg|haushalt|ordnung|wohnen|garten|kochen|biogra|memoir|erinnerung|wirtschaft|econom|business|finanz|geld|money|karriere|management|technolog|technik|computer|internet|künstliche intelligenz|religion|spiritu|glaube|bildung|education|sprach|kunst|kultur|musik|journalis|recht|militär|reise|erziehung|eltern|kriminolog|kriminalität|skeptizismus|verschwörung/,{Sachbuch:1}],
-  [/^(welt|zeit|kultur|kriegs)?geschichte($|[ &])|^history|\bhistory$/,{Sachbuch:1}]
- ];
+  [/thriller|spannung|suspense/,{Thriller:3}],
+  [/krimi(?!nolog|nalität)|detektiv|detective|polizei|police|ermittl|serienmörder|serial killer|mystery|noir|whodunit/,{Krimi:3}],
+  [/mord|murder|verbrechen|crime|spionage|espionage/,{Krimi:1}]
+ ],SACH=/psychologie|psychology|philosoph|politi|soziolog|sozialwissen|gesellschaft|wissenschaft|scien(ce|tific)|natur|physik|biolog|evolution|astronom|mathemat|medizin|medicine|gesund|health|ernährung|nutrition|diät|diet|fitness|sport|ratgeber|selbsthilfe|self[ -]help|persönlich|personal|kommunikation|erfolg|haushalt|ordnung|wohnen|garten|kochen|biogra|memoir|erinnerung|wirtschaft|econom|business|finanz|geld|money|karriere|management|technolog|technik|computer|internet|künstliche intelligenz|religion|spiritu|glaube|bildung|education|sprach|kunst|kultur|musik|journalis|recht|militär|reise|erziehung|eltern|kriminolog|kriminalität|skeptizismus|verschwörung|^(welt|zeit|kultur|kriegs)?geschichte($|[ &])|^history|\bhistory$/;
+ // Ergebnis: alle eindeutigen Genres, das stärkste zuerst
  function ausFeld(text){
-  const p={},erst={},erzaehlt=/belletristik|gegenwartsliteratur|klassiker|\bromane?\b|(^|[^n])fiction/i.test(String(text||'').replace(/non-?fiction/gi,''));
-  // „Kurzgeschichten“ und „Historische Romane“ sagen nichts über das Genre
-  String(text||'').replace(/[\0-\x1f]+/g,',').split(/[,;/]/).map(eben).filter(Boolean).forEach((x,i)=>{
-   const g=REGELN.find(([r])=>r.test(x))?.[1];for(const k in g){p[k]=(p[k]||0)+g[k];erst[k]=erst[k]??i}
+  const p={},erst={},t=String(text||''),erzaehlt=/belletristik|gegenwartsliteratur|klassiker|\bromane?\b|(^|[^n])fiction/i.test(t.replace(/non-?fiction/gi,''));
+  t.replace(/[\0-\x1f]+/g,',').split(/[,;/]/).map(eben).filter(Boolean).forEach((x,i)=>{
+   const a=ALLEIN.find(([r])=>r.test(x)),l=a?[a[1]]:REGELN.filter(([r])=>r.test(x)).map(r=>r[1]);
+   if(!l.length&&SACH.test(x))l.push({Sachbuch:1});
+   for(const g of l)for(const k in g){p[k]=(p[k]||0)+g[k];erst[k]=erst[k]??i}
   });
-  const beste=l=>l.sort((a,b)=>p[b]-p[a]||erst[a]-erst[b])[0]||'',roman=Object.keys(p).filter(k=>k!=='Sachbuch'),klar=roman.filter(k=>p[k]>=3);
-  if(p.Sachbuch>=3&&!(klar.length&&p[beste(klar)]>p.Sachbuch))return'Sachbuch';
-  // „Fantasy Romance“ ist Fantasy, auch wenn daneben „Liebesromane“ steht
-  if(klar.includes('Fantasy')&&beste(klar)==='Liebe')return'Fantasy';
-  // Ein Roman über Politik ist kein Sachbuch. Eindeutige Roman-Genres gehen vor: „Psychologie, Thriller, Serienmörder“ ist ein Krimi
-  return klar.length?beste(klar):p.Sachbuch&&!erzaehlt?'Sachbuch':beste(roman);
+  const ordne=l=>l.sort((a,b)=>p[b]-p[a]||erst[a]-erst[b]),roman=Object.keys(p).filter(k=>k!=='Sachbuch'),klar=ordne(roman.filter(k=>p[k]>=3));
+  if(p.Sachbuch>=3&&!(klar.length&&p[klar[0]]>p.Sachbuch))return['Sachbuch'];
+  // Eindeutige Roman-Genres gehen vor: „Psychologie, Thriller, Serienmörder“ ist kein Sachbuch, ein Roman über Politik auch nicht
+  if(klar.length)return klar;
+  if(p.Sachbuch&&!erzaehlt)return['Sachbuch'];
+  return ordne(roman).filter((k,i,l)=>p[k]===p[l[0]]);
  }
  return{GENRES,ausFeld,haupt,klammer:blank,
   raten({titel,namen,autor,genre}){
@@ -96,7 +102,9 @@ const Reihen=(()=>{
    // Harry Potter gibt es mit vielen Sprechern und als Lesung, auf Deutsch sogar zwei (Rufus Beck steht im Titel, Felix von Manteuffel nicht). Jede Fassung ist eine eigene Reihe
    if(/^Harry Potter \(/.test(f.r)&&!alle.some(s=>/full[- ]cast|voller besetzung/i.test(s)))f.r=f.r.replace(')',alle.some(s=>/rufus beck/i.test(s))?', Rufus Beck)':', Lesung)');
    f.g=f.g||stuecke.map(x=>GENRE.get(x)).find(Boolean)||'';
-   f.g=f.g||String(autor||'').split(/[,;&/]/).map(a=>AUTOR[eben(a)]).find(Boolean)||ausFeld(genre);
+// Bekannte Bücher behalten ihr Genre, das Feld der Datei ergänzt weitere. Der Autor zählt nur, wenn sonst nichts da ist
+   const feld=ausFeld(genre),fest=f.g?f.g.split(', '):[];
+   f.g=(fest.includes('Sachbuch')?fest:fest.length?[...new Set([...fest,...feld.filter(g=>g!=='Sachbuch')])]:feld).join(', ')||String(autor||'').split(/[,;&/]/).map(a=>AUTOR[eben(a)]).find(Boolean)||'';
    return f;
   }};
 })();

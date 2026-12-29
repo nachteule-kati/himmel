@@ -82,13 +82,15 @@ function rate(x){
  let g=geraten.get(k);if(!g){g=Reihen.raten({titel:x.titel,namen:[d],autor:x.autor,genre:x.genre});geraten.set(k,g)}return g;
 }
 function ein(x){const g=rate(x),o=einteilung[einSchluessel(x)];return o?{r:o.r??g.r,n:o.n??g.n,g:o.g??g.g}:g}
+// Ein Buch kann mehrere Genres haben. „Liebe“ hieß bis Fassung 31, was jetzt „Romance“ ist
+const genres=x=>[...new Set(ein(x).g.split(', ').filter(Boolean).map(g=>g==='Liebe'?'Romance':g))];
 function setzeEin(x,o){const k=einSchluessel(x);einteilung[k]={...einteilung[k],...o,t:Date.now()};merk('einteilung',einteilung);if(x===jetzt)reiheImPlayer(x);zeichne();stellenBald()}
 // Aus Sicherung oder Dropbox: nur, was neuer ist
 function einMischen(neu){
  let da=false;
  for(const[k,o]of Object.entries(neu&&typeof neu==='object'?neu:{})){
   if(!o||!Number.isFinite(o.t)||einteilung[k]?.t>=o.t)continue;
-  einteilung[k]={...(typeof o.r==='string'?{r:o.r.slice(0,80)}:{}),...(Number.isFinite(o.n)?{n:o.n}:{}),...(typeof o.g==='string'?{g:o.g.slice(0,60)}:{}),t:o.t};da=true;
+  einteilung[k]={...(typeof o.r==='string'?{r:o.r.slice(0,80)}:{}),...(Number.isFinite(o.n)?{n:o.n}:{}),...(typeof o.g==='string'?{g:o.g.slice(0,300)}:{}),t:o.t};da=true;
  }
  if(da)merk('einteilung',einteilung);return da;
 }
@@ -98,9 +100,9 @@ function serienBauen(){
  for(const q of alleBuecher()){const{r,n}=ein(q.x);if(!r)continue;q.n=n||0;if(!serien.has(r))serien.set(r,[]);serien.get(r).push(q)}
  for(const t of serien.values())t.sort((a,b)=>a.n-b.n||SORT.titel(a.x,b.x));
 }
-const inGenre=x=>!filter.startsWith('g:')||ein(x).g===filter.slice(2);
+const inGenre=x=>{if(!filter.startsWith('g:'))return true;const g=genres(x),k=filter.slice(2);return k?g.includes(k):!g.length};
 const genreName=g=>g||'Ohne Genre',genreFolge=(a,b)=>!a-!b||a.localeCompare(b,'de');
-function genreZahlen(){const z=new Map;for(const{x}of alleBuecher()){const g=ein(x).g;z.set(g,(z.get(g)||0)+1)}return z}
+function genreZahlen(){const z=new Map;for(const{x}of alleBuecher()){const l=genres(x);for(const g of l.length?l:[''])z.set(g,(z.get(g)||0)+1)}return z}
 // Audible-Downloads heißen „Titel_ Untertitel“. Angezeigt wird nur der Titel, solange Kati ihn nicht selbst geändert hat
 const kurz=x=>{const d=x.dateien?x.dateien[0].name:x.datei;return(x.dateien||buch(x))&&x.titel===titelAus(d)?titelAus(d.includes('_ ')?Reihen.haupt(d):d).replace(/\s*\(\d{1,2}\)$/,''):x.titel};
 const nrText=n=>String(n).replace('.',','),istDa=q=>!!q.v&&!q.v.fern;
@@ -174,8 +176,8 @@ function zeichne(){
  let unten=[];
  if(!bu||pl){sichtbar=l.map(v=>({v,x:v}));$('liste').innerHTML=l.map(v=>zeile(v)).join('');unten=dort}
  else if(nachGenre){
-  // Hier stehen Bücher mit und ohne Download zusammen, sonst gäbe es jedes Genre doppelt
-  sichtbar=null;const g=new Map;for(const q of[...l.map(v=>({v,x:v})),...dort].sort((a,b)=>SORT.titel(a.x,b.x))){const k=ein(q.x).g;if(!g.has(k))g.set(k,[]);g.get(k).push(q)}
+  // Hier stehen Bücher mit und ohne Download zusammen, sonst gäbe es jedes Genre doppelt. Ein Buch mit mehreren Genres steht unter jedem
+  sichtbar=null;const g=new Map;for(const q of[...l.map(v=>({v,x:v})),...dort].sort((a,b)=>SORT.titel(a.x,b.x))){const a=genres(q.x);for(const k of a.length?a:['']){if(!g.has(k))g.set(k,[]);g.get(k).push(q)}}
   $('liste').innerHTML=[...g.keys()].sort(genreFolge).map(k=>{const u=nachName(einheiten(g.get(k)).filter(ohneOben));return u.length?`<li class="gKopf"><h2>${esc(genreName(k))} <small>${g.get(k).length}</small></h2></li>`+u.map(einheitZeile).join(''):''}).join('');
  }else{
   sichtbar=einheiten(l.map(v=>({v,x:v}))).filter(ohneOben);if(sortArt()==='titel')sichtbar=nachName(sichtbar);const da=new Set(sichtbar.map(u=>u.s).filter(Boolean));
@@ -419,7 +421,7 @@ function sammlungenBlatt(){
  };
 }
 // Reihe und Genre eines Buchs ändern. Jede Änderung gilt sofort
-const einZeilen=x=>{const{r,n,g}=ein(x);return`<button class="zeile ordner einteilen" data-t="reihe">Reihe<small>${r?esc(r)+', Teil '+nrText(n):'Keine'}</small></button><button class="zeile ordner einteilen" data-t="genre">Genre<small>${esc(g||'Keins')}</small></button>`};
+const einZeilen=x=>{const{r,n}=ein(x),g=genres(x).join(', ');return`<button class="zeile ordner einteilen" data-t="reihe">Reihe<small>${r?esc(r)+', Teil '+nrText(n):'Keine'}</small></button><button class="zeile ordner einteilen" data-t="genre">Genre<small>${esc(g||'Keins')}</small></button>`};
 function reiheBlatt(x,namen=[...serien.keys()].sort((a,b)=>a.localeCompare(b,'de'))){
  const{r,n}=ein(x),alt=$('blattH').hidden?0:$('blatt').scrollTop;
  blatt(`<h3>Zu welcher Reihe gehört das Buch?</h3><p>${esc(kurz(x))}</p>${r?`<div class="zeile zaehler"><span>Teil</span><button data-z="-1" aria-label="Eine Nummer niedriger">−</button><b aria-live="polite">${nrText(n)}</b><button data-z="1" aria-label="Eine Nummer höher">+</button></div>`:''}${['',...namen].map((k,i)=>hakenZeile(i,k===r,k||'Keine Reihe')).join('')}<button class="zeile glut" data-neu>+ Neue Reihe</button><div class="zwei unten"><button class="haupt" data-n>Fertig</button></div>`);
@@ -437,13 +439,13 @@ function reiheBlatt(x,namen=[...serien.keys()].sort((a,b)=>a.localeCompare(b,'de
  };
 }
 function genreBlatt(x,extra=[]){
- const{g}=ein(x),l=[...new Set([...Reihen.GENRES,...genreZahlen().keys(),...extra])].filter(Boolean).sort(genreFolge);
- blatt(`<h3>Welches Genre?</h3><p>${esc(kurz(x))}</p><div class="wahlen">${l.map((k,i)=>`<button class="chip" data-g="${i}" aria-pressed="${k===g}">${esc(k)}</button>`).join('')}<button class="chip neu" data-neu>+ Neues Genre</button></div><div class="zwei unten"><button class="haupt" data-n>Fertig</button></div>`);
+ const g=genres(x),setze=l=>setzeEin(x,{g:l.join(', ')}),l=[...new Set([...Reihen.GENRES,...genreZahlen().keys(),...extra])].filter(Boolean).sort(genreFolge);
+ blatt(`<h3>Welche Genres?</h3><p>${esc(kurz(x))}<br>Du kannst mehrere antippen.</p><div class="wahlen">${l.map((k,i)=>`<button class="chip" data-g="${i}" aria-pressed="${g.includes(k)}">${esc(k)}</button>`).join('')}<button class="chip neu" data-neu>+ Neues Genre</button></div><div class="zwei unten"><button class="haupt" data-n>Fertig</button></div>`);
  $('blatt').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.n!=null)blattZu();
-  else if(d.neu!=null)nameFragen('Neues Genre','','Anlegen',k=>{setzeEin(x,{g:l.find(y=>y.toLowerCase()===k.toLowerCase())||k});genreBlatt(x)},'Zum Beispiel Historisch','Genre');
-  else if(d.g!=null){setzeEin(x,{g:l[d.g]===g?'':l[d.g]});genreBlatt(x,l)}
+  else if(d.neu!=null)nameFragen('Neues Genre','','Anlegen',k=>{k=k.replace(/\s*,\s*/g,' ').trim();if(k)setze([...new Set([...g,l.find(y=>y.toLowerCase()===k.toLowerCase())||k])]);genreBlatt(x)},'Zum Beispiel Historisch','Genre');
+  else if(d.g!=null){const k=l[d.g];setze(g.includes(k)?g.filter(y=>y!==k):[...g,k]);genreBlatt(x,l)}
  };
 }
 function menueRegal(e){
