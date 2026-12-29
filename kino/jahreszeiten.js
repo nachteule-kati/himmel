@@ -120,8 +120,8 @@ const $=i=>document.getElementById(i);
    else{const r=b.getBoundingClientRect(),v=b.naturalWidth/b.naturalHeight||1,w=Math.min(r.width,r.height*v),h=w/v;f.push({x:r.left+(r.width-w)/2,b:w,y:r.top+(r.height-h)/2,h:15,rund:4,t:46})}
    kreis($('bPlay'),11);
   }else{
-   kante($('suche'),10,12);if(!$('sort').parentNode.hidden)kante($('sort'),10,12);
-   document.querySelectorAll('#filter .chip,#plWahl').forEach(e=>kante(e,7,22));
+   document.querySelectorAll('#reiter button,#sucheZeile label').forEach(e=>kante(e,8,23));kreis($('bLupe').hidden?null:$('bLupe'),6);kreis($('bPlus'),6);
+   document.querySelectorAll('#filter .chip,#plWahl').forEach(e=>kante(e,7,18));
    document.querySelectorAll('#regal .bild:not(.stapel),#regal .stapel>span').forEach(e=>kante(e,8,6));
    if(!S.hidden){
     // Was hinter dem kleinen Player liegt, bekommt keinen Schnee

@@ -1,10 +1,12 @@
 @font-face{font-family:Jost;src:url(schrift.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Name;src:url(schrift-name.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:Spruch;src:url(schrift-spruch.woff2) format("woff2");font-weight:600;font-display:swap}
 :root{color-scheme:dark;--nacht:#07080d;--boden:#07080d;--flaeche:#141623;--flaeche2:#20233a;--ink:#e6e6ee;--leise:#a9abbd;--glut:#f3e7b8;--auf:#07080d;
  --l:max(16px,env(safe-area-inset-left,0px));--r:max(16px,env(safe-area-inset-right,0px));--o:env(safe-area-inset-top,0px);--u:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html{background:var(--boden)}
-body{margin:0;background:var(--boden);color:var(--ink);font:16px/1.45 Jost,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+body{margin:0;background:radial-gradient(360px 230px at 50% 0,rgba(96,103,164,.34),rgba(96,103,164,0) 72%) no-repeat,var(--boden);color:var(--ink);font:16px/1.45 Jost,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
 body.zu{overflow:hidden}
 button,input,select{font:inherit;color:inherit}
 button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
@@ -13,24 +15,38 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-l
 .weg{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 button svg{width:22px;height:22px;flex:none}
 
-#kopf{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:760px;margin:0 auto;padding:calc(10px + var(--o)) var(--r) 0 var(--l)}
-h1{font-weight:300;font-size:30px;line-height:1.1;margin:0}
-#bPlus{width:48px;height:48px;margin-right:-10px;display:grid;place-items:center;color:var(--glut)}
-#bPlus svg{width:30px;height:30px;stroke-width:1.7}
+/* Glas: nur Verlauf und Kanten, kein echter Weichzeichner. Der würde mit dem Schnee zusammen Leistung kosten */
+.rundKnopf,#reiter button,#filter .chip,#sucheZeile label{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.045));box-shadow:inset 0 0 0 1px rgba(255,255,255,.17),inset 0 1.500px 0 rgba(255,255,255,.2),0 5px 14px rgba(0,0,0,.35)}
+#kopf{position:relative;display:flex;flex-direction:column;align-items:center;max-width:760px;margin:0 auto;padding:calc(8px + var(--o)) var(--r) 0 var(--l);text-align:center}
+h1{font-family:Name,Jost,system-ui,sans-serif;font-weight:600;font-size:30px;line-height:36px;margin:0}
+#eule{display:block;height:70px;width:auto;margin-top:2px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;pointer-events:none}
+.rundKnopf{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:var(--glut)}
+.rundKnopf svg{width:23px;height:23px;stroke-width:1.7}
+#bLupe,#bPlus{position:absolute;top:calc(12px + var(--o))}
+#bLupe{left:var(--l)}#bPlus{right:var(--r)}
 .haupt{background:var(--glut);color:var(--auf);font-weight:600}
 .rund{fill:#1c1f30;stroke:none}.licht{fill:var(--glut);stroke:none}
 
 
-#regal{max-width:760px;margin:0 auto;padding:20px var(--r) 24px var(--l)}
-#leiste{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-bottom:18px}
-#suche,#sort{height:44px;border:0;border-radius:12px;background:var(--flaeche);padding:0 14px;font-size:16px}
-#suche{width:100%;-webkit-appearance:none;appearance:none}
+#regal{max-width:760px;margin:0 auto;padding:14px var(--r) 24px var(--l)}
+#leiste{margin-bottom:18px}
+#sucheZeile{display:flex;align-items:center;gap:6px}
+#sucheZeile label{flex:1;display:flex;align-items:center;gap:10px;height:46px;padding:0 14px;border-radius:23px}
+#sucheZeile label:focus-within{outline:2px solid var(--glut);outline-offset:1px}
+#sucheZeile label svg{flex:none;width:20px;height:20px;color:var(--leise)}
+#suche{flex:1;width:100%;height:44px;border:0;padding:0;background:none;font-size:17px;outline:0;-webkit-appearance:none;appearance:none}
 #suche::placeholder{color:var(--leise)}
-#sort{max-width:198px}
+#sucheZu{flex:none;min-height:46px;padding:0 4px 0 10px;color:var(--glut);font-weight:600}
+#sucheZeile:not([hidden])+#filter{margin-top:6px}
+/* Überschrift einer Liste, rechts daneben die Sortierung. Das echte Auswahlfeld liegt durchsichtig über dem Text */
+.kopfZeile{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}
+#sortFeld{position:relative;flex:none;display:flex;align-items:center;gap:4px;min-height:44px;margin:-11px 0 -11px auto;padding-left:10px;font-size:15px;color:var(--leise);border-radius:10px}
+#sortFeld svg{width:18px;height:18px}
+#sort{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;font-size:16px;cursor:pointer;-webkit-appearance:none;appearance:none}
+#sortFeld:has(:focus-visible){outline:3px solid var(--glut)}
 /* Eine Zeile, die sich seitlich wischen lässt, damit auch viele Playlists oben keinen Platz fressen */
-#filter{grid-column:1/-1;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1*var(--r)) 0 calc(-1*var(--l));padding:0 var(--r) 0 var(--l)}
+#filter{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin:-6px calc(-1*var(--r)) -12px calc(-1*var(--l));padding:6px var(--r) 12px var(--l)}
 #filter::-webkit-scrollbar{display:none}
-#filter .chip{flex:none}
 .chip{min-height:44px;padding:0 16px;border-radius:22px;background:var(--flaeche);font-weight:600;font-size:15px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--nacht)}
 #liste{list-style:none;margin:0;padding:0}
@@ -125,7 +141,7 @@ video::cue{background:rgba(0,0,0,.7);font-family:Jost,sans-serif}
 #sprung.l{left:9%}#sprung.r{right:9%}#sprung.da{opacity:1}
 #spFehler{position:absolute;left:0;right:0;top:calc(70px + var(--o));margin:0 auto;width:min(460px,calc(100% - 32px));padding:14px 16px;border-radius:14px;background:var(--flaeche2);font-weight:550}
 @media(max-height:430px){.knoepfe{max-width:none;justify-content:center;gap:26px}.unten{padding-bottom:calc(2px + var(--u))}#bPlay{width:66px;height:66px}}
-@media(max-width:350px){.knoepfe button svg{display:none}.haupt{padding:0 12px}h1{font-size:23px}}
+@media(max-width:350px){.knoepfe button svg{display:none}.haupt{padding:0 12px}h1{font-size:28px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* Hochkant: Video oben, alles andere fest darunter */
@@ -193,18 +209,22 @@ body.mini #lade:not([hidden])~#melde{bottom:calc(172px + var(--u))}
 #datei{position:fixed;left:0;top:0;opacity:0;pointer-events:none}
 
 /* Reiter Musik und Videos */
-#reiter{display:grid;grid-template-columns:1fr 1.25fr 1fr;max-width:760px;margin:8px auto 0;padding:0 var(--r) 0 var(--l)}
-#reiter button{min-height:50px;font-size:19px;color:var(--leise);border-bottom:1px solid #23263a}
-#reiter small{font-size:15px;margin-left:3px}
-#reiter [aria-selected=true]{color:var(--glut);box-shadow:inset 0 -2px var(--glut)}
+#reiter{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:9px;max-width:760px;margin:0 auto;padding:16px var(--r) 0 var(--l)}
+#reiter button{min-height:46px;padding:0 4px;border-radius:23px;color:#d3d5e2;white-space:nowrap;font-size:clamp(15px,4.4vw,18px)}
+#reiter small{font-size:14px;margin-left:2px;opacity:.85}
+#reiter [aria-selected=true]{color:#fff3c4;background:linear-gradient(180deg,rgba(243,231,184,.4),rgba(243,231,184,.14));box-shadow:inset 0 0 0 1px rgba(243,231,184,.55),inset 0 1.500px 0 rgba(255,255,255,.35),0 0 20px rgba(243,231,184,.2)}
 #leer .chip{margin-top:12px;color:var(--ink)}
 
 #spieler{will-change:transform}
 
 /* Playlists */
-#leiste.breit #suche{grid-column:1/-1}
 .chip.neu{background:none;box-shadow:inset 0 0 0 1px #3a3e5a;color:var(--glut)}
-#filter .chip{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Klein, aber die Tippfläche reicht oben und unten 5 px weiter */
+#filter .chip{position:relative;flex:none;max-width:100%;min-height:36px;padding:0 11px;border-radius:18px;font-size:14px;font-weight:500;color:#d3d5e2;white-space:nowrap}
+#filter .chip::after{content:"";position:absolute;inset:-5px -3px}
+#filter .chip[aria-pressed=true]{color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.2));box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),inset 0 1.500px 0 rgba(255,255,255,.35),0 4px 12px rgba(0,0,0,.3)}
+#filter .chip.neu,#filter .chip.samm{color:var(--glut)}
+@media(max-width:480px){#filter.voll{gap:6px}#filter.voll .chip{flex:1 0 auto;padding:0 8px}}
 #plKopf{display:flex;align-items:center;gap:8px;margin:0 0 14px}
 #plKopf>div{flex:1}
 #plKopf h2{margin:0;font-weight:300;font-size:26px;line-height:1.2;overflow-wrap:anywhere}
@@ -222,14 +242,13 @@ body.mini #lade:not([hidden])~#melde{bottom:calc(172px + var(--u))}
 #schnee{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:16}
 #zeitFeld,#coverFeld{display:flex;align-items:center;justify-content:center;gap:10px;margin:-14px 16px calc(30px + var(--u));color:var(--leise);font-size:15px}
 #zeitWahl,#coverWahl{height:44px;border:0;border-radius:12px;padding:0 12px;background:var(--flaeche);color:var(--ink);font-size:16px}
-#gruss{margin:3px 0 0;font-size:16px;line-height:1.3;color:var(--leise)}
+#gruss{margin:0;min-height:26px;font:600 22px/26px Spruch,Jost,cursive;color:#b4b6c8}
 
 /* Fenster mit Eingabefeld stehen oben, damit die Tastatur die Knöpfe nicht verdeckt */
 #blattH.oben{align-items:flex-start;padding:calc(12px + var(--o)) 12px 0}
 #blattH.oben #blatt{border-radius:20px;padding-bottom:18px}
 
 /* Hörbücher und Kapitel */
-#reiter button{white-space:nowrap;font-size:clamp(16px,4.7vw,19px)}
 .name .autor{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #kapZeile{display:flex;align-items:center;width:100%;max-width:520px;margin:0 auto;pointer-events:auto}
 #kapZeile>button{flex:none;width:48px;height:52px;display:grid;place-items:center;color:var(--ink)}
@@ -255,7 +274,8 @@ body.mini #lade:not([hidden])~#melde{bottom:calc(172px + var(--u))}
 #blatt p a{color:var(--glut);text-underline-offset:3px}
 #blatt .knopf{flex:1 1 130px;min-height:48px;border-radius:24px;font-weight:700;display:flex;align-items:center;justify-content:center;text-decoration:none;background:var(--glut);color:var(--auf)}
 #wFehler:empty{display:none}
-#wolkeRegal h2{font-size:18px;font-weight:600;margin:26px 0 10px}
+#wolkeKopf{margin-top:26px}
+#weiterFeld[hidden]+#listKopf[hidden]+#liste:empty~#wolkeRegal #wolkeKopf{margin-top:0}
 #wolkeListe{list-style:none;margin:0;padding:0}
 #wolkeListe li{border-top:1px solid #23263a;display:flex;align-items:center}
 #wolkeListe li .mehr{flex:none}
@@ -299,11 +319,11 @@ body.mini #lade:not([hidden])~#melde{bottom:calc(172px + var(--u))}
 #weiterListe li,#reiheListe li{display:flex;align-items:center;border-top:1px solid #23263a}
 #weiterListe li:last-child,#reiheListe li:last-child{border-bottom:1px solid #23263a}
 #weiterListe .an b,#reiheListe .an b{color:var(--glut)}
-#weiterKopf,#hierKopf,.gKopf h2{font-size:18px;font-weight:600;line-height:1.3;margin:0 0 10px}
-#weiterFeld:not([hidden])~#hierKopf{margin-top:26px}
-#weiterFeld:not([hidden])+#hierKopf[hidden]+#liste .gKopf:first-child h2{margin-top:26px}
+#weiterKopf,.kopfZeile h2,.gKopf h2{font-size:18px;font-weight:600;line-height:1.3;margin:0}
+#weiterKopf,.gKopf h2{margin-bottom:10px}
+#weiterFeld:not([hidden])+#listKopf{margin-top:26px}
 #liste .gKopf{border:0}
-.gKopf h2{margin-top:26px}#liste .gKopf:first-child h2{margin-top:0}
+.gKopf h2{margin-top:26px}#liste .gKopf:first-child h2{margin-top:0}#listKopf:not([hidden])+#liste .gKopf:first-child h2{margin-top:18px}#weiterFeld:not([hidden])+#listKopf[hidden]+#liste .gKopf:first-child h2{margin-top:26px}
 .gKopf small{font-size:18px;font-weight:400;color:var(--leise)}
 #liste li:has(+.gKopf){border-bottom:1px solid #23263a}
 #regal.inReihe>:not(#reihe){display:none!important}
@@ -316,7 +336,7 @@ body.mini #lade:not([hidden])~#melde{bottom:calc(172px + var(--u))}
 .s2>span:last-child{top:14.500%}.s2>span:nth-last-child(2){left:14.500%;top:0}
 #regal .stapel img{object-fit:cover}
 .karte>.auf{flex:none;width:24px;height:24px;stroke:currentColor;color:var(--glut)}
-#reiheKopf{display:flex;align-items:center;gap:4px;margin:-6px 0 14px}
+#reiheKopf{display:flex;align-items:center;gap:4px;margin:4px 0 14px}
 #reiheKopf>div{flex:1}
 #reiheZur{flex:none;width:44px;height:52px;margin-left:-14px;display:grid;place-items:center;color:var(--glut)}
 #reiheZur svg{width:26px;height:26px}
@@ -329,10 +349,10 @@ body.mini #lade:not([hidden])~#melde{bottom:calc(172px + var(--u))}
 #reiheListe .karte{gap:12px}
 #regal #reiheListe .bild{width:74px;height:74px}
 #regal[data-cover=gross] #reiheListe .bild{width:100px;height:100px}
-.chip.samm{display:inline-flex;align-items:center;gap:8px;color:var(--glut)}
-#filter .samm[aria-pressed=true]{color:var(--nacht);max-width:80%}
+.chip.samm{display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--glut)}
+#filter .samm[aria-pressed=true]{max-width:80%}
 .samm span{overflow:hidden;text-overflow:ellipsis}
-.samm svg{width:19px;height:19px}
+.samm svg{width:16px;height:16px}
 #blatt h4{margin:20px 0 10px;font-size:16px;font-weight:600;color:var(--leise)}
 #blatt .chip small{font-size:15px;font-weight:400}
 #blatt .glut,#blatt .einteilen small{color:var(--glut)}

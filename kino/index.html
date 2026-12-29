@@ -11,34 +11,36 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Nachtkino">
-<meta name="fassung" content="32">
+<meta name="fassung" content="33">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="kino.css?v=32">
+<link rel="preload" href="schrift-name.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="schrift-spruch.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="kino.css?v=33">
 </head>
 <body>
 <div id="haus">
 <header id="kopf">
- <div><h1>Nachtkino</h1><p id="gruss"></p></div>
- <button id="bPlus" title="Videos hinzufügen"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg><span class="weg">Videos hinzufügen</span></button>
+ <button id="bLupe" class="rundKnopf" aria-label="Suchen" aria-expanded="false" aria-controls="sucheZeile" hidden><svg viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5 5"/></svg></button>
+ <h1>Nachtkino</h1><img id="eule" src="eule.webp" width="60" height="70" alt="" draggable="false"><p id="gruss"></p>
+ <button id="bPlus" class="rundKnopf" title="Videos hinzufügen"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="weg">Videos hinzufügen</span></button>
 </header>
 
 <div id="reiter" role="tablist" aria-label="Musik, Hörbücher oder Videos" hidden></div>
 
 <section id="regal">
  <div id="leiste" hidden>
-  <input id="suche" type="search" placeholder="Suchen" aria-label="Videos suchen" autocomplete="off">
-  <label class="wahl"><span class="weg">Sortieren</span><select id="sort"></select></label>
+  <div id="sucheZeile" hidden><label><svg viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5 5"/></svg><input id="suche" type="search" enterkeyhint="search" placeholder="Suchen" aria-label="Titel suchen" autocomplete="off"></label><button id="sucheZu">Fertig</button></div>
   <div id="filter" role="group" aria-label="Auswahl"></div>
  </div>
  <div id="plKopf" hidden><div><h2 id="plName"></h2><p id="plInfo"></p></div><button id="plWahl" class="chip">Titel auswählen</button><button id="plMehr" class="mehr" aria-label="Playlist bearbeiten"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.800"/><circle cx="12" cy="12" r="1.800"/><circle cx="12" cy="19" r="1.800"/></svg></button></div>
  <div id="reihe" hidden><div id="reiheKopf"><button id="reiheZur" aria-label="Zurück zu allen Hörbüchern"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div><h2 id="reiheName"></h2><p id="reiheInfo"></p></div></div><button id="reiheLos" class="haupt"></button><ul id="reiheListe"></ul></div>
  <div id="weiterFeld" hidden><h2 id="weiterKopf"></h2><ul id="weiterListe"></ul></div>
- <h2 id="hierKopf" hidden></h2>
+ <div id="listKopf" class="kopfZeile" hidden><h2 id="hierKopf"></h2><label id="sortFeld" hidden><span class="weg">Sortieren</span><span id="sortText" aria-hidden="true"></span><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg><select id="sort"></select></label></div>
  <ul id="liste"></ul>
  <p id="ziehTipp" hidden>Titel lange drücken und ziehen, um die Reihenfolge zu ändern.</p>
- <div id="wolkeRegal" hidden><h2>In der Dropbox</h2><ul id="wolkeListe"></ul></div>
+ <div id="wolkeRegal" hidden><div id="wolkeKopf" class="kopfZeile"><h2>In der Dropbox</h2></div><ul id="wolkeListe"></ul></div>
  <div id="leer" hidden></div>
 </section>
 <footer id="fuss"></footer>
@@ -102,13 +104,13 @@
 </section>
 <canvas id="schnee" aria-hidden="true" hidden></canvas>
 <div id="blattH" hidden><section id="blatt" role="dialog" aria-modal="true"></section></div>
-<script src="speicher.js?v=32"></script>
-<script src="wolke.js?v=32"></script>
-<script src="kapitel.js?v=32"></script>
-<script src="heft.js?v=32"></script>
-<script src="reihen.js?v=32"></script>
-<script src="kino.js?v=32"></script>
-<script src="sprueche.js?v=32"></script>
-<script src="jahreszeiten.js?v=32"></script>
+<script src="speicher.js?v=33"></script>
+<script src="wolke.js?v=33"></script>
+<script src="kapitel.js?v=33"></script>
+<script src="heft.js?v=33"></script>
+<script src="reihen.js?v=33"></script>
+<script src="kino.js?v=33"></script>
+<script src="sprueche.js?v=33"></script>
+<script src="jahreszeiten.js?v=33"></script>
 </body>
 </html>
