@@ -100,7 +100,7 @@ const Reihen=(()=>{
    f=stuecke.map(x=>TITEL.get(x)).find(Boolean);
    f=f?{...f}:alle.map(ausName).find(Boolean)||{r:'',n:0,g:''};
    // Harry Potter gibt es mit vielen Sprechern und als Lesung, auf Deutsch sogar zwei (Rufus Beck steht im Titel, Felix von Manteuffel nicht). Jede Fassung ist eine eigene Reihe
-   if(/^Harry Potter \(/.test(f.r)&&!alle.some(s=>/full[- ]cast|voller besetzung/i.test(s)))f.r=f.r.replace(')',alle.some(s=>/rufus beck/i.test(s))?', Rufus Beck)':', Lesung)');
+   if(/^Harry Potter \(/.test(f.r))f.r=f.r.replace(')',alle.some(s=>/full[- ]cast|voller besetzung/i.test(s))?', Full Cast)':alle.some(s=>/rufus beck/i.test(s))?', Rufus Beck)':', Lesung)');
    f.g=f.g||stuecke.map(x=>GENRE.get(x)).find(Boolean)||'';
 // Bekannte Bücher behalten ihr Genre, das Feld der Datei ergänzt weitere. Der Autor zählt nur, wenn sonst nichts da ist
    const feld=ausFeld(genre),fest=f.g?f.g.split(', '):[];

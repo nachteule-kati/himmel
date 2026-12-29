@@ -83,7 +83,7 @@ function rate(x){
  const d=x.dateien?x.dateien[0].name:x.datei,k=[d,x.titel,x.autor,x.genre].join('\n');
  let g=geraten.get(k);if(!g){g=Reihen.raten({titel:x.titel,namen:[d],autor:x.autor,genre:x.genre});geraten.set(k,g)}return g;
 }
-function ein(x){const g=rate(x),o=einteilung[einSchluessel(x)];return o?{r:o.r??g.r,n:o.n??g.n,g:o.g??g.g}:g}
+function ein(x){const g=rate(x),o=einteilung[einSchluessel(x)];return o?{r:o.r?.replace(/^(Harry Potter \((?:Englisch|Deutsch))\)$/,'$1, Full Cast)')??g.r,n:o.n??g.n,g:o.g??g.g}:g}
 // Ein Buch kann mehrere Genres haben. „Liebe“ hieß bis Fassung 31, was jetzt „Romance“ ist
 const genres=x=>[...new Set(ein(x).g.split(', ').filter(Boolean).map(g=>g==='Liebe'?'Romance':g))];
 function setzeEin(x,o){const k=einSchluessel(x);einteilung[k]={...einteilung[k],...o,t:Date.now()};merk('einteilung',einteilung);if(x===jetzt)reiheImPlayer(x);zeichne();stellenBald()}
@@ -106,11 +106,11 @@ const inGenre=x=>{if(!filter.startsWith('g:'))return true;const g=genres(x),k=fi
 const genreName=g=>g||'Ohne Genre',genreFolge=(a,b)=>!a-!b||a.localeCompare(b,'de');
 function genreZahlen(){const z=new Map;for(const{x}of alleBuecher()){const l=genres(x);for(const g of l.length?l:[''])z.set(g,(z.get(g)||0)+1)}return z}
 // Audible-Downloads heißen „Titel_ Untertitel“. Angezeigt wird nur der Titel, solange Kati ihn nicht selbst geändert hat
-// Audible-Nummer, „(Full-Cast Edition)“ und „by Autor“ werden nur ausgeblendet. v.titel und der Dateiname bleiben, die Nummer braucht Kati zum Einsortieren
-const CODE=/\s*\[(B0[A-Z0-9]{8}|\d{9}[\dX])\]\s*$/,ZUSATZ=/\s*\((full[- ]cast (audio )?edition|hörbuch mit voller besetzung|unabridged|ungekürzt(e lesung)?)\)\s*$/i;
+// Audible-Nummer, „(Ungekürzt)“ und „by Autor“ werden nur ausgeblendet, „Hörbuch mit voller Besetzung“ heißt kurz „Full Cast“ (Kati hat dieselben Bücher auch mit anderen Sprechern). v.titel und der Dateiname bleiben, die Nummer braucht Kati zum Einsortieren
+const CODE=/\s*\[(B0[A-Z0-9]{8}|\d{9}[\dX])\]\s*$/,ZUSATZ=/\s*\((unabridged|ungekürzt(e lesung)?)\)\s*$/i,VOLL=/\s*\((full[- ]cast( audio)? edition|hörbuch mit voller besetzung)\)\s*$/i;
 const kurz=x=>{
  if(!x.dateien&&!buch(x))return x.titel;
- const d=x.dateien?x.dateien[0].name:x.datei,r=x.titel.replace(CODE,''),t=(r===titelAus(d)?titelAus(d.includes('_ ')?Reihen.haupt(d):d).replace(/\s*\(\d{1,2}\)$/,''):r).normalize('NFC').replace(ZUSATZ,'');
+ const d=x.dateien?x.dateien[0].name:x.datei,r=x.titel.replace(CODE,''),t=(r===titelAus(d)?titelAus(d.includes('_ ')?Reihen.haupt(d):d).replace(/\s*\(\d{1,2}\)$/,''):r).normalize('NFC').replace(ZUSATZ,'').replace(VOLL,' (Full Cast)');
  const m=/^(.+?)\s+(?:by|von)\s+(.{5,})$/i.exec(t);return m&&(x.autor||'').normalize('NFC').toLowerCase().startsWith(m[2].toLowerCase())?m[1]:t||x.titel;
 };
 const nrText=n=>String(n).replace('.',','),istDa=q=>!!q.v&&!q.v.fern;
