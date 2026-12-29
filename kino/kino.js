@@ -281,13 +281,46 @@ function tippe(x){
 for(const k of['liste','wolkeListe','weiterListe','reiheListe'])$(k).onclick=tippe;
 // ---------- Geöffnete Reihe
 function reiheZeichnen(){
- $('regal').classList.toggle('inReihe',!!offeneReihe);$('reihe').hidden=!offeneReihe;if(!offeneReihe){$('reiheListe').innerHTML='';return}
+ seitWischen(!!offeneReihe);$('regal').classList.toggle('inReihe',!!offeneReihe);$('reihe').hidden=!offeneReihe;if(!offeneReihe){$('reiheListe').innerHTML='';return}
  const t=serien.get(offeneReihe),d=dran(t),g=t.filter(q=>q.v?.gesehen).length,z=d.v,b=$('reiheLos');
  $('reiheName').textContent=offeneReihe;$('reiheInfo').textContent=(t.length===1?'1 Teil':t.length+' Teile')+(g?`, ${g===t.length?'alle':g} gehört`:'');
  b.disabled=wirdGeladen(d);b.textContent=b.disabled?`Teil ${nrText(d.n)} wird geladen …`:`Teil ${nrText(d.n)} `+(!istDa(d)?d.e||inBox(z)?'aus der Dropbox laden':'wieder laden':z===jetzt||begonnen(z)?'weiterhören':z.gesehen?'noch einmal hören':'hören');
  $('reiheListe').innerHTML=t.map(q=>buchZeile(q,undefined,q.n)).join('');
 }
 const reiheZu=()=>{offeneReihe='';zeichne();scrollTo(0,rollVor)};
+// In einer Reihe führt Wischen nach rechts zurück, egal wo auf der Seite, damit es mit einem Daumen geht.
+// Die Bewegung wird nur abgehört, solange eine Reihe offen ist. So bleibt das Scrollen sonst unberührt
+let seit=null,seitEnde=0,seitAn=false;
+function seitStart(e){
+ if(seit?.an)seitZurueck();seit=null;
+ if(!offeneReihe||e.touches.length>1||!$('blattH').hidden||Heft.offen()||e.target.closest?.('#spieler,#lade'))return;
+ const t=e.touches[0];seit={x:t.clientX,y:t.clientY,d:0,an:false,t:e.timeStamp};$('reihe').style.transition='';
+}
+function seitZug(e){
+ if(!seit)return;if(e.touches.length>1){if(seit.an)seitZurueck();seit=null;return}
+ const t=e.touches[0],d=t.clientX-seit.x,dy=t.clientY-seit.y;
+ if(!seit.an){
+  if(Math.abs(d)<10&&Math.abs(dy)<10)return;
+  if(d<=0||d<Math.abs(dy)*1.3||!e.cancelable){seit=null;return}
+  seit.an=true;
+ }
+ e.preventDefault();seit.d=Math.max(0,d);
+ $('reihe').style.transform=`translateX(${seit.d}px)`;$('reihe').style.opacity=1-Math.min(.6,seit.d/innerWidth*.8);
+}
+function seitZurueck(){const r=$('reihe').style;r.transition='transform .18s,opacity .18s';r.transform=r.opacity='';setTimeout(()=>{r.transition=''},200)}
+function seitLos(e){
+ const w=seit;seit=null;if(!w?.an)return;seitEnde=Date.now();
+ const schnell=w.d/Math.max(1,e.timeStamp-w.t)>.35&&w.d>30;
+ if(e.type==='touchcancel'||w.d<Math.min(90,innerWidth*.22)&&!schnell){seitZurueck();return}
+ const r=$('reihe').style;r.transition='transform .15s ease-out,opacity .15s';r.transform='translateX(100%)';r.opacity=0;
+ setTimeout(()=>{r.transition=r.transform=r.opacity='';if(offeneReihe)reiheZu()},150);
+}
+function seitWischen(an){
+ document.body.classList.toggle('inReihe',an);if(an===seitAn)return;seitAn=an;const f=an?'addEventListener':'removeEventListener';
+ document[f]('touchstart',seitStart,{passive:true});document[f]('touchmove',seitZug,{passive:false});document[f]('touchend',seitLos);document[f]('touchcancel',seitLos);
+}
+// Nach dem Wischen soll das Buch unter dem Finger nicht auch noch starten
+document.addEventListener('click',e=>{if(Date.now()-seitEnde<400){e.preventDefault();e.stopImmediatePropagation()}},true);
 $('reiheZur').onclick=reiheZu;$('reiheLos').onclick=()=>{const t=serien.get(offeneReihe);if(t)nimmTeil(dran(t))};
 addEventListener('online',()=>{regalAuffrischen();nachDropbox()});
 function hilfe(){

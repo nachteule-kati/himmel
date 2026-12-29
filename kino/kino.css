@@ -330,6 +330,7 @@ body.mini #lade:not([hidden])~#melde{bottom:calc(172px + var(--u))}
 .gKopf small{font-size:18px;font-weight:400;color:var(--leise)}
 #liste li:has(+.gKopf){border-bottom:1px solid #23263a}
 #regal.inReihe>:not(#reihe){display:none!important}
+body.inReihe{touch-action:pan-y;min-height:100vh;min-height:100dvh}
 /* Stapel: vorn der Teil, bei dem man gerade ist, dahinter die nächsten */
 #regal .stapel{position:relative;display:block;overflow:visible;background:none;border-radius:0}
 .stapel>span{position:absolute;width:83.300%;height:83.300%;border-radius:7px;overflow:hidden;background:var(--flaeche2);box-shadow:0 0 0 2px var(--nacht);display:grid;place-items:center}
