@@ -9,6 +9,9 @@ self.addEventListener('fetch',e=>{
  e.respondWith((async()=>{
   const c=await caches.open(LAGER),k=u.origin+u.pathname.replace(/index\.html$/,''),ab=new AbortController(),t=setTimeout(()=>ab.abort(),4000);
   try{const r=await fetch(e.request.mode==='navigate'?k:e.request.url,{cache:'no-cache',signal:ab.signal});clearTimeout(t);if(r.ok)e.waitUntil(c.put(k,r.clone()));return r}
-  catch(x){const r=await c.match(k);if(r)return r;throw x}
+  catch(x){
+   // Bei langsamem Netz nicht eine alte Datei zur neuen Fassung mischen (?v= passt nicht), dann lieber weiter warten. Ohne Netz gilt die Kopie
+   const r=await c.match(k);if(r&&ab.signal.aborted&&u.search&&new URL(r.url||k).search!==u.search)try{const n=await fetch(e.request.url,{cache:'no-cache'});if(n.ok){e.waitUntil(c.put(k,n.clone()));return n}}catch(_){}
+   if(r)return r;throw x}
  })());
 });

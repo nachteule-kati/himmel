@@ -146,6 +146,15 @@ function naechsterTeil(v){
  // Nach der letzten Folge einer Staffel geht es mit der ersten der nächsten weiter
  const q=t.find(q=>q.v!==v&&q.n>a.st*1000+a.fe),b=q&&folge(q.x);return b&&(b.st===a.st?b.f===a.fe+1:b.st===a.st+1&&b.f===1)?q:undefined;
 }
+// Kati will keine Folge überspringen. Liegt nach v erst eine spätere bereit, sagt fehltNach, was dazwischen fehlt, sonst ''
+const zahlen=(a,b)=>Array.from({length:Math.max(0,b-a+1)},(_,i)=>a+i),undListe=l=>l.length>1?l.slice(0,-1).join(', ')+' und '+l.at(-1):String(l[0]);
+function fehltNach(v){
+ const a=folge(v);if(!a||naechsterTeil(v))return'';
+ const r=(baue('video').get(a.r)||[]).find(q=>q.v!==v&&q.n>a.st*1000+a.fe),b=r&&folge(r.x);if(!b)return'';
+ return b.st===a.st?'Folge '+(a.fe+1):b.st===a.st+1?staffel(b.st)+', Folge 1':staffel(a.st+1);
+}
+// Lücken in einer Staffel. Ob hinten noch etwas fehlt, weiß die App nicht
+function luecken(t){const da=new Set(t.flatMap(q=>{const f=folge(q.x);return zahlen(f.f,f.fe)}));return zahlen(1,Math.max(...da)).filter(n=>!da.has(n))}
 // Ganz oben: das Buch, das gerade läuft oder zuletzt lief. Ist es zu Ende, der nächste Teil der Reihe
 function weiterBuch(){
  if(jetzt&&art(jetzt)===reiter&&!(jetzt.gesehen&&m.paused))return{v:jetzt,x:jetzt};
@@ -355,9 +364,10 @@ function reiheZeichnen(){
  if(vi&&!st.includes(offeneStaffel))offeneStaffel=folge(d.x).st;
  const t=vi?alle.filter(q=>folge(q.x).st===offeneStaffel):alle,g=t.filter(q=>q.v?.gesehen).length,hier=t.filter(istDa).length;
  $('reiheName').textContent=offeneReihe;
- $('reiheInfo').textContent=vi?`${staffel(offeneStaffel)}: ${folgenZahl(t.length)}, ${hier===t.length?'alle':hier||'keine'} auf dem ${GERAET}`+(g?`, ${g===t.length?'alle':g} gesehen`:''):(t.length===1?'1 Teil':t.length+' Teile')+(g?`, ${g===t.length?'alle':g} gehört`:'');
+ $('reiheInfo').textContent=vi?`${staffel(offeneStaffel)}: ${folgenZahl(t.length)}, ${hier===t.length?'alle':hier||'keine'} auf dem ${GERAET}`+(g?`, ${g===t.length?'alle':g} gesehen`:'')+(l=>l.length?`. Es ${l.length>1?'fehlen':'fehlt'} Folge ${undListe(l)}.`:'')(luecken(t)):(t.length===1?'1 Teil':t.length+' Teile')+(g?`, ${g===t.length?'alle':g} gehört`:'');
  const f=vi&&folge(d.x),nr=vi?(st.length>1?staffel(f.st)+', ':'')+folgeNr(f):'Teil '+nrText(d.n),tu=vi?'schauen':'hören';
  b.disabled=wirdGeladen(d);b.textContent=b.disabled?`${nr} wird geladen …`:`${nr} `+(!istDa(d)?d.e||inBox(z)?'aus der Dropbox laden':'wieder laden':z===jetzt||begonnen(z)?'weiter'+tu:z.gesehen?'noch einmal '+tu:tu);
+ if(vi&&!d.v?.gesehen&&!(d.v&&begonnen(d.v))){const vor=alle[alle.indexOf(d)-1],x=vor?.v?.gesehen?fehltNach(vor.v):'';if(x){b.disabled=true;b.textContent=x+' ist noch nicht da'}}
  $('staffeln').hidden=st.length<2;$('staffeln').innerHTML=st.length<2?'':st.map(n=>`<button class="chip" data-st="${n}" aria-pressed="${n===offeneStaffel}">${staffel(n)}</button>`).join('');
  const x=$('staffeln').querySelector('[aria-pressed=true]')?.getBoundingClientRect();if(x?.width&&(x.right>innerWidth-16||x.left<16))$('staffeln').scrollLeft+=x.left-16;
  $('reiheListe').innerHTML=t.map(q=>buchZeile(q,undefined,vi?folge(q.x).f:q.n)).join('');
@@ -627,8 +637,8 @@ function menueRegal(e){
 }
 // Ein Teil ist zu Ende: den nächsten anbieten, aber nie von selbst starten. Kati schläft oft dabei ein
 function teilAnbieten(v){
- if(musik(v)||!$('blattH').hidden||Heft.offen())return;const q=naechsterTeil(v);if(!q||buch(v)&&q.v?.gesehen)return;
- if(!buch(v)){folgeAnbieten(v,q);return}
+ if(musik(v)||!$('blattH').hidden||Heft.offen())return;const q=naechsterTeil(v);if(!buch(v)){if(folge(v))q?folgeAnbieten(v,q):folgeFehlt(v);return}
+ if(!q||q.v?.gesehen)return;
  const da=istDa(q),nr=nrText(q.n);
  blatt(`<h3>Teil ${nrText(ein(v).n)} ist zu Ende</h3><div class="folgt"><span class="bild">${teilBild(q.x)}</span><span><small>Weiter geht es mit Teil ${nr}</small><b>${esc(Reihen.klammer(kurz(q.x)))}</b><small>${da?'Schon auf dem '+GERAET:(q.e||inBox(q.v)?'In der Dropbox, ':'Nicht auf dem '+GERAET+', ')+groesse(q.x.groesse)}</small></span></div><div class="zwei"><button data-n>Später</button><button class="haupt" data-j>${da?`Teil ${nr} hören`:'Laden'}</button></div>`);
  $('blatt').onclick=e=>{if(e.target.closest('[data-n]'))blattZu();if(e.target.closest('[data-j]')){blattZu();if(!da&&offen())verkleinere();nimmTeil(q)}};
@@ -670,6 +680,17 @@ function folgeAnbieten(v,q){
    blattZu();if(da)nimmTeil(q);if(frei)await freiMachen(v);
    if(!da){nimmTeil(q);if(!frei&&wirdGeladen(q))folgeAnbieten(v,q)}
   }
+ };
+}
+// Die nächste Folge ist noch nicht da, zum Beispiel weil sie gerade erst hochgeladen wird. Nichts überspringen, nur sagen, was fehlt
+function folgeFehlt(v,nochmal){
+ const f=folge(v),x=fehltNach(v),dort=Wolke.verbunden()&&!!Wolke.ordner('video');karteWeg();
+ blatt(`<h3>${folgeNr(f)} ist zu Ende</h3><p>${x?`${esc(x)} ist ${nochmal?'immer noch':'noch'} nicht da. Sobald sie in der Dropbox liegt, erscheint sie hier von selbst.`:`Von „${esc(f.r)}“ gibt es ${nochmal?'immer noch':'bisher'} keine weitere Folge.`}</p><div class="zwei unten">${dort?'<button data-s>Noch mal nachsehen</button>':''}<button class="haupt" data-n>Schließen</button></div>`);
+ $('blatt').onclick=async e=>{
+  if(e.target.closest('[data-n]')){blattZu();return}
+  const s=e.target.closest('[data-s]');if(!s||s.disabled)return;s.disabled=true;s.textContent='Schaue nach …';
+  try{regalUebernehmen(await wolkenInhalt('video'),'video')}catch(x){console.warn('Nachsehen',x.message)}
+  if(!s.isConnected||$('blattH').hidden||jetzt!==v)return;const q=naechsterTeil(v);q?folgeAnbieten(v,q):folgeFehlt(v,true);
  };
 }
 // Nach dem Laden: Wartet das Blatt noch, jetzt die Folge anbieten
@@ -1565,7 +1586,7 @@ async function oeffne(v,bleib){
  if(!bleib&&klein()&&jetzt===v){vergroessere();if(m.paused)spiele();return}
  const vorher=jetzt;if(jetzt&&jetzt!==v)halteFest(true);
  if(!bleib&&!offen()){if(klein())vergroessere();vonWo=document.activeElement;ausListe=!!liste();reihe=auswahl();if(!reihe.includes(v))reihe=[...videos].sort(sortiert())}
- clearTimeout(fehlT);fehlMal=0;fehlLos=false;utRuhe=false;karteZu='';karteWeg();vergiss();zeigeAn(v);if(klein())zeichne();
+ clearTimeout(fehlT);fehlMal=0;fehlLos=false;utRuhe=false;karteZu='';endeFuer=null;karteWeg();vergiss();zeigeAn(v);if(klein())zeichne();
  letzteT=v.gesehen?0:v.stelle;malZeit(letzteT,v.dauer);zeige();
  // Musik nach Video und umgekehrt: das andere Element anhalten, sonst laufen beide zugleich
  const alt=m;if(hoer(v)&&m===V)aufTon(true,true);else if(!hoer(v)&&m===A&&(!vorher||hoer(vorher))&&!bleib)aufTon(false,true);
@@ -1669,6 +1690,16 @@ function gehe(t){t=Math.max(0,Math.min(dauer()-.5,t));letzteT=t;if(timer==='kapi
 function zeige(){S.classList.remove('still');baldWeg()}
 function baldWeg(){clearTimeout(versteckT);versteckT=setTimeout(()=>{if(offen()&&!m.paused&&!zieht&&!S.classList.contains('hoch')&&$('blattH').hidden&&$('spFehler').hidden&&m===V)S.classList.add('still')},3200)}
 const wechsel=()=>{m.paused?spiele():m.pause();zeige()};
+// Erreicht ein Video sein Ende in der Pause, zum Beispiel beim Ziehen am Regler, kommt kein „ended“. Dann selbst nachsehen, je Ende nur einmal
+let endeFuer=null,endeT=0;
+function endePruefen(){
+ const rest=V.duration-V.currentTime;if(!(rest>=0))return;if(rest>3){endeFuer=null;return}
+ if(endeFuer===jetzt||!V.ended&&!(V.paused&&rest<.7)||zieht)return;
+ clearTimeout(endeT);const v=jetzt;endeT=setTimeout(()=>{
+  if(jetzt!==v||m!==V||zieht||endeFuer===v||!(V.ended||V.paused&&V.duration-V.currentTime<.7))return;
+  endeFuer=v;halteFest(true);teilAnbieten(v);
+ },700);
+}
 for(const el of[V,A]){
  const nur=f=>()=>{if(el===m&&jetzt)f()};
  el.addEventListener('loadedmetadata',nur(()=>{if(hin)el.currentTime=hin;hin=0;el.playbackRate=tempo();malZeit(wo(),dauer())}));
@@ -1683,7 +1714,8 @@ for(const el of[V,A]){
   const t=wo(),d=dauer();letzteL=l;letzteT=t;if(!zieht)malZeit(t,d);if(!el.paused)halteFest();if(el===V)karteZeigen(t,d);
   if(el===V&&!jetzt.bild&&el.currentTime>3&&el.videoWidth){try{const k=knipse(el);if(k&&k.hell>20){jetzt.bild=k.url;sichern(jetzt)}}catch(_){}}}));
  el.addEventListener('ended',nur(()=>{if(mehrTeile()){lade(jetzt,jetzt.teile[teilI+1].ab,true).catch(()=>fehlerText('Der nächste Teil des Hörbuchs lässt sich nicht öffnen.'));return}
-  const fertig=jetzt;halteFest(true);if(timer==='ende'){setzeTimer(null);zeige();if(klein())zeichne();teilAnbieten(fertig);return}const n=weiter()&&naechstes();n?oeffne(n,true):zeige();if(!n){if(klein())zeichne();teilAnbieten(fertig)}}));
+  const fertig=jetzt;endeFuer=fertig;halteFest(true);if(timer==='ende'){setzeTimer(null);zeige();if(klein())zeichne();teilAnbieten(fertig);return}const n=weiter()&&naechstes();n?oeffne(n,true):zeige();if(!n){if(klein())zeichne();teilAnbieten(fertig)}}));
+ if(el===V)for(const n of['timeupdate','pause','seeked'])el.addEventListener(n,nur(endePruefen));
  el.addEventListener('error',nur(()=>{
   if(!el.getAttribute('src'))return;
   const spur=el===V&&!!V.querySelector('track');if(spur)utRuhe=true;
