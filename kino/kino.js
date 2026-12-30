@@ -921,6 +921,8 @@ async function einspielen(s){
   if(h)h.titel=[...t,...h.titel.filter(id=>!t.includes(id))];else listen.push({...l,titel:t});
  }
  listenMerken();einMischen(s.einteilung);Wolke.einspielen(s.dropbox);
+ // Die Ordner kommen aus der Sicherung mit. Ist die Dropbox schon verbunden, gleich nachsehen, was dort liegt
+ regalAuffrischen(true);
  if(leer){
   if(SORT[s.sort]){sort=s.sort;merk('sort',sort)}
   if(s.einst&&typeof s.einst==='object'){einst={...einst,...s.einst};merk('einst',einst)}
@@ -1453,7 +1455,7 @@ async function dropboxBlatt(){
   };
   return;
  }
- if(Wolke.wartet()){codeBlatt(()=>{Wolke.vonVorn();dropboxBlatt()},()=>{dropboxBlatt();nachDropbox()});return}
+ if(Wolke.wartet()){codeBlatt(()=>{Wolke.vonVorn();dropboxBlatt()},()=>{dropboxBlatt();regalAuffrischen(true);nachDropbox()});return}
  blatt(`<h3>Mit der Dropbox verbinden</h3><p>Dann zeigt „+“ direkt, was in deinen Ordnern für Musik, Hörbücher und Videos neu ist. Dafür braucht die App einmal einen eigenen App-Schlüssel („App key“) aus deinem Dropbox-Konto.</p><p><a href="https://www.dropbox.com/developers/apps" target="_blank" rel="noopener noreferrer">Dropbox App Console öffnen</a></p><form><input type="search" id="wKey" name="kennwortlos" aria-label="App key" placeholder="App key" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" value="${esc(Wolke.schluessel())}"><p id="wFehler" class="rot" role="alert"></p><div class="zwei"><button type="button" data-n>Abbrechen</button><button class="haupt">Weiter</button></div></form>`);
  $('blatt').onclick=e=>{if(e.target.closest('[data-n]'))blattZu()};
  $('blatt').onsubmit=async e=>{
