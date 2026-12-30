@@ -11,13 +11,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Nachtkino">
-<meta name="fassung" content="52">
+<meta name="fassung" content="53">
 <link rel="apple-touch-icon" href="icon-180.png?v=35">
 <link rel="icon" href="icon-180.png?v=35">
 <link rel="manifest" href="manifest.json?v=35">
 <link rel="preload" href="schrift-name.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="schrift-spruch.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="kino.css?v=52">
+<link rel="stylesheet" href="kino.css?v=53">
 </head>
 <body>
 <div id="haus">
@@ -82,9 +82,11 @@
   <p id="spTitel2" aria-hidden="true"></p>
   <p id="spReihe"></p>
   <div class="mitte">
+   <button id="bDavor" class="titelWechsel" aria-label="Voriger Titel"><svg viewBox="0 0 24 24"><path d="M18 5v14L8 12zM5.500 5v14"/></svg></button>
    <button id="bRueck" aria-label="10 Sekunden zurück"><svg viewBox="0 0 24 24"><path d="M12 5a8 8 0 11-7.500 5.200M12 5l3-3M12 5l3 3"/><text x="12" y="16.200">10</text></svg></button>
    <button id="bPlay" aria-label="Abspielen"><svg viewBox="0 0 24 24"><path class="p" d="M8 5v14l11-7z"/><path class="q" d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/></svg></button>
    <button id="bVor" aria-label="10 Sekunden vor"><svg viewBox="0 0 24 24"><path d="M12 5a8 8 0 107.500 5.200M12 5L9 2M12 5L9 8"/><text x="12" y="16.200">10</text></svg></button>
+   <button id="bNext" class="titelWechsel" aria-label="Nächster Titel"><svg viewBox="0 0 24 24"><path d="M6 5v14l10-7zM18.500 5v14"/></svg></button>
   </div>
   <div class="unten">
    <div id="kapZeile" hidden><button id="kapZur" aria-label="Voriges Kapitel"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button id="kapAuf" aria-haspopup="dialog"><b id="kapName"></b><small id="kapInfo"></small></button><button id="kapVor" aria-label="Nächstes Kapitel"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
@@ -94,7 +96,6 @@
     <button id="bHeft" hidden><svg viewBox="0 0 24 24"><path d="M6 3.500h9l4 4v13H6zM15 3.500v4h4"/><path d="M8.500 17l2.600-3.600 2 2.400 1.300-1.500 2.100 2.700z"/></svg><span>Begleitheft</span></button>
     <button id="bTimer" aria-label="Einschlaf-Timer"><svg viewBox="0 0 24 24"><path d="M19.500 14.500A8 8 0 119.500 4.500a6.500 6.500 0 0010 10z"/></svg><span id="timerT">Timer</span></button>
     <button id="bUt" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM6.500 15.500h6M15 15.500h2.500M6.500 12h3M12 12h5.500"/></svg><span>Untertitel</span></button>
-    <button id="bNext"><svg viewBox="0 0 24 24"><path d="M6 5v14l10-7zM18.500 5v14"/></svg><span>Nächstes</span></button>
    </div>
   </div>
  </div>
@@ -105,14 +106,14 @@
 </section>
 <canvas id="schnee" aria-hidden="true" hidden></canvas>
 <div id="blattH" hidden><section id="blatt" role="dialog" aria-modal="true"></section></div>
-<script src="speicher.js?v=52"></script>
-<script src="wolke.js?v=52"></script>
-<script src="kapitel.js?v=52"></script>
-<script src="heft.js?v=52"></script>
-<script src="reihen.js?v=52"></script>
-<script src="vorschau.js?v=52"></script>
-<script src="kino.js?v=52"></script>
-<script src="sprueche.js?v=52"></script>
-<script src="jahreszeiten.js?v=52"></script>
+<script src="speicher.js?v=53"></script>
+<script src="wolke.js?v=53"></script>
+<script src="kapitel.js?v=53"></script>
+<script src="heft.js?v=53"></script>
+<script src="reihen.js?v=53"></script>
+<script src="vorschau.js?v=53"></script>
+<script src="kino.js?v=53"></script>
+<script src="sprueche.js?v=53"></script>
+<script src="jahreszeiten.js?v=53"></script>
 </body>
 </html>

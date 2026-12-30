@@ -146,6 +146,11 @@ function naechsterTeil(v){
  // Nach der letzten Folge einer Staffel geht es mit der ersten der nächsten weiter
  const q=t.find(q=>q.v!==v&&q.n>a.st*1000+a.fe),b=q&&folge(q.x);return b&&(b.st===a.st?b.f===a.fe+1:b.st===a.st+1&&b.f===1)?q:undefined;
 }
+// Genauso rückwärts: nur die direkt davor liegende Folge
+function vorigerTeil(v){
+ const a=folge(v);if(!a)return;const q=(baue('video').get(a.r)||[]).filter(q=>q.v!==v&&q.n<a.st*1000+a.f).at(-1),b=q&&folge(q.x);
+ return b&&(b.st===a.st?b.fe+1===a.f:b.st===a.st-1&&a.f===1)?q:undefined;
+}
 // Kati will keine Folge überspringen. Liegt nach v erst eine spätere bereit, sagt fehltNach, was dazwischen fehlt, sonst ''
 const zahlen=(a,b)=>Array.from({length:Math.max(0,b-a+1)},(_,i)=>a+i),undListe=l=>l.length>1?l.slice(0,-1).join(', ')+' und '+l.at(-1):String(l[0]);
 function fehltNach(v){
@@ -420,7 +425,7 @@ function ordne(sicht){
  const pl=liste();
  if(pl){
   const drin=new Set(sicht.map(v=>v.id));let k=0;pl.titel=pl.titel.map(id=>drin.has(id)?sicht[k++].id:id);listenMerken();merk('gezogen',true);
-  if(jetzt&&pl.titel.includes(jetzt.id)){reihe=auswahl();$('bNext').hidden=!naechstes()}
+  if(jetzt&&pl.titel.includes(jetzt.id)){reihe=auswahl();nachbarn()}
   return;
  }
  const alle=[...videos].sort(sortiert()),drin=new Set(sicht);let k=0;
@@ -428,7 +433,7 @@ function ordne(sicht){
  neu.forEach((v,p)=>{if(v.platz!==p){v.platz=p;sichern(v)}});
  sort='eigen';merk('sort',sort);merk('gezogen',true);
  // Was gerade läuft, spielt ab jetzt in der neuen Reihenfolge weiter
- if(jetzt){const a=auswahl();reihe=a.includes(jetzt)?a:neu;$('bNext').hidden=!naechstes()}
+ if(jetzt){const a=auswahl();reihe=a.includes(jetzt)?a:neu;nachbarn()}
 }
 {
  const L=$('liste');let wart=0,start=null,sperre=0;
@@ -1566,7 +1571,7 @@ function zeigeAn(v){
  jetzt=v;S.hidden=false;if(!klein())document.body.classList.add('zu');
  $('spTitel').textContent=folge(v)?folgeName(folge(v)):kurz(v);$('miTitel').textContent=kurz(v);S.classList.toggle('fuellen',einst.fuellen);
  $('spTitel2').textContent=$('spTitel').textContent;reiheImPlayer(v);tonBild(v);lage();
- $('bNext').hidden=!naechstes();$('bHeft').hidden=!hefteZu(v).length;
+ nachbarn();$('bHeft').hidden=!hefteZu(v).length;
  v.zuletzt=Date.now();gespeichert=0;
  untertitel(v);tempoText();
  for(const[k,w]of[['bRueck','zurück'],['bVor','vor']]){$(k).setAttribute('aria-label',schritt()+' Sekunden '+w);$(k).querySelector('text').textContent=schritt()}
@@ -1623,7 +1628,14 @@ function tausche(){
  malZeit(st,v.dauer);if(klein())zeichne();setTimeout(()=>URL.revokeObjectURL(altUrl),3000);
 }
 function fehlerText(t){S.classList.remove('laedt','laeuft');$('spFehler').innerHTML=`<span>${esc(t)}</span>`;$('spFehler').hidden=false;if(klein())melde(t,1);zeige()}
-const naechstes=()=>{if(jetzt&&buch(jetzt)&&!ausListe)return;if(jetzt&&!ausListe&&folge(jetzt)){const q=naechsterTeil(jetzt);return q&&istDa(q)?q.v:undefined}const i=reihe.indexOf(jetzt);return reihe.slice(i+1).find(v=>videos.includes(v)&&!v.fern)};
+const naechstes=()=>{if(jetzt&&buch(jetzt)&&!ausListe)return;if(jetzt&&!ausListe&&folge(jetzt)){const q=naechsterTeil(jetzt);return q&&istDa(q)?q.v:undefined}const i=reihe.indexOf(jetzt);return reihe.slice(i+1).find(spielbar)};
+const spielbar=v=>videos.includes(v)&&!v.fern&&(ausListe||art(v)===art(jetzt));
+const davor=()=>{if(!jetzt||buch(jetzt)&&!ausListe)return;if(!ausListe&&folge(jetzt)){const q=vorigerTeil(jetzt);return q&&istDa(q)?q.v:undefined}return reihe.slice(0,Math.max(0,reihe.indexOf(jetzt))).reverse().find(spielbar)};
+// Lieder beginnen beim ersten Tippen von vorn, danach kommt das davor. Lange Stücke, Videos und Bücher verlieren so nie ihre Stelle
+const vonVorn=()=>musik(jetzt)&&!(jetzt.dauer>=900);
+function titelZurueck(bleib){if(!jetzt)return;const p=davor();if(vonVorn()&&(wo()>3||!p))gehe(0);else if(p)oeffne(p,bleib)}
+// Die Pfeile neben den 10 Sekunden: beide oder keiner, damit Play in der Mitte bleibt
+function nachbarn(){const n=naechstes(),d=davor();$('bNext').hidden=$('bDavor').hidden=!n&&!d;$('bNext').disabled=!n;$('bDavor').disabled=!d&&!vonVorn()}
 function halteFest(sofort){
  const v=jetzt;if(!v||!m.duration||m.readyState<1||hin)return;
  const t=wo(),vorS=v.stelle,vorG=v.gesehen;letzteT=t;
@@ -1752,7 +1764,7 @@ const voll=async()=>{try{if(document.fullscreenElement)await document.exitFullsc
 $('bVoll').onclick=voll;
 $('bZu').onclick=verkleinere;$('miZu').onclick=schliesse;$('miAuf').onclick=vergroessere;$('miPlay').onclick=wechsel;$('bPlay').onclick=wechsel;
 $('bRueck').onclick=()=>{gehe(wo()-schritt());zeige()};$('bVor').onclick=()=>{gehe(wo()+schritt());zeige()};
-$('bNext').onclick=()=>{const n=naechstes();if(n)oeffne(n)};
+$('bNext').onclick=()=>{const n=naechstes();if(n)oeffne(n)};$('bDavor').onclick=()=>{titelZurueck();zeige()};
 // Tippen: einmal blendet die Knöpfe ein und aus, doppelt am Rand springt
 let tipT,tipZ=0,tipSeite='',sprungSumme=0,sprungT;
 $('flaeche').addEventListener('pointerup',e=>{
@@ -1861,7 +1873,7 @@ function mediaInfo(v){
  const s=(k,f)=>{try{navigator.mediaSession.setActionHandler(k,f)}catch(_){}},z=musik(v);
  s('seekbackward',z?null:()=>gehe(wo()-schritt()));s('seekforward',z?null:()=>gehe(wo()+schritt()));
  s('nexttrack',z?()=>{const n=naechstes();if(n)oeffne(n,true)}:null);
- s('previoustrack',z?()=>{const p=reihe[reihe.indexOf(jetzt)-1];m.currentTime>3||!p||p.fern||!videos.includes(p)?gehe(0):oeffne(p,true)}:null);
+ s('previoustrack',z?()=>titelZurueck(true):null);
 }
 if('mediaSession'in navigator)for(const[k,f]of Object.entries({play:()=>spiele(),pause:()=>m.pause(),seekto:d=>gehe(basis()+d.seekTime)}))try{navigator.mediaSession.setActionHandler(k,d=>jetzt&&f(d))}catch(_){}
 // Tastatur

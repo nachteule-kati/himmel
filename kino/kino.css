@@ -120,9 +120,13 @@ video::cue{background:rgba(0,0,0,.7);font-family:Jost,sans-serif}
 .oben button{width:46px;height:46px;display:grid;place-items:center;border-radius:50%}
 .oben button svg{width:25px;height:25px}
 #bed [aria-pressed=true]{color:var(--glut)}
-.mitte{display:flex;align-items:center;justify-content:center;gap:clamp(22px,9vw,64px)}
+.mitte{display:flex;align-items:center;justify-content:center;gap:clamp(10px,4.5vw,56px)}
 .mitte button{width:60px;height:60px;display:grid;place-items:center;border-radius:50%}
 .mitte svg{width:42px;height:42px;stroke-width:1.5}
+.mitte .titelWechsel{width:52px}
+.mitte .titelWechsel[hidden]{display:none}
+.mitte .titelWechsel svg{width:30px;height:30px;fill:currentColor;stroke-width:1.8}
+.mitte .titelWechsel:disabled{opacity:.28}
 .mitte text{font:500 7.5px Jost,sans-serif;fill:currentColor;stroke:none;text-anchor:middle}
 #bPlay{width:80px;height:80px;background:var(--glut);color:var(--auf)}
 #bPlay svg{width:42px;height:42px;fill:currentColor;stroke:none}
@@ -159,7 +163,7 @@ video::cue{background:rgba(0,0,0,.7);font-family:Jost,sans-serif}
 #spieler.hoch .unten{display:contents}
 #spieler.hoch .zeit{order:1;flex:none;width:min(calc(100% - 32px),520px);margin:clamp(8px,2.4vh,24px) auto 0;font-size:16px;font-weight:400;color:#c4c6d6}
 #spieler.hoch .zeit{pointer-events:auto}
-#spieler.hoch .mitte{order:2;flex:none;margin-top:clamp(8px,2.6vh,28px);gap:clamp(20px,8vw,40px)}
+#spieler.hoch .mitte{order:2;flex:none;margin:clamp(8px,2.6vh,28px) auto 0;width:min(100%,460px);padding:0 6px;gap:0;justify-content:space-evenly}
 #spieler.hoch #bPlay{width:clamp(72px,11vh,92px);height:clamp(72px,11vh,92px);box-shadow:0 0 44px rgba(243,231,184,.26)}
 #spieler.hoch .knoepfe{order:3;flex:none;width:100%;margin:auto auto 0;padding:0 14px calc(14px + var(--u));pointer-events:auto;font-weight:400;color:#c4c6d6}
 #spieler.hoch .knoepfe button{font-weight:400;font-size:16px}
