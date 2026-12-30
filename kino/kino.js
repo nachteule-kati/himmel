@@ -1352,8 +1352,61 @@ function neuOeffnen(los){
  lade(v,hin?basis()+hin:letzteT,los).catch(e=>{if(jetzt===v)verloren(e)});
 }
 function verloren(e){
- fehlerText(e?.name==='NotFoundError'?'Die Datei lässt sich gerade nicht finden.':`Das ${GERAET} gibt die Datei gerade nicht frei. Das kommt nach langer Pause vor, die Datei selbst ist meistens in Ordnung.`);
- const b=document.createElement('button');b.textContent='App neu laden';b.onclick=()=>{merk('oeffne',{id:jetzt?.id,zeit:Date.now()});location.reload()};$('spFehler').append(b);
+ fehlerText(e?.name==='NotFoundError'?'Die Datei lässt sich gerade nicht finden.':`Das ${GERAET} kann diesen Titel gerade nicht öffnen.`);
+ const b=document.createElement('button');b.textContent='App neu laden';b.onclick=()=>{merk('oeffne',{id:jetzt?.id,zeit:Date.now()});location.reload()};
+ const p=document.createElement('button');p.textContent='Datei prüfen';p.onclick=()=>pruefBlatt(jetzt);$('spFehler').append(b,p);
+}
+// Prüfung für den Fall, dass ein Titel nicht aufgeht: liest Stichproben der Datei, schaut in den Aufbau der MP4 und vergleicht mit der Dropbox.
+// Sie ändert nichts. Das Ergebnis kann Kati als Bild oder Text schicken
+const fehlLog=[];
+async function mp4Bau(f){
+ const zahl=(d,o)=>d.getUint32(o),name=(d,o)=>String.fromCharCode(...new Uint8Array(d.buffer,o,4)),k=[];let o=0,moov=null;
+ while(o+8<=f.size&&k.length<40){
+  const d=new DataView(await f.slice(o,Math.min(f.size,o+16)).arrayBuffer());let g=zahl(d,0);const n=name(d,4);
+  if(g===1&&d.byteLength>15)g=zahl(d,8)*2**32+zahl(d,12);else if(g===0)g=f.size-o;
+  if(!/^[\w ]{4}$/.test(n)||g<8){k.push('unlesbar bei '+o);break}
+  k.push(n+(o+g>f.size?' (abgeschnitten)':''));if(n==='moov')moov=[o,g];o+=g;
+ }
+ let c='';
+ if(moov&&moov[1]<4e7){
+  const u=new Uint8Array(await f.slice(moov[0],moov[0]+moov[1]).arrayBuffer()),t=new TextDecoder('latin1').decode(u),i=t.indexOf('avcC');
+  c=['avc1','avc3','hvc1','hev1','mp4v','av01','vp09','mp4a','ac-3','ec-3','Opus','tx3g'].filter(x=>t.includes(x)).join(' ')+(i>0?`, H.264 Profil ${u[i+5]} Level ${u[i+7]/10}`:'')+(t.includes('mvex')?', fragmentiert':'');
+ }
+ return[k.join(' '),c];
+}
+async function dateiPruefen(v,sag){
+ const z=[],gb=n=>(n/1e6).toFixed(1).replace('.',',')+' MB';
+ z.push('Nachtkino '+FASSUNG+', '+(/OS (\d+[_\d]*)/.exec(navigator.userAgent)?.[1].replace(/_/g,'.')||navigator.platform)+(/Version\/([\d.]+)/.exec(navigator.userAgent)?', Safari '+RegExp.$1:''));
+ z.push('Datei: '+v.datei+(v.teile?` (Teil ${teilI+1} von ${v.teile.length})`:''));
+ z.push('Fehler: '+(fehlLog.slice(-4).join(' | ')||'keiner gemeldet'));
+ try{const e=await navigator.storage.estimate();z.push('Speicher: belegt '+gb(e.usage)+' von '+gb(e.quota))}catch(_){}
+ const q=v.teile?v.teile[teilI]:v;let f;
+ try{f=await Speicher.datei(v,v.teile?teilI:0)}catch(e){z.push('Öffnen: '+e.name+' '+e.message);return z}
+ z.push('Größe: '+f.size+(f.size===q.groesse?' (stimmt)':' statt '+q.groesse)+', Ablage '+q.ablage+', '+f.type);
+ try{if(/mp4|quicktime/.test(f.type)){const[b,c]=await mp4Bau(f);z.push('Aufbau: '+b);z.push('Inhalt: '+(c||'nicht gefunden'))}}catch(e){z.push('Aufbau: '+e.name+' '+e.message)}
+ // Stichproben: 24 Stellen über die ganze Datei, 32 KB je Stelle
+ const N=24,L=32768,stellen=[...Array(N)].map((_,i)=>Math.floor(Math.max(0,f.size-L)*i/(N-1))),proben=[];let leer=0,kaputt=0,art1='';
+ for(const o of stellen)try{const u=new Uint8Array(await f.slice(o,o+L).arrayBuffer());proben.push(u);if(u.every(x=>!x))leer++}catch(e){proben.push(null);kaputt++;art1=e.name}
+ z.push(`Lesen: ${N-kaputt} von ${N} Stellen lesbar${art1?' ('+art1+')':''}, ${leer} leer`);
+ sag?.('Vergleiche mit der Dropbox …');
+ try{
+  if(!Wolke.verbunden()||!Wolke.ordner(art(v))||!navigator.onLine)z.push('Dropbox: nicht verglichen');
+  else{
+   const l=(await Wolke.dateien(Wolke.ordner(art(v)).id)).filter(d=>gleich(d.name,q.datei)),d=l.find(d=>d.size===f.size)||l[0];
+   if(!d)z.push('Dropbox: Datei dort nicht gefunden');
+   else if(d.size!==f.size)z.push('Dropbox: dort andere Größe, '+d.size);
+   else{let anders=0,n=0;const w=Wolke.fern(d);for(let i=0;i<N;i+=2){if(!proben[i])continue;const u=new Uint8Array(await w.slice(stellen[i],stellen[i]+L).arrayBuffer());n++;if(u.length!==proben[i].length||u.some((x,j)=>x!==proben[i][j]))anders++}
+    z.push(`Dropbox: ${n-anders} von ${n} Stellen gleich`)}
+  }
+ }catch(e){z.push('Dropbox: '+e.name+' '+e.message)}
+ return z;
+}
+async function pruefBlatt(v){
+ if(!v)return;const nr=++wolkeNr,warte=t=>{if($('blatt').querySelector('[data-w]'))$('blatt').querySelector('[data-w]').textContent=t};
+ blatt('<h3>Datei wird geprüft</h3><p data-w>Lese die Datei auf dem '+GERAET+' …</p><div class="zwei"><button data-n>Abbrechen</button></div>');$('blatt').onclick=e=>{if(e.target.closest('[data-n]')){wolkeNr++;blattZu()}};
+ const z=await dateiPruefen(v,t=>{if(nr===wolkeNr)warte(t)}).catch(e=>['Prüfung: '+e.name+' '+e.message]);if(!nochDa(nr))return;
+ blatt('<h3>Ergebnis der Prüfung</h3>'+z.map(x=>`<p style="margin:0 0 8px;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text">${esc(x)}</p>`).join('')+'<div class="zwei unten"><button data-n>Schließen</button><button class="haupt" data-k>Kopieren</button></div>');
+ $('blatt').onclick=e=>{if(e.target.closest('[data-n]'))blattZu();else if(e.target.closest('[data-k]'))navigator.clipboard.writeText(z.join('\n')).then(()=>melde('Kopiert'),()=>melde('Kopieren ging nicht, mach einfach ein Bild davon.',1))};
 }
 const spiele=()=>{if(m.error&&jetzt){fehlMal=0;neuOeffnen(true);return Promise.resolve()}try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}return m.play().catch(e=>{if(e.name==='NotAllowedError')zeige()})};
 const kurzesLied=v=>musik(v)&&v.dauer<900;
@@ -1505,6 +1558,7 @@ for(const el of[V,A]){
   const fertig=jetzt;halteFest(true);if(timer==='ende'){setzeTimer(null);zeige();if(klein())zeichne();teilAnbieten(fertig);return}const n=weiter()&&naechstes();n?oeffne(n,true):zeige();if(!n){if(klein())zeichne();teilAnbieten(fertig)}}));
  el.addEventListener('error',nur(()=>{
   if(!el.getAttribute('src'))return;
+  fehlLog.push(`${el.error?.code||'?'} bei ${uhr(hin?basis()+hin:letzteT)}, Stand ${el.readyState}${el.error?.message?', '+el.error.message.slice(0,120):''}`);
   fehlLos=fehlLos||S.classList.contains('laeuft');
   // Bis zu dreimal mit wachsendem Abstand, denn gleich nach dem Aufwachen ist das iPhone oft noch nicht so weit
   if(Date.now()-letzteRettung>20000)fehlMal=0;
