@@ -236,10 +236,15 @@ body.mini #lade:not([hidden])~#melde{bottom:calc(172px + var(--u))}
 .chip.neu{background:none;box-shadow:inset 0 0 0 1px #3a3e5a;color:var(--glut)}
 /* Klein, aber die Tippfläche reicht oben und unten 5 px weiter */
 #filter .chip{position:relative;flex:none;max-width:100%;min-height:36px;padding:0 11px;border-radius:18px;font-size:14px;font-weight:500;color:#d3d5e2;white-space:nowrap}
+#filter .chip{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#filter .halten{transform:scale(.94);transition:transform .4s}
 #filter .chip::after{content:"";position:absolute;inset:-5px -3px}
 #filter .chip[aria-pressed=true]{color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.2));box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),inset 0 1.500px 0 rgba(255,255,255,.35),0 4px 12px rgba(0,0,0,.3)}
+#filter .chip.herzen{display:grid;place-items:center;width:44px;padding:0}
+.herzen .herz{width:19px;height:19px;fill:none;stroke:var(--glut);stroke-width:2}
+.herzen[aria-pressed=true] .herz{fill:var(--glut)}
 #filter .chip.neu,#filter .chip.samm{color:var(--glut)}
-@media(max-width:480px){#filter.voll{gap:6px}#filter.voll .chip{flex:1 0 auto;padding:0 8px}}
+@media(max-width:480px){#filter.voll{gap:6px}#filter.voll .chip{flex:1 0 auto;padding:0 6px}#filter.voll .chip.herzen{flex:none;width:36px;padding:0}}
 #plKopf{display:flex;align-items:center;gap:8px;margin:0 0 14px}
 #plKopf>div{flex:1}
 #plKopf h2{margin:0;font-weight:300;font-size:26px;line-height:1.2;overflow-wrap:anywhere}

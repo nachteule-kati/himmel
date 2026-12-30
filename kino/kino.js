@@ -57,7 +57,7 @@ const hierIn=l=>imReiter().filter(v=>l.titel.includes(v.id)).length;
 const sucht=(v,s)=>(v.titel+' '+(v.autor||'')+(artX(v)==='buch'?' '+ein(v).r:'')).toLowerCase().includes(s);
 function auswahl(){
  const s=$('suche').value.trim().toLowerCase(),l=liste(),t=v=>!s||sucht(v,s);
- return l?imReiter().filter(v=>l.titel.includes(v.id)&&t(v)).sort((a,b)=>l.titel.indexOf(a.id)-l.titel.indexOf(b.id)):imReiter().filter(v=>!v.fern&&filter!=='box'&&inGenre(v)&&t(v)).sort(sortiert());
+ return l?imReiter().filter(v=>l.titel.includes(v.id)&&t(v)).sort((a,b)=>l.titel.indexOf(a.id)-l.titel.indexOf(b.id)):imReiter().filter(v=>!v.fern&&filter!=='box'&&nurHerz(v)&&inGenre(v)&&t(v)).sort(sortiert());
 }
 const HOLEN='<svg class="holen" viewBox="0 0 24 24"><path d="M12 4v11M7.500 10.500L12 15l4.500-4.500M5 20h14"/></svg>';
 const bildHtml=v=>v.bild?`<img src="${esc(v.bild)}" alt="" loading="lazy">`:musik(v)?NOTE:buch(v)?BUCH:'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
@@ -121,6 +121,8 @@ function baue(k){
  for(const t of s.values())t.sort((a,b)=>a.n-b.n||SORT.titel(a.x,b.x));
  return s;
 }
+// Der Knopf mit dem Herz zeigt nur Favoriten, bei Serien und Reihen dann die einzelnen Folgen und Teile
+const nurHerz=x=>filter!=='herz'||!!x.fav;
 const inGenre=x=>{if(!filter.startsWith('g:'))return true;const g=genres(x),k=filter.slice(2);return k?g.includes(k):!g.length};
 const genreName=g=>g||'Ohne Genre',genreFolge=(a,b)=>!a-!b||a.localeCompare(b,'de');
 function genreZahlen(){const z=new Map;for(const{x}of alleBuecher()){const l=genres(x);for(const g of l.length?l:[''])z.set(g,(z.get(g)||0)+1)}return z}
@@ -133,7 +135,7 @@ const kurz=x=>{
  const m=/^(.+?)\s+(?:by|von)\s+(.{5,})$/i.exec(t);return m&&(x.autor||'').normalize('NFC').toLowerCase().startsWith(m[2].toLowerCase())?m[1]:t||x.titel;
 };
 const nrText=n=>String(n).replace('.',','),istDa=q=>!!q.v&&!q.v.fern;
-const inStapeln=()=>(reiter==='video'||reiter==='buch'&&einst.gruppen!==false)&&!liste()&&!$('suche').value.trim();
+const inStapeln=()=>(reiter==='video'||reiter==='buch'&&einst.gruppen!==false)&&filter!=='herz'&&!liste()&&!$('suche').value.trim();
 const stapelVon=x=>{const r=gruppe(x).r;return r&&serien.get(r)?.length>1?r:''};
 // Der Teil, bei dem man gerade ist: läuft, zuletzt angefangen, sonst der nächste ungehörte
 function dran(t){
@@ -209,13 +211,13 @@ function zeichne(){
  const alle=videos.length;
  const hier=imReiter(),n=hier.length,bu=reiter==='buch',mu=reiter==='musik',imRegal=regalRest(reiter).length;serienBauen();if(offeneReihe&&!serien.has(offeneReihe))offeneReihe='';
  $('reiter').hidden=!alle&&!Wolke.verbunden();$('reiter').innerHTML=Object.entries(REITER).map(([k,t])=>{return`<button role="tab" data-r="${k}" aria-selected="${k===reiter}"><svg viewBox="0 0 24 24">${SYMBOL[k]}</svg><span>${t}</span></button>`}).join('')+`<button role="tab" data-r="lesen" aria-selected="false" aria-haspopup="dialog"><svg viewBox="0 0 24 24">${SYMBOL.lesen}</svg><span>Bücher</span></button>`;
-  const pl=liste();const da0=hier.filter(v=>!v.fern).length,fort=n-da0+imRegal;const zahlen=bu?genreZahlen():new Map;if(filter.startsWith('g:')?!zahlen.has(filter.slice(2)):filter!=='alle'&&!pl&&!(FILTER[filter]&&da0&&fort))filter='alle';
+  const pl=liste();const da0=hier.filter(v=>!v.fern).length,fort=n-da0+imRegal;const zahlen=bu?genreZahlen():new Map;if(filter.startsWith('g:')?!zahlen.has(filter.slice(2)):filter==='herz'?!n:filter!=='alle'&&!pl&&!(FILTER[filter]&&da0&&fort))filter='alle';
  const da=hier.filter(v=>!v.fern&&(!pl||pl.titel.includes(v.id)));
  $('regal').dataset.art=reiter;$('regal').dataset.cover=einst.cover?.[reiter]||'mittel';$('coverFeld').hidden=reiter==='video';$('coverWahl').value=einst.cover?.[reiter]||'mittel';$('leiste').hidden=!n&&imRegal<3;const viele=n+imRegal>2;$('sucheZeile').hidden=!sucheAuf;$('bLupe').hidden=!alle&&!regalRest().length&&!sucheAuf;$('bLupe').setAttribute('aria-expanded',sucheAuf);if(sucheAuf)$('leiste').hidden=false;$('filter').hidden=!n&&!imRegal||sucheAuf&&filter==='alle';
  sortZeigen();if(jetzt)$('bHeft').hidden=!hefteZu(jetzt).length;
  const chip=(k,t,z)=>`<button class="chip" data-f="${k}" aria-pressed="${k===filter}">${t}${z===undefined?'':' '+z}</button>`;
  const grund=(fort&&da0?chip('da',FILTER.da[0])+chip('box',imRegal||hier.some(v=>v.fern&&inBox(v))?FILTER.box[0]:'Nicht auf dem '+GERAET):'')+(n+imRegal?chip('alle','Alle'):''),wahl=pl?pl.name:filter.startsWith('g:')?genreName(filter.slice(2))+' '+zahlen.get(filter.slice(2)):'';
- $('filter').innerHTML=bu?grund+(wahl?`<button class="chip samm" data-f="alle" aria-pressed="true" aria-label="Auswahl ${esc(wahl)} aufheben"><span>${esc(wahl)}</span><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`:'<button class="chip samm" data-samm><span>Sammlungen</span></button>'):grund+listen.filter(l=>l.art===reiter||hierIn(l)).map(l=>chip('l:'+l.id,esc(l.name),hierIn(l))).join('')+'<button class="chip neu" data-neu>+ Playlist</button>';$('filter').classList.toggle('voll',bu&&!!(fort&&da0));
+ $('filter').innerHTML=bu?grund+(wahl?`<button class="chip samm" data-f="alle" aria-pressed="true" aria-label="Auswahl ${esc(wahl)} aufheben"><span>${esc(wahl)}</span><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`:'<button class="chip samm" data-samm><span>Sammlungen</span></button>'):grund+listen.filter(l=>l.art===reiter||hierIn(l)).map(l=>chip('l:'+l.id,esc(l.name),hierIn(l))).join('')+'<button class="chip neu" data-neu>+ Playlist</button>';if(n)$('filter').insertAdjacentHTML('beforeend',`<button class="chip herzen" data-f="${filter==='herz'?'alle':'herz'}" aria-pressed="${filter==='herz'}" aria-label="Nur Favoriten zeigen">${HERZ}</button>`);$('filter').classList.toggle('voll',bu&&!!(fort&&da0));
  // Nach dem Auswählen den aktiven Knopf ins Bild holen, falls die Zeile seitlich weitergeht
  if(filter!==filterDa){filterDa=filter;const F=$('filter'),x=F.querySelector('[aria-pressed=true]')?.getBoundingClientRect();if(x?.width){if(x.right>innerWidth-16)F.scrollLeft+=x.right-innerWidth+16;else if(x.left<16)F.scrollLeft+=x.left-16}}
  $('plKopf').hidden=!pl;if(pl){const x=hier.filter(v=>pl.titel.includes(v.id));$('plName').textContent=pl.name;$('plInfo').textContent=x.length?x.length+' Titel, '+minuten(x.reduce((a,v)=>a+v.dauer,0)):'Noch leer'}
@@ -237,13 +239,14 @@ function zeichne(){
  }
  // Überschrift über der Liste, daneben die Sortierung. Steht hier nichts, rückt sie neben „In der Dropbox“
  const voll=!!$('liste').children.length,sortDa=viele&&!pl&&(voll||unten.length>0),wo=$(voll?'listKopf':'wolkeKopf');
- $('hierKopf').textContent=nachGenre?$('suche').value.trim()?'Gefunden':{alle:'Alle Hörbücher',da:'Runtergeladen',box:'In der Dropbox'}[filter]||'':'Auf dem '+GERAET;
+ $('hierKopf').textContent=nachGenre?$('suche').value.trim()?'Gefunden':{alle:'Alle Hörbücher',da:'Runtergeladen',box:'In der Dropbox',herz:'Favoriten'}[filter]||'':filter==='herz'?'Favoriten':'Auf dem '+GERAET;
  $('sortFeld').hidden=!sortDa;if($('sortFeld').parentNode!==wo)wo.append($('sortFeld'));
  $('listKopf').hidden=!voll||!!pl||!sortDa&&(!bu||nachGenre||!oben&&!unten.length);
  $('ziehTipp').hidden=!sichtbar||sichtbar.length<2||lies('gezogen',false);
  reiheZeichnen();
  const e=$('leer');e.hidden=n>0&&l.length>0;e.className=n||$('suche').value.trim()?'kein':'';
  if(n&&pl&&!hierIn(pl))e.innerHTML='Hier ist noch nichts drin. Tippe auf „Titel auswählen“.';
+ else if(filter==='herz'&&!$('suche').value.trim())e.innerHTML='Noch keine Favoriten. Tippe beim Abspielen unten rechts auf das Herz.';
  else if(n||$('suche').value.trim()){const w=$('suche').value.trim().toLowerCase(),x=Object.entries(REITER).map(([k,t])=>[k,t,k===reiter||!w?0:videos.filter(v=>art(v)===k&&sucht(v,w)).length]).filter(x=>x[2]);e.innerHTML='Hier nichts gefunden.'+x.map(([k,t,z])=>`<br><button class="chip" data-r="${k}">${z} Treffer bei ${t}</button>`).join('')}
  else if(alle)e.innerHTML=reiter==='buch'?'<h2>So kommen deine Hörbücher hierher</h2><ol class="hilfe"><li><b>Eine Datei pro Buch</b><span>M4B, M4A und MP3 gehen. Kapitel, Autor und Bild liest die App aus der Datei.</span></li><li><b>Viele Dateien pro Buch, zum Beispiel von CD</b><span>Öffne diesen Reiter, tippe auf „+“ und wähle alle Dateien des Buchs auf einmal aus. Die App macht daraus ein Hörbuch, und jede Datei wird ein Kapitel.</span></li></ol>':'<p class="kein">Hier ist noch nichts. Tippe oben rechts auf „+“.</p>';
  else e.innerHTML='<h2>So kommen deine Videos in die App</h2>'+hilfe()+'<button class="chip" data-sich>Sicherung einspielen</button>';
@@ -264,8 +267,8 @@ const regalRest=k=>{
 const imRegalZu=v=>regal.find(e=>passtZu(e,v)),inBox=v=>!!imRegalZu(v)||!!v.ausBox&&Wolke.verbunden();
 // Unter der Liste: alles ohne Download. Schon mal Geladenes mit Hörstelle (v) und Bücher, die es nur in der Dropbox gibt (e)
 function dortAuswahl(){
- if(filter!=='alle'&&filter!=='box'&&!filter.startsWith('g:'))return[];
- const s=$('suche').value.trim().toLowerCase(),t=x=>inGenre(x)&&(!s||sucht(x,s)),l=[...imReiter().filter(v=>v.fern&&t(v)).map(v=>({v,x:v})),...regalRest(reiter).filter(t).map(e=>({e,x:e}))];
+ if(!['alle','box','herz'].includes(filter)&&!filter.startsWith('g:'))return[];
+ const s=$('suche').value.trim().toLowerCase(),t=x=>nurHerz(x)&&inGenre(x)&&(!s||sucht(x,s)),l=[...imReiter().filter(v=>v.fern&&t(v)).map(v=>({v,x:v})),...regalRest(reiter).filter(t).map(e=>({e,x:e}))];
  const k=sortArt(),titel=(a,b)=>SORT.titel(a.x,b.x),r=STANDSORT.includes(k)?{angefangen:[0,1,2],ungehoert:[1,0,2],gehoert:[2,0,1]}[k]:null,d=x=>x.dauer||(k==='kurz'?1e9:0);
  return l.sort(r?(a,b)=>r.indexOf(rang(a.x))-r.indexOf(rang(b.x))||titel(a,b):k==='kurz'?(a,b)=>d(a.x)-d(b.x):k==='lang'?(a,b)=>d(b.x)-d(a.x):k==='fav'?(a,b)=>!!b.x.fav-!!a.x.fav||titel(a,b):titel);
 }
@@ -486,6 +489,23 @@ function ordne(sicht){
 }
 $('filter').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filter=b.dataset.f;zeichne()}else if(e.target.closest('[data-samm]'))sammlungenBlatt();else if(e.target.closest('[data-neu]'))neuePlaylist()};
 $('plWahl').onclick=()=>titelWaehlen(liste());
+// Playlist-Knopf lange drücken (oder Rechtsklick): umbenennen. Seitliches Schieben der Zeile bricht ab
+{
+ const F=$('filter');let halt=null,sperre=0;
+ const von=e=>{const b=e.target.closest('[data-f^="l:"]');return b&&{b,l:listen.find(l=>l.id===b.dataset.f.slice(2))}};
+ const aus=()=>{if(!halt)return;clearTimeout(halt.t);halt.b.classList.remove('halten');halt=null};
+ const auf=({b,l})=>{aus();if(!l||!b.isConnected||!$('blattH').hidden)return false;sperre=Date.now();playlistName(l);return true};
+ F.addEventListener('pointerdown',e=>{
+  aus();const q=von(e);if(!q?.l||e.button)return;let offen=false;
+  // Der Tipp beim Loslassen darf das Blatt nicht gleich wieder schließen. Nur beim Loslassen öffnet iOS auch die Tastatur
+  q.b.addEventListener('touchend',x=>{if(offen){x.preventDefault();$('plEin')?.focus()}},{once:true});
+  q.b.classList.add('halten');halt={...q,x:e.clientX,y:e.clientY,t:setTimeout(()=>{offen=auf(q)},500)};
+ });
+ addEventListener('pointermove',e=>{if(halt&&Math.hypot(e.clientX-halt.x,e.clientY-halt.y)>10)aus()});
+ for(const n of['pointerup','pointercancel'])addEventListener(n,aus);
+ F.addEventListener('contextmenu',e=>{const q=von(e);if(!q?.l)return;e.preventDefault();if(e.pointerType!=='touch')auf(q)});
+ F.addEventListener('click',e=>{if(Date.now()-sperre<700){e.preventDefault();e.stopImmediatePropagation()}},true);
+}
 $('plMehr').onclick=()=>playlistMenue(liste());
 function wechsleReiter(k){reiter=k;mehrDort=false;filter='alle';offeneReihe='';merk('reiter',k);zeichne()}
 $('reiter').onclick=$('leer').onclick=e=>{if(e.target.closest('[data-sich]')){sicherungBlatt();return}const b=e.target.closest('[data-r]');if(b?.dataset.r==='lesen')lesenBlatt();else if(b)wechsleReiter(b.dataset.r)};
@@ -495,7 +515,7 @@ $('reiter').onclick=$('leer').onclick=e=>{if(e.target.closest('[data-sich]')){si
  let w=null,ende=0;const rollte={};
  const teile=()=>[...$('regal').querySelectorAll('#leiste,#plKopf,#weiterKopf,.kopfZeile,li,#leer,#ziehTipp')].filter(e=>{if(e.parentElement.closest('#leer'))return false;const r=e.getBoundingClientRect();return r.height&&r.bottom>0&&r.top<innerHeight});
  const ziel=d=>{
-  if(d>0&&/^(g:|l:)/.test(filter))return'alle';
+  if(d>0&&/^(g:|l:|herz)/.test(filter))return'alle';
   const r=Object.keys(REITER);return r[r.indexOf(reiter)+(d<0?1:-1)];
  };
  const stell=(l,d,k)=>l.forEach(e=>{e.style.transform=d?`translateX(${d}px)`:'';e.style.opacity=k==null?'':k});
@@ -587,11 +607,12 @@ function inPlaylist(v){
   l.titel=an?[...l.titel,v.id]:l.titel.filter(i=>i!==v.id);b.setAttribute('aria-pressed',an);listenMerken();zeichne();
  };
 }
+const playlistName=l=>nameFragen('Playlist umbenennen',l.name,'Speichern',n=>{l.name=n;listenMerken();zeichne()});
 function playlistMenue(l){
  blatt(`<h3>${esc(l.name)}</h3><button class="zeile" data-t="um">Umbenennen</button><button class="zeile rot" data-t="weg">Playlist löschen</button>`);
  $('blatt').onclick=e=>{
   const t=e.target.closest('[data-t]')?.dataset.t;
-  if(t==='um')nameFragen('Playlist umbenennen',l.name,'Speichern',n=>{l.name=n;listenMerken();zeichne()});
+  if(t==='um')playlistName(l);
   if(t==='weg'){
    blatt(`<h3>Playlist „${esc(l.name)}“ löschen?</h3><p>Nur die Playlist verschwindet. Deine Titel bleiben alle in der App.</p><div class="zwei"><button data-n>Behalten</button><button class="haupt" data-j>Löschen</button></div>`);
    $('blatt').onclick=e=>{if(e.target.closest('[data-n]'))blattZu();if(e.target.closest('[data-j]')){blattZu();listen=listen.filter(x=>x!==l);filter='alle';listenMerken();zeichne()}};
@@ -1215,7 +1236,7 @@ async function arbeite(){
   try{
    if(f.wolke)f=await zieheHer(f,geholt,rest);
    else if(f.dateien?.some(x=>x?.wolke)){const x=[];for(const d of f.dateien)x.push(await zieheHer(d,geholt,rest,[x.length+1,f.dateien.length],f.dateien));f={...f,dateien:x}}
-   if(f.dateien){await buchLaden(f);gut++;if(!f.zu&&!f.wieder&&liste())filter='alle';neuIn.add('buch');reiter='buch';merk('reiter',reiter);zeichne();continue}
+   if(f.dateien){await buchLaden(f);gut++;if(!f.zu&&!f.wieder&&(liste()||filter==='herz'))filter='alle';neuIn.add('buch');reiter='buch';merk('reiter',reiter);zeichne();continue}
    if(/\.(srt|vtt)$/i.test(f.name)){
     const v=videos.find(x=>stamm(x.datei)===stamm(f.name));
     if(!v){schlecht.push([f.name,'Zu dieser Untertitel-Datei gibt es kein Video mit gleichem Namen. Du kannst sie im Menü des Videos (drei Punkte) hinzufügen.']);continue}
@@ -1247,7 +1268,7 @@ async function arbeite(){
    if(f.opfs)v.ausBox=true;
    teileEin(v);await utMit(v,f,schlecht);
    await Speicher.speichere(v,f,a=>kopiert(a,f,rest));
-   videos.push(v);gut++;if(liste())filter='alle';neuIn.add(art(v));if(!neuIn.has(reiter)){reiter=art(v);merk('reiter',reiter)}zeichne();
+   videos.push(v);gut++;if(liste()||filter==='herz')filter='alle';neuIn.add(art(v));if(!neuIn.has(reiter)){reiter=art(v);merk('reiter',reiter)}zeichne();
   }catch(e){
    if(e.name==='Abbruch')break;
    schlecht.push([f.name,e.name==='QuotaExceededError'?'Der Speicher ist voll. Lösche gesehene Videos oder mach auf dem Gerät Platz.':e.name==='Lesefehler'?'Die Datei ließ sich nicht lesen. Liegt sie in einer Cloud, lade sie dort zuerst aufs Gerät.':WOLKENFEHLER[e.name]?WOLKENFEHLER[e.name]:'Hat nicht geklappt: '+(e.message||e.name)]);
@@ -1825,7 +1846,9 @@ const TEMPI=[.5,.75,1,1.25,1.5,1.75,2],zahl=n=>String(n).replace('.',',');
 const tempoText=()=>{$('tempoT').textContent=zahl(tempo())+'×';$('bTempo').setAttribute('aria-label','Tempo und Wiedergabe, jetzt '+zahl(tempo())+'-fach')};
 let timerKap=0,sprungMerk=0;
 function setzeTimer(t){timer=t;if(t==='kapitel')timerKap=kapI(jetzt,wo());timerText()}
-function timerText(){$('timerT').textContent=!timer?'':timer==='ende'?'Bis Ende':timer==='kapitel'?jetzt?.abschnitte?'Abschnittsende':'Kapitelende':Math.max(1,Math.ceil((timer-Date.now())/60000))+' Min.';$('bTimer').setAttribute('aria-pressed',!!timer);$('bTimer').setAttribute('aria-label',('Einschlaf-Timer '+$('timerT').textContent).trim())}
+// Restzeit neben dem Mond: „4 Std.“, „3:59 Std.“, „59 Min.“
+const restZeit=n=>n<60?n+' Min.':Math.floor(n/60)+(n%60?':'+String(n%60).padStart(2,'0'):'')+' Std.';
+function timerText(){$('timerT').textContent=!timer?'':timer==='ende'?'Bis Ende':timer==='kapitel'?jetzt?.abschnitte?'Abschnittsende':'Kapitelende':restZeit(Math.max(1,Math.ceil((timer-Date.now())/60000)));$('bTimer').setAttribute('aria-pressed',!!timer);$('bTimer').setAttribute('aria-label',('Einschlaf-Timer '+$('timerT').textContent).trim())}
 function pruefeTimer(){if(!timer||timer==='ende')return;
  if(timer==='kapitel'){if(!m.paused&&wo()>=(jetzt.kapitel?.[timerKap+1]?.t??dauer()-.3)-.05){setzeTimer(null);m.pause()}return}
  timerText();if(Date.now()>=timer){setzeTimer(null);m.pause()}}
@@ -1842,7 +1865,7 @@ function tempoBlatt(){
 $('bTempo').onclick=tempoBlatt;
 $('bHeft').onclick=()=>heftOeffnen(jetzt.titel,hefteZu(jetzt));
 $('bTimer').onclick=()=>{
- blatt('<h3>Einschlaf-Timer</h3><p>Danach hält die Wiedergabe an, und die Stelle ist gemerkt.</p><div class="wahlen">'+[['','Aus'],[10,'10 Min.'],[20,'20 Min.'],[30,'30 Min.'],[45,'45 Min.'],[60,'60 Min.'],...(hatKap()?[['kapitel',jetzt.abschnitte?'Bis Abschnittsende':'Bis Kapitelende']]:[]),['ende','Bis zum Ende']].map(([w,t])=>`<button class="chip" data-w="${w}" aria-pressed="${w===''?!timer:w===timer}">${t}</button>`).join('')+'</div>');
+ blatt('<h3>Einschlaf-Timer</h3><p>Danach hält die Wiedergabe an, und die Stelle ist gemerkt.</p><div class="wahlen">'+[['','Aus'],[60,'1 Std.'],[120,'2 Std.'],[240,'4 Std.'],[360,'6 Std.'],...(hatKap()?[['kapitel',jetzt.abschnitte?'Bis Abschnittsende':'Bis Kapitelende']]:[]),['ende','Bis zum Ende']].map(([w,t])=>`<button class="chip" data-w="${w}" aria-pressed="${w===''?!timer:w===timer}">${t}</button>`).join('')+'</div>');
  $('blatt').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const w=b.dataset.w;setzeTimer(!w?null:w==='ende'||w==='kapitel'?w:Date.now()+w*60000);blattZu()};
 };
 // Untertitel im Player
