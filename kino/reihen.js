@@ -92,7 +92,13 @@ const Reihen=(()=>{
   if(p.Sachbuch&&!erzaehlt)return['Sachbuch'];
   return ordne(roman).filter((k,i,l)=>p[k]===p[l[0]]);
  }
- return{GENRES,ausFeld,haupt,klammer:blank,
+ // Serien: „Akte X S01E02 Deep Throat“, auch „S01E01E02“ und mit Punkten statt Leerzeichen
+ function folge(name){
+  const s=(/\s/.test(name)?name:name.replace(/\./g,' ')).normalize('NFC'),f=/^(.+?)[\s._-]+(?:S|Staffel\s*)0*(\d{1,2})[\s._-]*(?:E|Folge\s*)0*(\d{1,3})(?:[\s-]*E0*(\d{1,3}))?(?![0-9])[\s._-]*(.*)$/i.exec(s);
+  if(!f)return null;
+  return{r:f[1].trim(),st:+f[2],f:+f[3],fe:Math.max(+f[3],+f[4]||0),t:f[5].replace(/[\s._([-]*\b(2160p|1080p|720p|480p|web-?dl|webrip|web|blu-?ray|bdrip|hdtv|dvdrip|x26[45]|h\.?26[45])\b.*$/i,'').trim()};
+ }
+ return{GENRES,folge,ausFeld,haupt,klammer:blank,
   raten({titel,namen,autor,genre}){
    const alle=[...namen,titel].filter(Boolean);let f;
    // Hinter dem Haupttitel meint „Mistborn, Book 3“ die Reihe und nicht das Buch „Mistborn“

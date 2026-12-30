@@ -380,3 +380,13 @@ body.mini #lade:not([hidden])~#melde{bottom:calc(172px + var(--u))}
 #spReihe{display:none}
 #spieler.hoch #spReihe:not(:empty){display:block;flex:none;margin:4px 22px 0;text-align:center;font-size:16px;line-height:1.3;color:var(--leise)}
 #regal .fern .karte>.auf{opacity:.9}
+/* Serien: breite Bilder und Knöpfe für die Staffeln */
+#staffeln{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1*var(--r)) 14px calc(-1*var(--l));padding:0 var(--r) 0 var(--l);touch-action:pan-x pan-y}
+#staffeln[hidden]{display:none}
+#staffeln::-webkit-scrollbar{display:none}
+#staffeln .chip{flex:none;white-space:nowrap}
+#regal[data-art=video] #reiheListe .bild{width:104px;height:58px;border-radius:8px}
+#regal[data-art=video] .stapel{width:128px;height:84px}
+.folgt.film .bild{width:112px;height:63px;border-radius:8px}
+#blatt .haken small{display:block;font-size:15px;font-weight:400;color:var(--leise)}
+.alles{margin:12px 0;color:var(--glut)}
