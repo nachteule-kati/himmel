@@ -390,3 +390,13 @@ body.mini #lade:not([hidden])~#melde{bottom:calc(172px + var(--u))}
 .folgt.film .bild{width:112px;height:63px;border-radius:8px}
 #blatt .haken small{display:block;font-size:15px;font-weight:400;color:var(--leise)}
 .alles{margin:12px 0;color:var(--glut)}
+/* Karte „Nächste Folge“ im Querformat und Vollbild, über der Zeitleiste, bei ausgeblendeten Knöpfen weiter unten */
+#naechst{position:absolute;z-index:4;right:max(14px,var(--r));bottom:calc(112px + var(--u));display:flex;align-items:center;max-width:min(380px,70%);border-radius:14px;background:rgba(20,22,42,.94);box-shadow:inset 0 0 0 1px rgba(243,231,184,.35),0 8px 30px rgba(0,0,0,.6);transition:bottom .2s}
+#naechst[hidden]{display:none}
+#spieler.still #naechst{bottom:calc(20px + var(--u))}
+#naechstLos{display:flex;align-items:center;gap:12px;min-height:70px;padding:9px 4px 9px 9px;text-align:left}
+#naechstLos .bild{width:92px;height:52px;border-radius:8px}
+#naechstLos b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:17px;font-weight:500;line-height:1.2}
+#naechstLos small{display:block;font-size:14px;color:var(--glut)}
+#naechstZu{flex:none;width:44px;height:56px;display:grid;place-items:center;color:var(--leise)}
+#naechstZu svg{width:20px;height:20px}

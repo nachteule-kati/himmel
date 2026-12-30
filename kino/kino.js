@@ -627,22 +627,55 @@ function menueRegal(e){
 }
 // Ein Teil ist zu Ende: den nächsten anbieten, aber nie von selbst starten. Kati schläft oft dabei ein
 function teilAnbieten(v){
- if(musik(v)||!$('blattH').hidden||Heft.offen())return;const q=naechsterTeil(v);if(!q||q.v?.gesehen)return;
+ if(musik(v)||!$('blattH').hidden||Heft.offen())return;const q=naechsterTeil(v);if(!q||buch(v)&&q.v?.gesehen)return;
  if(!buch(v)){folgeAnbieten(v,q);return}
  const da=istDa(q),nr=nrText(q.n);
  blatt(`<h3>Teil ${nrText(ein(v).n)} ist zu Ende</h3><div class="folgt"><span class="bild">${teilBild(q.x)}</span><span><small>Weiter geht es mit Teil ${nr}</small><b>${esc(Reihen.klammer(kurz(q.x)))}</b><small>${da?'Schon auf dem '+GERAET:(q.e||inBox(q.v)?'In der Dropbox, ':'Nicht auf dem '+GERAET+', ')+groesse(q.x.groesse)}</small></span></div><div class="zwei"><button data-n>Später</button><button class="haupt" data-j>${da?`Teil ${nr} hören`:'Laden'}</button></div>`);
  $('blatt').onclick=e=>{if(e.target.closest('[data-n]'))blattZu();if(e.target.closest('[data-j]')){blattZu();if(!da&&offen())verkleinere();nimmTeil(q)}};
 }
-// Am Ende einer Folge: die nächste anbieten, sie startet nie von selbst. Die gesehene kann dabei gleich vom Gerät, wenn sie in der Dropbox liegt
+// Karte unten rechts im Querformat und Vollbild, wenn eine Folge fast vorbei ist: ein Tipp startet die nächste.
+// Liegt sie nur in der Dropbox, kommt die Karte schon zwei Minuten vorher und lädt sie, während man weiterschaut
+let karteFuer='',karteZu='',karteQ=null,karteStand='';
+function karteWeg(){$('naechst').hidden=true;karteFuer=karteStand='';karteQ=null}
+function karteZeigen(t,d){
+ const v=jetzt,bald=d>0&&!ausListe&&karteZu!==v.id&&!S.classList.contains('hoch')&&!klein()&&d-t<Math.min(120,d*.4)&&!m.ended;
+ if(!bald||!folge(v)){if(!$('naechst').hidden||karteFuer)karteWeg();return}
+ if(karteFuer!==v.id){karteFuer=v.id;const q=naechsterTeil(v);karteQ=q||null}
+ if(!karteQ)return;
+ const q=karteQ,laeuft=wirdGeladen(q),da=istDa(q)||!laeuft&&videos.some(x=>!x.fern&&q.e&&passtZu(q.e,x));
+ if(da&&!istDa(q)){karteQ=naechsterTeil(v);karteStand=''}
+ if(da&&d-t>Math.min(30,d*.2)&&!karteStand.startsWith('laedt')){$('naechst').hidden=true;return}
+ const f=folge(q.x),st=da?'da':laeuft?'laedt':'dort';if(st===karteStand&&!$('naechst').hidden)return;karteStand=st;
+ $('naechstBild').innerHTML=teilBild(karteQ.x);$('naechstText').textContent=da?'Nächste Folge':laeuft?'Wird geladen …':folgeNr(f)+' laden ('+groesse(q.x.groesse)+')';$('naechstTitel').textContent=folgeName(f);
+ $('naechstLos').disabled=laeuft;$('naechst').hidden=false;
+}
+$('naechstZu').onclick=()=>{if(jetzt)karteZu=jetzt.id;karteWeg()};
+$('naechstLos').onclick=()=>{
+ const q=karteQ;if(!q||!jetzt)return;
+ if(istDa(q)){const v=jetzt;karteWeg();nimmTeil(q);v.gesehen=true;v.stelle=0;v.standAm=Date.now();sichern(v);stellenBald()}else{nimmTeil(q);karteStand='';karteZeigen(wo(),dauer())}
+};
+// Am Ende einer Folge: die nächste anbieten, sie startet nie von selbst. Die gesehene kann dabei gleich vom Gerät, wenn sie in der Dropbox liegt.
+// Wird die nächste noch geladen, wartet das Blatt darauf (wartetAuf) und bietet sie dann an
+let wartetAuf=null,wartetT=0;
 function folgeAnbieten(v,q){
- const da=istDa(q),a=folge(v),b=folge(q.x),neu=b.st!==a.st?staffel(b.st)+', ':'';try{if(V.webkitDisplayingFullscreen)V.webkitExitFullscreen()}catch(_){}
- blatt(`<h3>${folgeNr(a)} ist zu Ende</h3><div class="folgt film"><span class="bild">${teilBild(q.x)}</span><span><b>${esc(neu+folgeNr(b)+(b.t?': '+b.t:''))}</b><small>${da?(q.v.dauer?minuten(q.v.dauer)+', ':'')+'auf dem '+GERAET:(q.e||inBox(q.v)?'In der Dropbox, ':'Nicht auf dem '+GERAET+', ')+groesse(q.x.groesse)}</small></span></div>${inBox(v)&&!v.fern?`<button class="zeile haken" data-frei aria-pressed="false"><svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="10"/><path d="M-4.500 .3L-1.300 3.500 5-3.300"/></svg><span>${folgeNr(a)} vom ${GERAET} entfernen<small>Macht ${groesse(v.groesse)} frei, in der Dropbox bleibt sie</small></span></button>`:''}<div class="zwei unten"><button data-n>Schließen</button><button class="haupt" data-j>${da?'Nächste Folge':folgeNr(b)+' laden'}</button></div>`);
+ const da=istDa(q),laedt=!da&&wirdGeladen(q),a=folge(v),b=folge(q.x),neu=b.st!==a.st?staffel(b.st)+', ':'';karteWeg();try{if(V.webkitDisplayingFullscreen)V.webkitExitFullscreen()}catch(_){}
+ blatt(`<h3>${folgeNr(a)} ist zu Ende</h3><div class="folgt film"><span class="bild">${teilBild(q.x)}</span><span><b>${esc(neu+folgeNr(b)+(b.t?': '+b.t:''))}</b><small${laedt?' data-wartet':''}>${da?(q.v.dauer?minuten(q.v.dauer)+', ':'')+'auf dem '+GERAET:laedt?'Wird geladen …':(q.e||inBox(q.v)?'In der Dropbox, ':'Nicht auf dem '+GERAET+', ')+groesse(q.x.groesse)}</small></span></div>${inBox(v)&&!v.fern&&!laedt?`<button class="zeile haken" data-frei aria-pressed="false"><svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="10"/><path d="M-4.500 .3L-1.300 3.500 5-3.300"/></svg><span>${folgeNr(a)} vom ${GERAET} entfernen<small>Macht ${groesse(v.groesse)} frei, in der Dropbox bleibt sie</small></span></button>`:''}<div class="zwei unten"><button data-n>Schließen</button>${laedt?'':`<button class="haupt" data-j>${da?'Nächste Folge':folgeNr(b)+' laden'}</button>`}</div>`);
+ clearInterval(wartetT);wartetAuf=laedt?v:null;
+ if(laedt)wartetT=setInterval(()=>{const x=$('blatt').querySelector('[data-wartet]');if(!x||$('blattH').hidden){clearInterval(wartetT);wartetAuf=null;return}if(!$('lade').hidden)x.textContent=$('ldText').textContent},500);
  $('blatt').onclick=async e=>{
   const h=e.target.closest('[data-frei]');if(h){h.setAttribute('aria-pressed',h.getAttribute('aria-pressed')!=='true');return}
   const frei=$('blatt').querySelector('[data-frei]')?.getAttribute('aria-pressed')==='true';
   if(e.target.closest('[data-n]')){blattZu();if(frei)await freiMachen(v)}
-  else if(e.target.closest('[data-j]')){blattZu();if(!da&&!frei&&offen())verkleinere();if(da)nimmTeil(q);if(frei)await freiMachen(v);if(!da)nimmTeil(q)}
+  else if(e.target.closest('[data-j]')){
+   blattZu();if(da)nimmTeil(q);if(frei)await freiMachen(v);
+   if(!da){nimmTeil(q);if(!frei&&wirdGeladen(q))folgeAnbieten(v,q)}
+  }
  };
+}
+// Nach dem Laden: Wartet das Blatt noch, jetzt die Folge anbieten
+function folgeDa(){
+ const v=wartetAuf;if(!v||$('blattH').hidden||!$('blatt').querySelector('[data-wartet]'))return;
+ const q=naechsterTeil(v);clearInterval(wartetT);wartetAuf=null;if(q)folgeAnbieten(v,q);else blattZu();
 }
 // Auslagern: Die Datei geht vom Gerät, Titel, Bild und Stelle bleiben ausgegraut in der Liste
 async function freiMachen(v){if(v===jetzt)schliesse();try{await Speicher.lagereAus(v);melde(groesse(v.groesse)+' frei gemacht')}catch(x){melde('Das hat nicht geklappt: '+x.message,1)}zeichne()}
@@ -1194,7 +1227,7 @@ async function arbeite(){
   }
  }
  if(gut&&!abgebrochen)await hefteNachholen(true).catch(x=>console.warn('Begleithefte',x));
- warteschlange=[];amLaden=false;kommt.clear();regalAuffrischen();stellenBald();$('lade').hidden=true;sperre?.release?.().catch(()=>{});zeichne();
+ warteschlange=[];amLaden=false;kommt.clear();regalAuffrischen();stellenBald();$('lade').hidden=true;sperre?.release?.().catch(()=>{});zeichne();folgeDa();
  if(schlecht.length){blatt(`<h3>${gut?gut+' hinzugefügt, ':''}${schlecht.length} nicht hinzugefügt</h3>`+schlecht.map(([n,t])=>`<p><b>${esc(n)}</b><br>${esc(t)}</p>`).join('')+'<div class="zwei"><button data-n>Verstanden</button></div>');$('blatt').onclick=e=>{if(e.target.closest('[data-n]'))blattZu()}}
  else if(abgebrochen)melde('Abgebrochen');
  else if(gut)melde(gut===1?'Fertig, ist da':gut+' Dateien hinzugefügt');
@@ -1532,7 +1565,7 @@ async function oeffne(v,bleib){
  if(!bleib&&klein()&&jetzt===v){vergroessere();if(m.paused)spiele();return}
  const vorher=jetzt;if(jetzt&&jetzt!==v)halteFest(true);
  if(!bleib&&!offen()){if(klein())vergroessere();vonWo=document.activeElement;ausListe=!!liste();reihe=auswahl();if(!reihe.includes(v))reihe=[...videos].sort(sortiert())}
- clearTimeout(fehlT);fehlMal=0;fehlLos=false;utRuhe=false;vergiss();zeigeAn(v);if(klein())zeichne();
+ clearTimeout(fehlT);fehlMal=0;fehlLos=false;utRuhe=false;karteZu='';karteWeg();vergiss();zeigeAn(v);if(klein())zeichne();
  letzteT=v.gesehen?0:v.stelle;malZeit(letzteT,v.dauer);zeige();
  // Musik nach Video und umgekehrt: das andere Element anhalten, sonst laufen beide zugleich
  const alt=m;if(hoer(v)&&m===V)aufTon(true,true);else if(!hoer(v)&&m===A&&(!vorher||hoer(vorher))&&!bleib)aufTon(false,true);
@@ -1582,7 +1615,7 @@ function halteFest(sofort){
 function schliesse(){
  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
  if(document.pictureInPictureElement)document.exitPictureInPicture().catch(()=>{});
- clearTimeout(fehlT);halteFest(true);m.pause();vergiss();jetzt=null;
+ clearTimeout(fehlT);halteFest(true);m.pause();vergiss();karteWeg();jetzt=null;
  for(const e of[V,A]){e.removeAttribute('src');e.load()}
  if(url)URL.revokeObjectURL(url);url='';setzeTimer(null);aufTon(false,true);
  S.hidden=true;S.classList.remove('laeuft','laedt','still','klein');document.body.classList.remove('zu','mini');zeichne();vonWo?.isConnected&&vonWo.focus({preventScroll:true});
@@ -1595,6 +1628,8 @@ function lage(){
  S.style.setProperty('--vh',vh+'px');S.style.setProperty('--vo',(o+Math.max(0,Math.min(48,(H-700)*.28)))+'px');
 }
 document.addEventListener('fullscreenchange',lage);
+// Im Vollbild ist nur zu sehen, was im Player steckt. Blatt, Meldungen und Ladebalken ziehen deshalb so lange mit um
+document.addEventListener('fullscreenchange',()=>{const z=document.fullscreenElement===S?S:document.body;for(const k of['lade','melde','blattH'])if($(k).parentNode!==z)z.append($(k))});
 // ---------- Kapitel. Bei Hörbüchern zeigt die Zeitleiste das laufende Kapitel, sonst wäre sie bei 39 Stunden viel zu grob
 const kapI=(v,t)=>{const k=v.kapitel;let i=0;while(i+1<k.length&&k[i+1].t<=t+.02)i++;return i};
 const hatKap=()=>jetzt?.kapitel?.length>1;
@@ -1645,7 +1680,7 @@ for(const el of[V,A]){
  el.addEventListener('timeupdate',nur(()=>{
   const l=el.currentTime,ld=el.duration||0;pruefeTimer();
   if(el===A&&!el.paused){ruesten();if(bereit?.url&&ld>1&&isFinite(ld)&&(ld-l<.3||letzteL>ld-2&&l<1.5)){tausche();return}}
-  const t=wo(),d=dauer();letzteL=l;letzteT=t;if(!zieht)malZeit(t,d);if(!el.paused)halteFest();
+  const t=wo(),d=dauer();letzteL=l;letzteT=t;if(!zieht)malZeit(t,d);if(!el.paused)halteFest();if(el===V)karteZeigen(t,d);
   if(el===V&&!jetzt.bild&&el.currentTime>3&&el.videoWidth){try{const k=knipse(el);if(k&&k.hell>20){jetzt.bild=k.url;sichern(jetzt)}}catch(_){}}}));
  el.addEventListener('ended',nur(()=>{if(mehrTeile()){lade(jetzt,jetzt.teile[teilI+1].ab,true).catch(()=>fehlerText('Der nächste Teil des Hörbuchs lässt sich nicht öffnen.'));return}
   const fertig=jetzt;halteFest(true);if(timer==='ende'){setzeTimer(null);zeige();if(klein())zeichne();teilAnbieten(fertig);return}const n=weiter()&&naechstes();n?oeffne(n,true):zeige();if(!n){if(klein())zeichne();teilAnbieten(fertig)}}));
