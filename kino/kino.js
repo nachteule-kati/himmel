@@ -1345,7 +1345,17 @@ async function lade(v,ab,los){
  if(alt)URL.revokeObjectURL(alt);
  if(los)spiele();
 }
-const spiele=()=>{try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}return m.play().catch(e=>{if(e.name==='NotAllowedError')zeige()})};
+// iOS verliert nach langer Pause manchmal den Zugriff auf die Datei. Dann hilft nur frisches Öffnen, an derselben Stelle
+let fehlMal=0,fehlT=0,fehlLos=false;
+function neuOeffnen(los){
+ clearTimeout(fehlT);if(!jetzt)return;const v=jetzt;letzteRettung=Date.now();
+ lade(v,hin?basis()+hin:letzteT,los).catch(e=>{if(jetzt===v)verloren(e)});
+}
+function verloren(e){
+ fehlerText(e?.name==='NotFoundError'?'Die Datei lässt sich gerade nicht finden.':`Das ${GERAET} gibt die Datei gerade nicht frei. Das kommt nach langer Pause vor, die Datei selbst ist meistens in Ordnung.`);
+ const b=document.createElement('button');b.textContent='App neu laden';b.onclick=()=>{merk('oeffne',{id:jetzt?.id,zeit:Date.now()});location.reload()};$('spFehler').append(b);
+}
+const spiele=()=>{if(m.error&&jetzt){fehlMal=0;neuOeffnen(true);return Promise.resolve()}try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}return m.play().catch(e=>{if(e.name==='NotAllowedError')zeige()})};
 const kurzesLied=v=>musik(v)&&v.dauer<900;
 // Lieder laufen von selbst weiter, Videos halten am Ende an, solange nichts anderes eingestellt ist
 const weiter=()=>jetzt&&buch(jetzt)?ausListe:einst.weiter??!!(jetzt&&musik(jetzt));
@@ -1376,7 +1386,7 @@ async function oeffne(v,bleib){
  if(!bleib&&klein()&&jetzt===v){vergroessere();if(m.paused)spiele();return}
  const vorher=jetzt;if(jetzt&&jetzt!==v)halteFest(true);
  if(!bleib&&!offen()){if(klein())vergroessere();vonWo=document.activeElement;ausListe=!!liste();reihe=auswahl();if(!reihe.includes(v))reihe=[...videos].sort(sortiert())}
- vergiss();zeigeAn(v);if(klein())zeichne();
+ clearTimeout(fehlT);fehlMal=0;fehlLos=false;vergiss();zeigeAn(v);if(klein())zeichne();
  letzteT=v.gesehen?0:v.stelle;malZeit(letzteT,v.dauer);zeige();
  // Musik nach Video und umgekehrt: das andere Element anhalten, sonst laufen beide zugleich
  const alt=m;if(hoer(v)&&m===V)aufTon(true,true);else if(!hoer(v)&&m===A&&(!vorher||hoer(vorher))&&!bleib)aufTon(false,true);
@@ -1426,7 +1436,7 @@ function halteFest(sofort){
 function schliesse(){
  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
  if(document.pictureInPictureElement)document.exitPictureInPicture().catch(()=>{});
- halteFest(true);m.pause();vergiss();jetzt=null;
+ clearTimeout(fehlT);halteFest(true);m.pause();vergiss();jetzt=null;
  for(const e of[V,A]){e.removeAttribute('src');e.load()}
  if(url)URL.revokeObjectURL(url);url='';setzeTimer(null);aufTon(false,true);
  S.hidden=true;S.classList.remove('laeuft','laedt','still','klein');document.body.classList.remove('zu','mini');zeichne();vonWo?.isConnected&&vonWo.focus({preventScroll:true});
@@ -1481,7 +1491,7 @@ const wechsel=()=>{m.paused?spiele():m.pause();zeige()};
 for(const el of[V,A]){
  const nur=f=>()=>{if(el===m&&jetzt)f()};
  el.addEventListener('loadedmetadata',nur(()=>{if(hin)el.currentTime=hin;hin=0;el.playbackRate=tempo();malZeit(wo(),dauer())}));
- el.addEventListener('playing',nur(()=>{S.classList.add('laeuft');S.classList.remove('laedt');baldWeg()}));
+ el.addEventListener('playing',nur(()=>{fehlLos=false;S.classList.add('laeuft');S.classList.remove('laedt');baldWeg()}));
  el.addEventListener('canplay',nur(()=>S.classList.remove('laedt')));
  el.addEventListener('waiting',nur(()=>S.classList.add('laedt')));
  el.addEventListener('play',nur(()=>S.classList.add('laeuft')));
@@ -1493,11 +1503,13 @@ for(const el of[V,A]){
   if(el===V&&!jetzt.bild&&el.currentTime>3&&el.videoWidth){try{const k=knipse(el);if(k&&k.hell>20){jetzt.bild=k.url;sichern(jetzt)}}catch(_){}}}));
  el.addEventListener('ended',nur(()=>{if(mehrTeile()){lade(jetzt,jetzt.teile[teilI+1].ab,true).catch(()=>fehlerText('Der nächste Teil des Hörbuchs lässt sich nicht öffnen.'));return}
   const fertig=jetzt;halteFest(true);if(timer==='ende'){setzeTimer(null);zeige();if(klein())zeichne();teilAnbieten(fertig);return}const n=weiter()&&naechstes();n?oeffne(n,true):zeige();if(!n){if(klein())zeichne();teilAnbieten(fertig)}}));
- // iOS verliert nach langer Pause manchmal den Zugriff auf die Datei: einmal frisch öffnen, an derselben Stelle weiter
  el.addEventListener('error',nur(()=>{
   if(!el.getAttribute('src'))return;
-  if(Date.now()-letzteRettung>8000){letzteRettung=Date.now();const v=jetzt,t=hin?basis()+hin:letzteT;lade(v,t,S.classList.contains('laeuft')).catch(()=>fehlerText('Das Video lässt sich nicht mehr öffnen.'));return}
-  fehlerText('Das Video lässt sich auf diesem Gerät nicht abspielen. Am sichersten läuft MP4 mit H.264.');
+  fehlLos=fehlLos||S.classList.contains('laeuft');
+  // Bis zu dreimal mit wachsendem Abstand, denn gleich nach dem Aufwachen ist das iPhone oft noch nicht so weit
+  if(Date.now()-letzteRettung>20000)fehlMal=0;
+  if(fehlMal<3){S.classList.add('laedt');letzteRettung=Date.now();clearTimeout(fehlT);fehlT=setTimeout(()=>neuOeffnen(fehlLos),[0,800,2500][fehlMal++]);return}
+  fehlLos=false;verloren();
  }));
 }
 // Nur Ton: ein <audio> spielt auf dem iPhone auch bei gesperrtem Bildschirm weiter
@@ -1640,7 +1652,7 @@ addEventListener('keydown',e=>{
  if(t){e.preventDefault();t();zeige()}
 });
 addEventListener('pagehide',()=>halteFest(true));
-document.addEventListener('visibilitychange',()=>{if(document.hidden){halteFest(true);stellenAbgleich()}else{schauNeu();regalAuffrischen();utNachholen();nachDropbox()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){halteFest(true);stellenAbgleich()}else{if(jetzt&&m.error){fehlMal=0;neuOeffnen(false)}schauNeu();regalAuffrischen();utNachholen();nachDropbox()}});
 setInterval(()=>{if(jetzt&&!m.paused&&!musik(jetzt))stellenAbgleich()},180000);
 
 // ---------- neue Fassung und Offline-Betrieb
@@ -1655,6 +1667,8 @@ Speicher.alle().then(l=>{videos=l;if(videos.length&&!imReiter().length)reiter=ar
  Speicher.regal().then(r=>{regal=r||[];if(regal.length)zeichne()}).catch(()=>{}).then(()=>{regalAuffrischen();utNachholen();nachDropbox()});
  // nur aufräumen, wenn gerade kein anderes Fenster kopiert
  if(navigator.locks)navigator.locks.request('nachtkino-laden',{ifAvailable:true},async s=>{if(s)await Speicher.aufraeumen(await Speicher.alle())});
+ // Nach „App neu laden“ im Player gleich wieder beim selben Titel sein
+ const w=lies('oeffne',null);if(w){try{localStorage.removeItem('kino_oeffne')}catch(_){}const v=videos.find(v=>v.id===w.id&&!v.fern);if(v&&Date.now()-w.zeit<60000)oeffne(v)}
  schauNeu();
 }).catch(e=>melde('Dieser Browser lässt die App nichts speichern. Im privaten Modus geht das Nachtkino nicht.',1));
 }
