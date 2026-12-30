@@ -34,16 +34,18 @@ const phase=(k,r,schatten)=>{k=Math.max(0,Math.min(1,k));if(schatten?k>.995:k<.0
 const NOTE='<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/></svg>';
 const BUCH='<svg viewBox="0 0 24 24"><path d="M12 6.500C10 5 7 4.500 3.500 5v13c3.500-.500 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500zM12 6.500v13"/></svg>';
 const FILM='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+const HERZ='<svg class="herz" viewBox="0 0 24 24" role="img" aria-label="Favorit"><path d="M12 20C5.500 15.500 3.500 12.300 3.500 9.200A4.700 4.700 0 0112 6.600a4.700 4.700 0 018.500 2.600c0 3.100-2 6.300-8.500 10.800z"/></svg>';
 const FILTER={alle:['Alle',()=>true],da:['Runtergeladen',v=>!v.fern],box:['Dropbox',v=>v.fern]};
 // Rang für die Sortierung nach Stand: angefangen, neu, gehört
 const rang=v=>begonnen(v)?0:v.gesehen?2:1,nachStand=(...r)=>(a,b)=>r.indexOf(rang(a))-r.indexOf(rang(b))||(rang(a)===1?0:(b.zuletzt||0)-(a.zuletzt||0))||(b.dazu||0)-(a.dazu||0);
 const SORT={neu:(a,b)=>b.dazu-a.dazu,angefangen:nachStand(0,1,2),ungehoert:nachStand(1,0,2),gehoert:nachStand(2,0,1),eigen:(a,b)=>(a.platz??1e9)-(b.platz??1e9)||b.dazu-a.dazu,titel:(a,b)=>a.titel.localeCompare(b.titel,'de',{numeric:true}),kurz:(a,b)=>a.dauer-b.dauer,lang:(a,b)=>b.dauer-a.dauer};
 SORT.genre=SORT.titel;
+SORT.fav=(a,b)=>!!b.fav-!!a.fav||b.dazu-a.dazu;
 const STANDSORT=['angefangen','ungehoert','gehoert'];
 // Musik kennt kein „angefangen“ und „gehört“, dort gilt dann „Neueste zuerst“
 const sortArt=()=>!SORT[sort]||reiter==='musik'&&STANDSORT.includes(sort)||reiter!=='buch'&&sort==='genre'?'neu':sort,sortiert=()=>SORT[sortArt()];
 function sortZeigen(){
- const w={buch:['Ungehörte','Gehörte'],video:['Ungesehene','Gesehene']}[reiter],o=[['neu','Neueste zuerst'],...(w?[['angefangen','Angefangene zuerst'],['ungehoert',w[0]+' zuerst'],['gehoert',w[1]+' zuerst']]:[]),['eigen','Eigene Reihenfolge'],['titel','Nach Titel'],...(reiter==='buch'?[['genre','Nach Genre']]:[]),['kurz','Kürzeste zuerst'],['lang','Längste zuerst']];
+ const w={buch:['Ungehörte','Gehörte'],video:['Ungesehene','Gesehene']}[reiter],o=[['neu','Neueste zuerst'],['fav','Favoriten zuerst'],...(w?[['angefangen','Angefangene zuerst'],['ungehoert',w[0]+' zuerst'],['gehoert',w[1]+' zuerst']]:[]),['eigen','Eigene Reihenfolge'],['titel','Nach Titel'],...(reiter==='buch'?[['genre','Nach Genre']]:[]),['kurz','Kürzeste zuerst'],['lang','Längste zuerst']];
  if($('sort').dataset.art!==reiter){$('sort').dataset.art=reiter;$('sort').innerHTML=o.map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}
  $('sort').value=sortArt();$('sortText').textContent=$('sort').selectedOptions[0]?.textContent||'';
 }
@@ -192,7 +194,7 @@ function einheiten(l){
 // Nach Titel zählt bei einem Stapel der Name der Reihe, nicht der seines ersten Buchs
 const einheitName=u=>u.s||kurz(u.x),nachName=l=>[...l].sort((a,b)=>einheitName(a).localeCompare(einheitName(b),'de',{numeric:true}));
 const einheitZeile=u=>u.s?stapelZeile(u.s):buchZeile(u);
-const zeile=(v,i,l,st=stand(v),nr,oben)=>`<li data-id="${v.id}"${v===jetzt?' class="an"':v.fern?' class="fern"':''}><button class="karte" aria-label="${esc(kurz(v))} ${v.fern?'wieder laden':'abspielen'}, ${stand(v)}">${nr==null?'':`<span class="nr">${nrText(nr)}</span>`}<span class="bild${breite.has(v.id)?' breit':''}">${bildHtml(v)}</span><span class="name"><b>${esc(zeilenName(v,nr,oben))}</b>${oben&&folge(v)?`<small class="autor">${esc(folgeOrt(folge(v)))}</small>`:buch(v)&&v.autor&&nr==null?`<small class="autor">${esc(v.autor)}</small>`:''}<small>${st}</small>${weit(v)}${heftKnopf(hefteZu(v))}</span>${v.fern?HOLEN:''}</button><button class="mehr" aria-label="Mehr zu ${esc(kurz(v))}"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.800"/><circle cx="12" cy="12" r="1.800"/><circle cx="12" cy="19" r="1.800"/></svg></button></li>`;
+const zeile=(v,i,l,st=stand(v),nr,oben)=>`<li data-id="${v.id}"${v===jetzt?' class="an"':v.fern?' class="fern"':''}><button class="karte" aria-label="${esc(kurz(v))} ${v.fern?'wieder laden':'abspielen'}, ${stand(v)}">${nr==null?'':`<span class="nr">${nrText(nr)}</span>`}<span class="bild${breite.has(v.id)?' breit':''}">${bildHtml(v)}</span><span class="name"><b>${esc(zeilenName(v,nr,oben))}${v.fav?HERZ:''}</b>${oben&&folge(v)?`<small class="autor">${esc(folgeOrt(folge(v)))}</small>`:buch(v)&&v.autor&&nr==null?`<small class="autor">${esc(v.autor)}</small>`:''}<small>${st}</small>${weit(v)}${heftKnopf(hefteZu(v))}</span>${v.fern?HOLEN:''}</button><button class="mehr" aria-label="Mehr zu ${esc(kurz(v))}"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.800"/><circle cx="12" cy="12" r="1.800"/><circle cx="12" cy="19" r="1.800"/></svg></button></li>`;
 // Musik von YouTube hat oft breite Bilder. Sie bekommen auch einen breiten Platz statt schwarzer Balken
 const breite=new Set;
 for(const k of['liste','wolkeListe'])$(k).addEventListener('load',e=>{const i=e.target,li=i.closest?.('li');if(li?.dataset.id&&i.naturalWidth>i.naturalHeight*1.3){breite.add(li.dataset.id);i.parentNode.classList.add('breit')}},true);
@@ -231,7 +233,7 @@ function zeichne(){
   $('liste').innerHTML=[...g.keys()].sort(genreFolge).map(k=>{const u=nachName(einheiten(g.get(k)).filter(ohneOben));return u.length?`<li class="gKopf"><h2>${esc(genreName(k))} <small>${g.get(k).length}</small></h2></li>`+u.map(einheitZeile).join(''):''}).join('');
  }else{
   sichtbar=einheiten(l.map(v=>({v,x:v}))).filter(ohneOben);if(sortArt()==='titel')sichtbar=nachName(sichtbar);const da=new Set(sichtbar.map(u=>u.s).filter(Boolean));
-  $('liste').innerHTML=sichtbar.map(einheitZeile).join('');unten=einheiten(dort).filter(u=>ohneOben(u)&&!da.has(u.s));if(![...STANDSORT,'kurz','lang'].includes(sortArt()))unten=nachName(unten);
+  $('liste').innerHTML=sichtbar.map(einheitZeile).join('');unten=einheiten(dort).filter(u=>ohneOben(u)&&!da.has(u.s));if(![...STANDSORT,'kurz','lang','fav'].includes(sortArt()))unten=nachName(unten);
  }
  // Überschrift über der Liste, daneben die Sortierung. Steht hier nichts, rückt sie neben „In der Dropbox“
  const voll=!!$('liste').children.length,sortDa=viele&&!pl&&(voll||unten.length>0),wo=$(voll?'listKopf':'wolkeKopf');
@@ -265,7 +267,7 @@ function dortAuswahl(){
  if(filter!=='alle'&&filter!=='box'&&!filter.startsWith('g:'))return[];
  const s=$('suche').value.trim().toLowerCase(),t=x=>inGenre(x)&&(!s||sucht(x,s)),l=[...imReiter().filter(v=>v.fern&&t(v)).map(v=>({v,x:v})),...regalRest(reiter).filter(t).map(e=>({e,x:e}))];
  const k=sortArt(),titel=(a,b)=>SORT.titel(a.x,b.x),r=STANDSORT.includes(k)?{angefangen:[0,1,2],ungehoert:[1,0,2],gehoert:[2,0,1]}[k]:null,d=x=>x.dauer||(k==='kurz'?1e9:0);
- return l.sort(r?(a,b)=>r.indexOf(rang(a.x))-r.indexOf(rang(b.x))||titel(a,b):k==='kurz'?(a,b)=>d(a.x)-d(b.x):k==='lang'?(a,b)=>d(b.x)-d(a.x):titel);
+ return l.sort(r?(a,b)=>r.indexOf(rang(a.x))-r.indexOf(rang(b.x))||titel(a,b):k==='kurz'?(a,b)=>d(a.x)-d(b.x):k==='lang'?(a,b)=>d(b.x)-d(a.x):k==='fav'?(a,b)=>!!b.x.fav-!!a.x.fav||titel(a,b):titel);
 }
 function regalZeichnen(l){
  $('wolkeRegal').hidden=!l.length;if(!l.length){$('wolkeListe').innerHTML='';return}
@@ -799,7 +801,7 @@ const GERAETENAME=/iPhone/.test(navigator.userAgent)?'iPhone':iOS?'iPad':/Androi
 const heute=()=>{const d=new Date,z=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`};
 const wannText=t=>new Date(t).toDateString()===new Date().toDateString()?'heute um '+new Date(t).toLocaleTimeString('de',{hour:'2-digit',minute:'2-digit'}):'am '+datum(t);
 function fingerabdruck(){
- const b=x=>x?x.length+x.slice(-24):'',t=JSON.stringify([videos.map(v=>[v.id,v.titel,Math.round(v.stelle),v.gesehen,v.platz,v.reiter,b(v.bild),!!v.eigen,b(v.vtt)]),listen,sort,einst,einteilung,jahreszeitWahl(),Wolke.sicherung()]);
+ const b=x=>x?x.length+x.slice(-24):'',t=JSON.stringify([videos.map(v=>[v.id,v.titel,Math.round(v.stelle),v.gesehen,!!v.fav,v.platz,v.reiter,b(v.bild),!!v.eigen,b(v.vtt)]),listen,sort,einst,einteilung,jahreszeitWahl(),Wolke.sicherung()]);
  let h=5381,g=52711;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);h=h*33^c;g=g*31^c}return(h>>>0).toString(36)+(g>>>0).toString(36)+t.length;
 }
 let sichertGerade=null;
@@ -913,7 +915,7 @@ async function einspielen(s){
   const v=videos.find(v=>v.id===x.id)||videos.find(v=>v.groesse===x.groesse&&name(v)===name(x)&&!v.teile===!x.teile);
   if(!v){neu.push({...x,...(x.teile?{teile:x.teile.map(q=>({...q,ablage:'',name:''}))}:{}),ablage:'',name:'',fern:true});neuAn.set(x.id,x.id);continue}
   neuAn.set(x.id,v.id);
-  const n={titel:x.titel,reiter:x.reiter||v.reiter,vtt:v.vtt||x.vtt||''};
+  const n={titel:x.titel,reiter:x.reiter||v.reiter,vtt:v.vtt||x.vtt||'',fav:!!(v.fav||x.fav)};
   if(x.eigen&&x.bild)Object.assign(n,{bild:x.bild,eigen:true,bildAlt:v.eigen?v.bildAlt:v.bild||x.bildAlt});
   if(v!==jetzt&&x.zuletzt>(v.zuletzt||0))Object.assign(n,{stelle:x.stelle,gesehen:!!x.gesehen,zuletzt:x.zuletzt});
   alt.push([v,n]);
@@ -1567,11 +1569,12 @@ const kurzesLied=v=>musik(v)&&v.dauer<900;
 // Lieder laufen von selbst weiter, Videos halten am Ende an, solange nichts anderes eingestellt ist
 const weiter=()=>jetzt&&buch(jetzt)?ausListe:einst.weiter??!!(jetzt&&musik(jetzt));
 function tonBild(v){$('nurTon').classList.toggle('mitBild',!!v.bild);$('tonBild').hidden=!v.bild;if(v.bild)$('tonBild').src=v.bild;else $('tonBild').removeAttribute('src')}
+const herzZeigen=v=>$('bHerz').setAttribute('aria-pressed',!!v.fav);
 function zeigeAn(v){
  jetzt=v;S.hidden=false;if(!klein())document.body.classList.add('zu');
  $('spTitel').textContent=folge(v)?folgeName(folge(v)):kurz(v);$('miTitel').textContent=kurz(v);S.classList.toggle('fuellen',einst.fuellen);
  $('spTitel2').textContent=$('spTitel').textContent;reiheImPlayer(v);tonBild(v);lage();
- nachbarn();$('bHeft').hidden=!hefteZu(v).length;
+ nachbarn();herzZeigen(v);$('bHeft').hidden=!hefteZu(v).length;
  v.zuletzt=Date.now();gespeichert=0;
  untertitel(v);tempoText();
  for(const[k,w]of[['bRueck','zurück'],['bVor','vor']]){$(k).setAttribute('aria-label',schritt()+' Sekunden '+w);$(k).querySelector('text').textContent=schritt()}
@@ -1764,6 +1767,7 @@ const voll=async()=>{try{if(document.fullscreenElement)await document.exitFullsc
 $('bVoll').onclick=voll;
 $('bZu').onclick=verkleinere;$('miZu').onclick=schliesse;$('miAuf').onclick=vergroessere;$('miPlay').onclick=wechsel;$('bPlay').onclick=wechsel;
 $('bRueck').onclick=()=>{gehe(wo()-schritt());zeige()};$('bVor').onclick=()=>{gehe(wo()+schritt());zeige()};
+$('bHerz').onclick=()=>{const v=jetzt;if(!v)return;v.fav=!v.fav;herzZeigen(v);sichern(v);zeichne();zeige()};
 $('bNext').onclick=()=>{const n=naechstes();if(n)oeffne(n)};$('bDavor').onclick=()=>{titelZurueck();zeige()};
 // Tippen: einmal blendet die Knöpfe ein und aus, doppelt am Rand springt
 let tipT,tipZ=0,tipSeite='',sprungSumme=0,sprungT;
@@ -1821,7 +1825,7 @@ const TEMPI=[.5,.75,1,1.25,1.5,1.75,2],zahl=n=>String(n).replace('.',',');
 const tempoText=()=>{$('tempoT').textContent=zahl(tempo())+'×';$('bTempo').setAttribute('aria-label','Tempo und Wiedergabe, jetzt '+zahl(tempo())+'-fach')};
 let timerKap=0,sprungMerk=0;
 function setzeTimer(t){timer=t;if(t==='kapitel')timerKap=kapI(jetzt,wo());timerText()}
-function timerText(){$('timerT').textContent=!timer?'Timer':timer==='ende'?'Bis Ende':timer==='kapitel'?jetzt?.abschnitte?'Abschnittsende':'Kapitelende':Math.max(1,Math.ceil((timer-Date.now())/60000))+' Min.';$('bTimer').setAttribute('aria-pressed',!!timer)}
+function timerText(){$('timerT').textContent=!timer?'':timer==='ende'?'Bis Ende':timer==='kapitel'?jetzt?.abschnitte?'Abschnittsende':'Kapitelende':Math.max(1,Math.ceil((timer-Date.now())/60000))+' Min.';$('bTimer').setAttribute('aria-pressed',!!timer);$('bTimer').setAttribute('aria-label',('Einschlaf-Timer '+$('timerT').textContent).trim())}
 function pruefeTimer(){if(!timer||timer==='ende')return;
  if(timer==='kapitel'){if(!m.paused&&wo()>=(jetzt.kapitel?.[timerKap+1]?.t??dauer()-.3)-.05){setzeTimer(null);m.pause()}return}
  timerText();if(Date.now()>=timer){setzeTimer(null);m.pause()}}
