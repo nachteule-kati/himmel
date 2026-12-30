@@ -322,7 +322,7 @@ function seitWischen(an){
 // Nach dem Wischen soll das Buch unter dem Finger nicht auch noch starten
 document.addEventListener('click',e=>{if(Date.now()-seitEnde<400){e.preventDefault();e.stopImmediatePropagation()}},true);
 $('reiheZur').onclick=reiheZu;$('reiheLos').onclick=()=>{const t=serien.get(offeneReihe);if(t)nimmTeil(dran(t))};
-addEventListener('online',()=>{regalAuffrischen();nachDropbox()});
+addEventListener('online',()=>{regalAuffrischen();utNachholen();nachDropbox()});
 function hilfe(){
  return'<ol class="hilfe">'+(iOS&&!installiert&&!rahmen?'<li><b>Zuerst auf den Homescreen</b><span>In Safari auf Share tippen, dann „Add to Home Screen“. Danach die App vom Homescreen öffnen und erst dort Videos hinzufügen, denn beide haben getrennte Speicher.</span></li>':'')+
  '<li><b>Datei auswählen</b><span>'+(iOS?'„+“ oben rechts, dann „Choose Files“ für Files, iCloud Drive und Dropbox oder „Photo Library“ für Videos aus Fotos. ':'„+“ oben rechts antippen oder die Dateien ins Fenster ziehen. ')+'Die App legt eine Kopie an und spielt sie auch ohne Internet.</span></li>'+
@@ -1028,6 +1028,32 @@ function reiheAn(d){
  warteschlange.push(...d.sort((a,b)=>/\.(srt|vtt)$/i.test(a.name)-/\.(srt|vtt)$/i.test(b.name)||a.name.localeCompare(b.name,'de',{numeric:true})));starte();
 }
 function kopiert(a,f,rest){$('ldText').textContent=a==null?'Wird kopiert …':`Kopiert ${Math.floor(a*100)} % von ${groesse(f.size)}`+(rest?`, danach noch ${rest}`:'');$('ldBalken').style.width=(a||0)*100+'%'}
+// Untertitel aus der Dropbox gleich mitnehmen. Klappt das nicht, kommt das Video trotzdem und am Ende steht ein Hinweis
+async function utMit(v,f,schlecht){
+ if(!f.ut||v.vtt)return;
+ try{v.vtt=await leseVtt(new Blob([await Wolke.ganz(f.ut.id)]))}
+ catch(x){console.warn('Untertitel',f.ut.name,x);schlecht.push([f.ut.name,'Das Video ist da, aber seine Untertitel ließen sich nicht laden. Du kannst sie im Menü des Videos (drei Punkte) hinzufügen.'])}
+}
+// Videos, die schon auf dem Gerät sind und noch keine Untertitel haben: SRT oder VTT aus der Dropbox nachholen, ohne das Video neu zu laden
+let utZeit=0,utLaeuft=false;const utSchlecht=new Set;
+async function utNachholen(l){
+ if(utLaeuft||!Wolke.verbunden()||!Wolke.ordner('video')||!navigator.onLine)return;
+ const fehlt=v=>art(v)==='video'&&!v.fern&&!v.vtt;
+ if(!videos.some(fehlt)||!l&&Date.now()-utZeit<300000)return;
+ utLaeuft=true;let n=0;
+ try{
+  l=l||await wolkenInhalt('video');utZeit=Date.now();
+  for(const e of l){
+   const v=e.v,u=e.dateien[0].ut;if(!u||!v||!fehlt(v)||utSchlecht.has(u.id))continue;
+   const roh=await Wolke.ganz(u.id);let t;
+   try{t=await leseVtt(new Blob([roh]))}catch(x){utSchlecht.add(u.id);console.warn('Untertitel',u.name,x.message);continue}
+   if(!videos.includes(v)||!fehlt(v))continue;
+   v.vtt=t;await sichern(v);n++;if(jetzt===v)untertitel(v);
+  }
+ }catch(x){console.warn('Untertitel nachholen',x.message)}
+ finally{utLaeuft=false}
+ if(n)melde(n===1?'Untertitel sind jetzt dabei':'Untertitel für '+n+' Videos sind jetzt dabei');
+}
 async function arbeite(){
  amLaden=true;abgebrochen=false;let gut=0,platz=0;const neuIn=new Set;const seit=Date.now();const schlecht=[];let sperre=null;
  try{sperre=await navigator.wakeLock?.request('screen')}catch(_){}
@@ -1048,6 +1074,7 @@ async function arbeite(){
    if(alt){
     if(f.size>await Speicher.platz()){schlecht.push([f.name,'Dafür reicht der Speicher gerade nicht.']);continue}
     const vorher={groesse:alt.groesse,datei:alt.datei,typ:alt.typ};Object.assign(alt,{groesse:f.size,datei:f.name,typ:typ(f),fern:false,...(f.opfs?{ausBox:true}:{})});
+    await utMit(alt,f,schlecht);
     try{await Speicher.speichere(alt,f,a=>kopiert(a,f,rest))}catch(e){Object.assign(alt,vorher,{fern:true,ablage:'',name:''});throw e}
     gut++;zeichne();continue;
    }
@@ -1066,7 +1093,7 @@ async function arbeite(){
    if(v.ton&&(f.ziel==='buch'||f.opfs&&f.ziel==='musik'))v.reiter=f.ziel;
    if(!v.bild&&f.ersatzBild)v.bild=f.ersatzBild;
    if(f.opfs)v.ausBox=true;
-   teileEin(v);
+   teileEin(v);await utMit(v,f,schlecht);
    await Speicher.speichere(v,f,a=>kopiert(a,f,rest));
    videos.push(v);gut++;if(liste())filter='alle';neuIn.add(art(v));if(!neuIn.has(reiter)){reiter=art(v);merk('reiter',reiter)}zeichne();
   }catch(e){
@@ -1078,7 +1105,7 @@ async function arbeite(){
   }
  }
  if(gut&&!abgebrochen)await hefteNachholen(true).catch(x=>console.warn('Begleithefte',x));
- warteschlange=[];amLaden=false;kommt.clear();regalAuffrischen();stellenBald();$('lade').hidden=true;sperre?.release?.().catch(()=>{});zeichne();
+ warteschlange=[];amLaden=false;kommt.clear();regalAuffrischen();utNachholen();stellenBald();$('lade').hidden=true;sperre?.release?.().catch(()=>{});zeichne();
  if(schlecht.length){blatt(`<h3>${gut?gut+' hinzugefügt, ':''}${schlecht.length} nicht hinzugefügt</h3>`+schlecht.map(([n,t])=>`<p><b>${esc(n)}</b><br>${esc(t)}</p>`).join('')+'<div class="zwei"><button data-n>Verstanden</button></div>');$('blatt').onclick=e=>{if(e.target.closest('[data-n]'))blattZu()}}
  else if(abgebrochen)melde('Abgebrochen');
  else if(gut)melde(gut===1?'Fertig, ist da':gut+' Dateien hinzugefügt');
@@ -1151,13 +1178,20 @@ async function zieheHer(d,geholt,rest,von,alle){
  const f=await zieheSicher(d,(at,wartet)=>{
   if(wartet){$('ldText').textContent=vor+'Verbindung weg, versuche es weiter …';return}
   $('ldText').textContent=vor+`${Math.floor(at/d.size*100)} % von ${groesse(d.size)} aus der Dropbox`+nach;$('ldBalken').style.width=at/d.size*100+'%'});
- geholt.push(f.opfs);f.ziel=d.ziel;f.ersatzBild=regal.find(e=>e.dateien[0].id===d.id)?.bild||'';return f;
+ geholt.push(f.opfs);f.ziel=d.ziel;f.ut=d.ut;f.ersatzBild=regal.find(e=>e.dateien[0].id===d.id)?.bild||'';return f;
+}
+// Untertitel zu einem Video: gleicher Name im selben Ordner, auch mit Sprache dahinter („Folge.de.srt“). Genau gleich geht vor, dann Englisch (Kati schaut Serien auf Englisch), dann Deutsch, „forced“ (nur Einblendungen) zuletzt
+function untertitelZu(d,roh){
+ const ohne=n=>n.replace(/\.[^.]+$/,'').normalize().toLowerCase(),s=ohne(d.name),o=d.ort.join('/');
+ const rang=x=>{const z=ohne(x.name).slice(s.length);return(/forced/.test(z)?10:0)+(!z?0:/^\.(en|eng|english|englisch)\b/.test(z)?1:/^\.(de|deu|ger|german|deutsch)\b/.test(z)?2:3)};
+ const[u]=roh.filter(x=>/\.(srt|vtt)$/i.test(x.name)&&x.size&&x.size<5e6&&x.ort.join('/')===o&&(ohne(x.name)===s||ohne(x.name).startsWith(s+'.')&&/^(\.[a-z-]{2,10}){1,3}$/.test(ohne(x.name).slice(s.length)))).sort((a,b)=>rang(a)-rang(b)||a.name.localeCompare(b.name,'de'));
+ return u&&{id:u.id,name:u.name,size:u.size};
 }
 // Was im Ordner liegt. Hörbücher: Jede M4B ist ein Buch, mehrere andere Tondateien in einem Unterordner sind zusammen eins
 async function wolkenInhalt(k){
  const roh=await Wolke.dateien(Wolke.ordner(k).id),alle=roh.filter(d=>ENDUNG[k==='video'?'video':'ton'].test(d.name)&&d.size),l=[],buecher=new Map;
  for(const d of alle){
-  d.ziel=k;let o=d.ort;while(o.length>1&&/^(cd|dis[ck]|teil)[\s._-]*\d+$/i.test(o.at(-1)))o=o.slice(0,-1);
+  d.ziel=k;if(k==='video')d.ut=untertitelZu(d,roh);let o=d.ort;while(o.length>1&&/^(cd|dis[ck]|teil)[\s._-]*\d+$/i.test(o.at(-1)))o=o.slice(0,-1);
   if(k==='buch'&&o.length&&!/\.m4b$/i.test(d.name)){const s=o.join('/');buecher.has(s)?buecher.get(s).push(d):buecher.set(s,[d])}
   else l.push({titel:titelAus(d.name),dateien:[d],ort:k==='buch'?'':d.ort.join(' / ')});
  }
@@ -1205,12 +1239,14 @@ async function wolkeBlatt(k){
  }
  const nr=warteBlatt(REITER[k]+' aus der Dropbox');let l;
  try{l=await wolkenInhalt(k)}catch(x){if(nochDa(nr))wolkeFehler(x);return}
- if(k==='buch')regalUebernehmen(l);
+ if(k==='buch')regalUebernehmen(l);else if(k==='video')utNachholen(l);
  if(!nochDa(nr))return;
+ // MKV spielt das iPhone nicht ab. Was schon einmal in der App war, bleibt stehen
+ const mkv=e=>!e.v&&/\.mkv$/i.test(e.dateien[0].name),ohne=l.filter(mkv).length;l=l.filter(e=>!mkv(e));
  const da=l.filter(e=>e.v&&!e.v.fern).length,neu=l.filter(e=>!e.v||e.v.fern),an=new Set;
- blatt(`<h3>${REITER[k]} aus der Dropbox</h3><p>${neu.length?`${neu.length===1?'Ein Titel ist':neu.length+' Titel sind'} noch nicht auf dem ${GERAET}`+(da?`, ${da} schon.`:'.'):da?`Alles aus „${esc(Wolke.ordner(k).name)}“ ist schon auf dem ${GERAET}.`:`In „${esc(Wolke.ordner(k).name)}“ liegt nichts, was hierher passt.`}</p>`+
+ blatt(`<h3>${REITER[k]} aus der Dropbox</h3><p>${neu.length?`${neu.length===1?'Ein Titel ist':neu.length+' Titel sind'} noch nicht auf dem ${GERAET}`+(da?`, ${da} schon.`:'.'):da?`Alles aus „${esc(Wolke.ordner(k).name)}“ ist schon auf dem ${GERAET}.`:`In „${esc(Wolke.ordner(k).name)}“ liegt nichts, was hierher passt.`}${ohne?` ${ohne===1?'Eine MKV-Datei ist':ohne+' MKV-Dateien sind'} ausgeblendet, die kann das iPhone nicht abspielen.`:''}</p>`+
   (neu.length>1?'<div class="wahlen"><button class="chip" data-alle aria-pressed="false">Alle auswählen</button></div>':'')+
-  neu.map((e,i)=>hakenZeile(i,false,kurz(e.v||e)).replace('</span></button>',`<small>${[e.ort&&esc(e.ort),groesse(e.groesse),e.dateien.length>1&&e.dateien.length+' Dateien',e.v&&'war schon da'].filter(Boolean).join(', ')}</small></span></button>`)).join('')+
+  neu.map((e,i)=>hakenZeile(i,false,kurz(e.v||e)).replace('</span></button>',`<small>${[e.ort&&esc(e.ort),groesse(e.groesse),e.dateien[0].ut&&'mit Untertiteln',e.dateien.length>1&&e.dateien.length+' Dateien',e.v&&'war schon da'].filter(Boolean).join(', ')}</small></span></button>`)).join('')+
   `<button class="zeile" data-g>Stattdessen vom ${GERAET} auswählen</button><div class="zwei unten"><button data-n>Schließen</button>${neu.length?'<button class="haupt" data-j disabled>Laden</button>':''}</div>`);
  const zeigeWahl=()=>{
   const x=[...an].map(i=>neu[i]),b=$('blatt').querySelector('[data-j]'),a=$('blatt').querySelector('[data-alle]');
@@ -1566,10 +1602,12 @@ $('bTimer').onclick=()=>{
 };
 // Untertitel im Player
 let utUrl='';
+// Sprache aus häufigen Wörtern im Text, damit der Browser und das Vollbild vom iPhone sie richtig nennen
+const utEnglisch=t=>{const z=r=>(t.match(r)||[]).length;return z(/\b(the|you|and|what|is)\b/gi)>z(/\b(und|ich|nicht|das|ist)\b/gi)};
 function untertitel(v){
  V.querySelectorAll('track').forEach(t=>t.remove());if(utUrl)URL.revokeObjectURL(utUrl);utUrl='';
  $('bUt').hidden=!v.vtt||m===A;if(!v.vtt)return;
- const t=document.createElement('track');t.kind='subtitles';t.label='Untertitel';t.srclang='de';t.src=utUrl=URL.createObjectURL(new Blob([v.vtt],{type:'text/vtt'}));V.append(t);utAn();t.addEventListener('load',utLage);
+ const t=document.createElement('track');t.kind='subtitles';const en=utEnglisch(v.vtt);t.label=en?'Englisch':'Deutsch';t.srclang=en?'en':'de';t.src=utUrl=URL.createObjectURL(new Blob([v.vtt],{type:'text/vtt'}));V.append(t);utAn();t.addEventListener('load',utLage);
 }
 // Untertitel an den unteren Bildrand setzen, nicht an den Rand des Handys unter die Knöpfe
 function utLage(){
@@ -1602,7 +1640,7 @@ addEventListener('keydown',e=>{
  if(t){e.preventDefault();t();zeige()}
 });
 addEventListener('pagehide',()=>halteFest(true));
-document.addEventListener('visibilitychange',()=>{if(document.hidden){halteFest(true);stellenAbgleich()}else{schauNeu();regalAuffrischen();nachDropbox()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){halteFest(true);stellenAbgleich()}else{schauNeu();regalAuffrischen();utNachholen();nachDropbox()}});
 setInterval(()=>{if(jetzt&&!m.paused&&!musik(jetzt))stellenAbgleich()},180000);
 
 // ---------- neue Fassung und Offline-Betrieb
@@ -1614,7 +1652,7 @@ if(!rahmen&&'serviceWorker'in navigator&&location.protocol.startsWith('http'))na
 
 zeichne();
 Speicher.alle().then(l=>{videos=l;if(videos.length&&!imReiter().length)reiter=art(videos.find(musik)||videos[0]);zeichne();coverNachholen().then(kapitelNachholen).then(genreNachholen);
- Speicher.regal().then(r=>{regal=r||[];if(regal.length)zeichne()}).catch(()=>{}).then(()=>{regalAuffrischen();nachDropbox()});
+ Speicher.regal().then(r=>{regal=r||[];if(regal.length)zeichne()}).catch(()=>{}).then(()=>{regalAuffrischen();utNachholen();nachDropbox()});
  // nur aufräumen, wenn gerade kein anderes Fenster kopiert
  if(navigator.locks)navigator.locks.request('nachtkino-laden',{ifAvailable:true},async s=>{if(s)await Speicher.aufraeumen(await Speicher.alle())});
  schauNeu();
