@@ -252,7 +252,7 @@ function zeichne(){
  else e.innerHTML='<h2>So kommen deine Videos in die App</h2>'+hilfe()+'<button class="chip" data-sich>Sicherung einspielen</button>';
  regalZeichnen(unten);if(dort.length&&(!n||!l.length&&!pl))e.hidden=true;
  const g=da.filter(v=>v.gesehen);
- $('fuss').innerHTML='<button data-t="dropbox">Dropbox</button>'+(alle?`<span>${alle} Titel, ${groesse(videos.reduce((a,v)=>a+(v.fern?0:v.groesse),0))} auf dem ${GERAET}</span><button data-t="hilfe">Welche Dateien gehen?</button><button data-t="sicherung">Sicherung</button>`+(g.length?`<button data-t="raus">${reiter==='buch'?'Gehörte':'Gesehene'} löschen (${groesse(g.reduce((a,v)=>a+v.groesse,0))})</button>`:''):'')+`<span>Fassung ${FASSUNG}</span>`;
+ $('fuss').innerHTML='<button data-t="dropbox">Dropbox</button>'+(alle?`<span>${alle} Titel, ${groesse(videos.reduce((a,v)=>a+(v.fern?0:v.groesse),0))} auf dem ${GERAET}</span><button data-t="hilfe">Welche Dateien gehen?</button><button data-t="sicherung">Sicherung</button>`+(g.length?`<button data-t="raus">${reiter==='buch'?'Gehörte':'Gesehene'} löschen (${groesse(g.reduce((a,v)=>a+v.groesse,0))})</button>`:''):'')+`<button data-t="name">Dein Name</button><span>Fassung ${FASSUNG}</span>`;
 }
 // ---------- Titel, die nur in der Dropbox liegen: ausgegraut unter den eigenen, ein Tipp lädt sie. Alle Reiter teilen sich eine Liste (e.art)
 let regal=[],regalZeit=0,regalLaeuft=false,regalNochmal=false;const kommt=new Set;
@@ -563,7 +563,20 @@ $('sucheZu').onclick=()=>{sucheZu();$('bLupe').focus({preventScroll:true})};
 $('suche').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 $('sort').onchange=e=>{sort=e.target.value;merk('sort',sort);zeichne()};
 $('bPlus').onclick=()=>plus();
-$('fuss').onclick=e=>{const t=e.target.dataset.t;if(t==='sicherung')sicherungBlatt();if(t==='dropbox')dropboxBlatt();if(t==='hilfe')blatt('<h3>So kommen deine Videos in die App</h3>'+hilfe()+'<div class="zwei" style="margin-top:16px"><button data-n>Schließen</button></div>'),$('blatt').onclick=e=>{if(e.target.closest('[data-n]'))blattZu()};
+// Der Name steht im Spruch unter der Eule. null: noch nie gefragt, leer: möchte keinen
+const nameMerken=n=>{merk('name',n);dispatchEvent(new Event('name'))};
+function nameBlatt(neu){
+ blatt(`${neu?'<img class="gruss" src="eule.webp" width="60" height="70" alt="">':''}<h3>${neu?'Huhu, schön, dass du da bist! Wie heißt du?':'Wie heißt du?'}</h3><p>Dann kann ich dich richtig begrüßen.</p><form><input type="search" id="deinName" name="rufname" aria-label="Dein Name" maxlength="20" placeholder="Dein Name" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="done" value="${esc(lies('name','')||'')}"><div class="zwei"><button type="button" data-n>${neu?'Lieber nicht':'Abbrechen'}</button><button class="haupt">Fertig</button></div></form>`);
+ $('blatt').onclick=e=>{if(e.target.closest('[data-n]'))blattZu()};
+ $('blatt').onsubmit=e=>{e.preventDefault();const n=$('deinName').value.trim();blattZu();nameMerken(n)};
+}
+// Einmal beim ersten Öffnen. Wer schon vor Fassung 56 Titel oder eine Dropbox drin hatte, ist Kati und wird nicht gefragt
+function nameErst(){
+ if(rahmen||lies('name',null)!==null||!$('blattH').hidden||offen())return;
+ if(videos.length||Wolke.verbunden()){nameMerken('Kati');return}
+ merk('name','');nameBlatt(true);
+}
+$('fuss').onclick=e=>{const t=e.target.dataset.t;if(t==='name')nameBlatt();if(t==='sicherung')sicherungBlatt();if(t==='dropbox')dropboxBlatt();if(t==='hilfe')blatt('<h3>So kommen deine Videos in die App</h3>'+hilfe()+'<div class="zwei" style="margin-top:16px"><button data-n>Schließen</button></div>'),$('blatt').onclick=e=>{if(e.target.closest('[data-n]'))blattZu()};
  if(t==='raus'){const g=imReiter().filter(v=>v.gesehen&&!v.fern);frage(reiter==='buch'?g.length===1?'Das gehörte Hörbuch löschen?':g.length+' gehörte Hörbücher löschen?':g.length===1?'Das gesehene Video löschen?':g.length+' gesehene Videos löschen?',async()=>{for(const v of g)await weg(v);zeichne();melde('Gelöscht')})}};
 
 // ---------- Blätter (Menüs)
@@ -804,7 +817,7 @@ const datum=t=>new Date(t).toLocaleDateString('de',{day:'numeric',month:'long',y
 const ohneOrt=q=>{const{ablage,name,k,hefte,...x}=q;return x};
 function sicherungBauen(){
  if(jetzt)halteFest(true);
- const kopf={art:'nachtkino-sicherung',stand:1,wann:Date.now(),sort,einst,jahreszeit:jahreszeitWahl(),listen,einteilung,dropbox:Wolke.sicherung()};
+ const kopf={art:'nachtkino-sicherung',stand:1,wann:Date.now(),sort,einst,jahreszeit:jahreszeitWahl(),name:lies('name','')||'',listen,einteilung,dropbox:Wolke.sicherung()};
  // Stück für Stück, damit auch viele Cover nicht als ein riesiger Text im Arbeitsspeicher liegen
  const teile=[JSON.stringify(kopf).slice(0,-1)+',"titel":['];
  videos.forEach((v,i)=>{const x=ohneOrt(v);if(v.teile)x.teile=v.teile.map(ohneOrt);teile.push((i?',':'')+JSON.stringify(x))});
@@ -822,7 +835,7 @@ const GERAETENAME=/iPhone/.test(navigator.userAgent)?'iPhone':iOS?'iPad':/Androi
 const heute=()=>{const d=new Date,z=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`};
 const wannText=t=>new Date(t).toDateString()===new Date().toDateString()?'heute um '+new Date(t).toLocaleTimeString('de',{hour:'2-digit',minute:'2-digit'}):'am '+datum(t);
 function fingerabdruck(){
- const b=x=>x?x.length+x.slice(-24):'',t=JSON.stringify([videos.map(v=>[v.id,v.titel,Math.round(v.stelle),v.gesehen,!!v.fav,v.platz,v.reiter,b(v.bild),!!v.eigen,b(v.vtt)]),listen,sort,einst,einteilung,jahreszeitWahl(),Wolke.sicherung()]);
+ const b=x=>x?x.length+x.slice(-24):'',t=JSON.stringify([videos.map(v=>[v.id,v.titel,Math.round(v.stelle),v.gesehen,!!v.fav,v.platz,v.reiter,b(v.bild),!!v.eigen,b(v.vtt)]),listen,sort,einst,einteilung,jahreszeitWahl(),lies('name',''),Wolke.sicherung()]);
  let h=5381,g=52711;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);h=h*33^c;g=g*31^c}return(h>>>0).toString(36)+(g>>>0).toString(36)+t.length;
 }
 let sichertGerade=null;
@@ -951,6 +964,7 @@ async function einspielen(s){
  listenMerken();einMischen(s.einteilung);Wolke.einspielen(s.dropbox);
  // Die Ordner kommen aus der Sicherung mit. Ist die Dropbox schon verbunden, gleich nachsehen, was dort liegt
  regalAuffrischen(true);
+ if(!lies('name','')&&typeof s.name==='string'&&s.name.trim())nameMerken(s.name.trim().slice(0,20));
  if(leer){
   if(SORT[s.sort]){sort=s.sort;merk('sort',sort)}
   if(s.einst&&typeof s.einst==='object'){einst={...einst,...s.einst};merk('einst',einst)}
@@ -1930,6 +1944,6 @@ Speicher.alle().then(l=>{videos=l;if(videos.length&&!imReiter().length)reiter=ar
  if(navigator.locks)navigator.locks.request('nachtkino-laden',{ifAvailable:true},async s=>{if(s)await Speicher.aufraeumen(await Speicher.alle())});
  // Nach „App neu laden“ im Player gleich wieder beim selben Titel sein
  const w=lies('oeffne',null);if(w){try{localStorage.removeItem('kino_oeffne')}catch(_){}const v=videos.find(v=>v.id===w.id&&!v.fern);if(v&&Date.now()-w.zeit<60000)oeffne(v)}
- schauNeu();
+ nameErst();schauNeu();
 }).catch(e=>melde('Dieser Browser lässt die App nichts speichern. Im privaten Modus geht das Nachtkino nicht.',1));
 }

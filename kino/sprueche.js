@@ -8,6 +8,9 @@ const jahreszeit=()=>{const w=jahreszeitWahl();return w==='auto'?jahreszeitHeute
 const jahreszeitMerken=w=>{try{localStorage.setItem('kino_jahreszeit',w)}catch(_){}dispatchEvent(new Event('jahreszeit'))};
 // Eine leise Zeile unter dem Namen, passend zur Uhrzeit. Bei jedem Öffnen eine andere.
 {
+// „, Kati“ steht hier als Platzhalter: Jeder wird mit seinem eigenen Namen begrüßt, ohne Namen fällt die Anrede weg
+const name=()=>{try{return JSON.parse(localStorage.getItem('kino_name'))||''}catch(_){return''}};
+const mitName=s=>s.replace(', Kati',()=>name()?', '+name():'');
 const NACHT=['Hallo, Nachteule','Noch wach, Kati?','Nur noch ein Stück, oder?','Der Mond ist auch noch wach','Psst, alle anderen schlafen','Einschlaf-Timer nicht vergessen','Na, wieder eine lange Nacht?','Die besten Stunden sind die späten'];
 const ZEIT=[
  [5,NACHT],
@@ -30,11 +33,13 @@ function neu(){
  let l=ZEIT.find(([bis])=>h<bis)[1];const j=JAHR[jahreszeit()];if(j&&(h>=9||jahreszeitGewaehlt()||istHalloween()))l=jahreszeit()==='halloween'?j:[...l,...j.slice(0,h>=17||h<5?4:2)];
  let alt='';try{alt=localStorage.getItem('kino_gruss')||''}catch(_){}
  l=l.filter(s=>s!==alt);const s=tag&&Math.random()<.6?tag:l[Math.floor(Math.random()*l.length)];
- p.textContent=s;try{localStorage.setItem('kino_gruss',s)}catch(_){}
+ p.textContent=mitName(s);try{localStorage.setItem('kino_gruss',s)}catch(_){}
 }
 neu();
 // Nach dem Umschalten gleich ein Spruch zur neuen Jahreszeit
-addEventListener('jahreszeit',()=>{const j=JAHR[jahreszeit()];if(j)p.textContent=j[Math.floor(Math.random()*j.length)]});
+addEventListener('jahreszeit',()=>{const j=JAHR[jahreszeit()];if(j)p.textContent=mitName(j[Math.floor(Math.random()*j.length)])});
+// Neuer Name: gleich damit begrüßen
+addEventListener('name',()=>{const n=name(),h=new Date().getHours();if(n)p.textContent=(h<5||h>=21?'Hallo':h<12?'Guten Morgen':h<17?'Hallo':'Guten Abend')+', '+n;else neu()});
 // Wer nach einer Weile zurückkommt, bekommt einen neuen Spruch
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-wann>12e5)neu()});
 }
