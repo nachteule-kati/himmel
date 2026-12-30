@@ -301,18 +301,12 @@ async function regalAuffrischen(sofort){
    for(const k of ks)try{const l=await wolkenInhalt(k);regalUebernehmen(l,k);if(k==='video')utNachholen(l)}catch(x){if(x.name!=='Weg')throw x;console.warn('Dropbox-Ordner',k,x.message)}
    regalZeit=Date.now();
   }
-  await regalFuellen();await genreNachholen();await hefteLeise();
+  await regalFuellen();await genreNachholen();await hefteLeise();await filmeFuellen();
  }catch(x){console.warn('Dropbox-Regal',x.message)}
  finally{regalLaeuft=false;if(regalNochmal){regalNochmal=false;regalAuffrischen(true)}}
 }
 // Bild, Autor und Dauer einmal je Buch: Bild aus dem JPG im Ordner, sonst aus der Hörbuchdatei. Bei schlechtem Netz geht es beim nächsten Mal weiter
 async function regalFuellen(){
- // Videos: nur ein gleichnamiges Bild daneben. Aus dem Video selbst ginge es auch, das kostet aber zu viel Datenvolumen
- for(const e of regal.filter(e=>artX(e)==='video'&&e.jpg&&!e.bild&&e.geprueft!==1)){
-  if(amLaden||regalNochmal||!regal.includes(e))break;
-  try{e.bild=await verkleinert(new Blob([await Wolke.ganz(e.jpg)],{type:/png$/i.test(e.jpgName)?'image/png':'image/jpeg'}),640)}catch(x){if(['Netz','Getrennt','Rechte'].includes(x.name))throw x}
-  e.geprueft=1;await regalMerken();regalBald();
- }
  // Bücher aus älteren Fassungen haben noch kein Genre, bei ihnen fehlt nur das. Neue Bücher kommen zuerst dran
  for(const e of regal.filter(e=>artX(e)==='buch'&&(e.geprueft!==1||e.genre===undefined)).sort((a,b)=>(a.geprueft===1)-(b.geprueft===1))){
   if(amLaden||regalNochmal||!regal.includes(e))return;
@@ -321,6 +315,17 @@ async function regalFuellen(){
   try{const r=await Kapitel(f,0,true);e.autor=r.autor;e.genre=r.genre||'';if(e.dateien.length===1)e.dauer=r.dauer||0}catch(x){netz(x);e.genre=e.genre||''}
   if(!e.bild&&e.geprueft!==1)try{e.bild=await cover(f)}catch(x){netz(x)}
   e.geprueft=1;await regalMerken();regalBald();
+ }
+}
+// Videos: ein gleichnamiges Bild daneben geht vor, sonst ein Einzelbild aus dem Video (rund 2 bis 3 MB je Folge, siehe vorschau.js).
+// Beides nur einmal, das Ergebnis bleibt gespeichert. Was nicht geht, behält das Abspielsymbol
+async function filmeFuellen(){
+ for(const e of regal.filter(e=>artX(e)==='video'&&e.film!==1).sort((a,b)=>a.titel.localeCompare(b.titel,'de',{numeric:true}))){
+  if(amLaden||regalNochmal||!navigator.onLine)return;if(!regal.includes(e)||videos.some(v=>passtZu(e,v)&&v.bild))continue;
+  const netz=x=>{if(['Netz','Getrennt','Rechte'].includes(x.name))throw x;console.warn('Vorschau',e.titel,x.message)};
+  if(e.jpg&&!e.bild)try{e.bild=await verkleinert(new Blob([await Wolke.ganz(e.jpg)],{type:/png$/i.test(e.jpgName)?'image/png':'image/jpeg'}),640)}catch(x){netz(x)}
+  if(!e.bild&&/\.(mp4|m4v|mov)$/i.test(e.dateien[0].name))try{const r=await Vorschau(Wolke.fern(e.dateien[0]),knipse);e.bild=r.bild;e.dauer=r.dauer||0}catch(x){netz(x)}
+  e.film=1;await regalMerken();regalBald();
  }
 }
 // Ein Tipp lädt. Weiß die App nicht, wo die Datei liegt, fragt sie nach
@@ -897,8 +902,8 @@ const typ=f=>{const e=(/\.(\w+)$/.exec(f.name)||[])[1]?.toLowerCase();return{mp4
 const warte=(el,ev,ms)=>new Promise((ok,nein)=>{const t=setTimeout(()=>ende(ok,false),ms),ja=()=>ende(ok,true),n=()=>ende(nein,el.error||new Error('Fehler'));
  function ende(f,x){clearTimeout(t);el.removeEventListener(ev,ja);el.removeEventListener('error',n);f(x)}el.addEventListener(ev,ja);el.addEventListener('error',n)});
 function knipse(el){
- const b=Math.min(640,el.videoWidth);if(!b)return'';
- const c=document.createElement('canvas');c.width=b;c.height=Math.round(b*el.videoHeight/el.videoWidth);const x=c.getContext('2d');x.drawImage(el,0,0,c.width,c.height);
+ const w=el.videoWidth||el.displayWidth,h=el.videoHeight||el.displayHeight,b=Math.min(640,w||0);if(!b)return'';
+ const c=document.createElement('canvas');c.width=b;c.height=Math.round(b*h/w);const x=c.getContext('2d');x.drawImage(el,0,0,c.width,c.height);
  const d=x.getImageData(0,0,c.width,c.height).data;let hell=0;for(let i=0;i<d.length;i+=4004)hell+=d[i]+d[i+1]+d[i+2];
  return{hell:hell/(d.length/4004)/3,url:c.toDataURL('image/jpeg',.78)};
 }
