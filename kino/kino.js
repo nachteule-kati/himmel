@@ -1048,7 +1048,7 @@ async function utNachholen(l){
    const roh=await Wolke.ganz(u.id);let t;
    try{t=await leseVtt(new Blob([roh]))}catch(x){utSchlecht.add(u.id);console.warn('Untertitel',u.name,x.message);continue}
    if(!videos.includes(v)||!fehlt(v))continue;
-   v.vtt=t;await sichern(v);n++;if(jetzt===v)untertitel(v);
+   v.vtt=t;await sichern(v);n++;if(jetzt===v){untertitel(v);spurDran()}
   }
  }catch(x){console.warn('Untertitel nachholen',x.message)}
  finally{utLaeuft=false}
@@ -1340,7 +1340,7 @@ async function lade(v,ab,los){
  if(jetzt!==v||nr!==ladeNr)return;
  ladend=0; teilI=i;ab=Math.max(0,ab-basis());
  const alt=url;url=URL.createObjectURL(f);
- hin=ab;letzteL=ab;m.src=url;m.load();
+ hin=ab;letzteL=ab;if(m===V)spurWeg();m.src=url;m.load();
  m.defaultPlaybackRate=m.playbackRate=tempo();
  if(alt)URL.revokeObjectURL(alt);
  if(los)spiele();
@@ -1439,7 +1439,7 @@ async function oeffne(v,bleib){
  if(!bleib&&klein()&&jetzt===v){vergroessere();if(m.paused)spiele();return}
  const vorher=jetzt;if(jetzt&&jetzt!==v)halteFest(true);
  if(!bleib&&!offen()){if(klein())vergroessere();vonWo=document.activeElement;ausListe=!!liste();reihe=auswahl();if(!reihe.includes(v))reihe=[...videos].sort(sortiert())}
- clearTimeout(fehlT);fehlMal=0;fehlLos=false;vergiss();zeigeAn(v);if(klein())zeichne();
+ clearTimeout(fehlT);fehlMal=0;fehlLos=false;utRuhe=false;vergiss();zeigeAn(v);if(klein())zeichne();
  letzteT=v.gesehen?0:v.stelle;malZeit(letzteT,v.dauer);zeige();
  // Musik nach Video und umgekehrt: das andere Element anhalten, sonst laufen beide zugleich
  const alt=m;if(hoer(v)&&m===V)aufTon(true,true);else if(!hoer(v)&&m===A&&(!vorher||hoer(vorher))&&!bleib)aufTon(false,true);
@@ -1473,7 +1473,7 @@ function tausche(){
  zeigeAn(v);A.loop=false;A.src=neu;A.defaultPlaybackRate=A.playbackRate=tempo();spiele();
  malZeit(st,v.dauer);if(klein())zeichne();setTimeout(()=>URL.revokeObjectURL(altUrl),3000);
 }
-function fehlerText(t){S.classList.remove('laedt','laeuft');$('spFehler').textContent=t;$('spFehler').hidden=false;if(klein())melde(t,1);zeige()}
+function fehlerText(t){S.classList.remove('laedt','laeuft');$('spFehler').innerHTML=`<span>${esc(t)}</span>`;$('spFehler').hidden=false;if(klein())melde(t,1);zeige()}
 const naechstes=()=>{if(jetzt&&buch(jetzt)&&!ausListe)return;const i=reihe.indexOf(jetzt);return reihe.slice(i+1).find(v=>videos.includes(v)&&!v.fern)};
 function halteFest(sofort){
  const v=jetzt;if(!v||!m.duration||m.readyState<1||hin)return;
@@ -1558,7 +1558,8 @@ for(const el of[V,A]){
   const fertig=jetzt;halteFest(true);if(timer==='ende'){setzeTimer(null);zeige();if(klein())zeichne();teilAnbieten(fertig);return}const n=weiter()&&naechstes();n?oeffne(n,true):zeige();if(!n){if(klein())zeichne();teilAnbieten(fertig)}}));
  el.addEventListener('error',nur(()=>{
   if(!el.getAttribute('src'))return;
-  fehlLog.push(`${el.error?.code||'?'} bei ${uhr(hin?basis()+hin:letzteT)}, Stand ${el.readyState}${el.error?.message?', '+el.error.message.slice(0,120):''}`);
+  const spur=el===V&&!!V.querySelector('track');if(spur)utRuhe=true;
+  fehlLog.push(`${el.error?.code||'?'} bei ${uhr(hin?basis()+hin:letzteT)}, Stand ${el.readyState}${spur?', mit Untertitelspur':''}${el.error?.message?', '+el.error.message.slice(0,120):''}`);
   fehlLos=fehlLos||S.classList.contains('laeuft');
   // Bis zu dreimal mit wachsendem Abstand, denn gleich nach dem Aufwachen ist das iPhone oft noch nicht so weit
   if(Date.now()-letzteRettung>20000)fehlMal=0;
@@ -1575,7 +1576,7 @@ function aufTon(an,still){
  const alt=m,t=hin||alt.currentTime,lief=!alt.paused;
  if(!still)halteFest(true);
  m=neu;if(still){return}
- alt.pause();hin=t;neu.src=url;neu.load();neu.defaultPlaybackRate=neu.playbackRate=tempo();if(lief)spiele();
+ alt.pause();hin=t;spurWeg();neu.src=url;neu.load();neu.defaultPlaybackRate=neu.playbackRate=tempo();if(lief)spiele();
  alt.removeAttribute('src');alt.load();S.classList.toggle('laeuft',lief);zeige();
 }
 $('bTon').onclick=()=>aufTon(m===V);
@@ -1670,11 +1671,16 @@ $('bTimer').onclick=()=>{
 let utUrl='';
 // Sprache aus häufigen Wörtern im Text, damit der Browser und das Vollbild vom iPhone sie richtig nennen
 const utEnglisch=t=>{const z=r=>(t.match(r)||[]).length;return z(/\b(the|you|and|what|is)\b/gi)>z(/\b(und|ich|nicht|das|ist)\b/gi)};
-function untertitel(v){
- V.querySelectorAll('track').forEach(t=>t.remove());if(utUrl)URL.revokeObjectURL(utUrl);utUrl='';
- $('bUt').hidden=!v.vtt||m===A;if(!v.vtt)return;
- const t=document.createElement('track');t.kind='subtitles';const en=utEnglisch(v.vtt);t.label=en?'Englisch':'Deutsch';t.srclang=en?'en':'de';t.src=utUrl=URL.createObjectURL(new Blob([v.vtt],{type:'text/vtt'}));V.append(t);utAn();t.addEventListener('load',utLage);
+// Achtung: Ab iOS 27.3 öffnet Safari kein Video (Fehler 4), wenn beim Laden schon ein <track> dranhängt. Deshalb kommt die Spur
+// erst nach dem Laden dazu (spurDran) und muss vor jedem neuen src wieder weg (spurWeg)
+let utRuhe=false;
+function spurWeg(){V.querySelectorAll('track').forEach(t=>t.remove());if(utUrl)URL.revokeObjectURL(utUrl);utUrl=''}
+function spurDran(){
+ const v=jetzt;if(!v?.vtt||m!==V||utRuhe||V.readyState<2||V.querySelector('track'))return;
+ const t=document.createElement('track');t.kind='subtitles';const en=utEnglisch(v.vtt);t.label=en?'Englisch':'Deutsch';t.srclang=en?'en':'de';t.addEventListener('load',utLage);t.src=utUrl=URL.createObjectURL(new Blob([v.vtt],{type:'text/vtt'}));V.append(t);utAn();
 }
+for(const n of['loadeddata','canplay','seeked','playing'])V.addEventListener(n,spurDran);
+function untertitel(v){spurWeg();$('bUt').hidden=!v.vtt||m===A}
 // Untertitel an den unteren Bildrand setzen, nicht an den Rand des Handys unter die Knöpfe
 function utLage(){
  const b=jetzt?.b,h=jetzt?.h;if(!b||!h)return;
