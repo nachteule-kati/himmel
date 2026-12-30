@@ -8,7 +8,7 @@ const $=i=>document.getElementById(i);
  let B=0,H=0,D=1,flocken=[],klumpen=[],ruhe=performance.now(),letzte=0,flaechen=[],gemessen=0,laeuft=false,art='winter',spuk=false;
  const z=(a,b)=>a+Math.random()*(b-a);
  const TAU=6.2832,wahl=l=>l[Math.floor(Math.random()*l.length)];
- const flocke=neu=>{if(art==='fruehling'||art==='herbst'){const h=art==='herbst';return{x:z(-60,B+20),y:neu?z(-H,H):z(-60,-15),r:h?z(8,15):z(4.5,8.5),v:h?z(34,62):z(20,40),w:z(0,TAU),s:z(.7,1.5),a:1,b:wahl(TEILE[art]),d:z(0,TAU),k:z(-1.4,1.4)}}const t=Math.random();return{x:z(-20,B+20),y:neu?z(-H,H):z(-40,-5),r:.8+t*t*2.6,v:16+t*38,w:z(0,6.3),s:z(.4,1.2),a:.35+t*.5}};
+ const flocke=neu=>{if(art==='fruehling'||art==='herbst'){const h=art==='herbst';return{x:z(-60,B+20),y:neu?z(-H,H):z(-60,-15),r:h?z(8,15):z(4.5,8.5),v:h?z(34,62):z(20,40),w:z(0,TAU),s:z(.7,1.5),a:1,b:wahl(TEILE[art]),d:z(0,TAU),k:z(-1.4,1.4)}}const t=Math.random();return{x:z(-20,B+20),y:neu?z(-H,H):z(-40,-5),r:.5+t*t*1.15,v:16+t*38,w:z(0,6.3),s:z(.4,1.2),a:.35+t*.5}};
  // Blütenblätter und Blätter werden einmal gezeichnet und dann nur noch gedreht
  const male=(n,f)=>{const e=document.createElement('canvas');e.width=e.height=n;const y=e.getContext('2d');y.translate(n/2,n/2);y.scale(n/2,n/2);f(y);return e};
  const bluete=(hell,dunkel)=>male(64,y=>{const v=y.createLinearGradient(0,-.9,0,.9);v.addColorStop(0,hell);v.addColorStop(1,dunkel);y.fillStyle=v;y.beginPath();y.moveTo(0,.92);y.bezierCurveTo(-.85,.4,-.72,-.62,-.2,-.86);y.quadraticCurveTo(-.06,-.78,0,-.6);y.quadraticCurveTo(.06,-.78,.2,-.86);y.bezierCurveTo(.72,-.62,.85,.4,0,.92);y.fill();y.strokeStyle='rgba(190,70,120,.35)';y.lineWidth=.05;y.beginPath();y.moveTo(0,.8);y.lineTo(0,-.2);y.stroke()});
@@ -106,7 +106,7 @@ const $=i=>document.getElementById(i);
  }
  function groesse(){
   B=innerWidth;H=innerHeight;D=Math.min(2,devicePixelRatio||1);c.width=B*D;c.height=H*D;
-  flocken=Array.from({length:{winter:Math.min(130,Math.round(B*H/5200)),fruehling:Math.min(48,Math.round(B*H/12500)),herbst:Math.min(30,Math.round(B*H/21000)),sommer:0}[art]},()=>flocke(true));gemessen=0;klumpen=[];
+  flocken=Array.from({length:{winter:Math.min(170,Math.round(B*H/4000)),fruehling:Math.min(48,Math.round(B*H/12500)),herbst:Math.min(30,Math.round(B*H/21000)),sommer:0}[art]},()=>flocke(true));gemessen=0;klumpen=[];
   kaefer=art==='sommer'?Array.from({length:Math.min(34,Math.max(18,Math.round(B*H/17000)))},(_,i)=>({x:z(0,B),y:z(0,H),vx:0,vy:0,p:z(0,TAU),q:z(.9,1.9),n:z(0,99),i,ziel:null})):[];strich=null;naechsterStrich=performance.now()+3500;tier=null;naechstesTier=performance.now()+4000;
  }
  const gross=()=>!S.hidden&&!S.classList.contains('klein'),film=()=>gross()&&$('nurTon').hidden;
