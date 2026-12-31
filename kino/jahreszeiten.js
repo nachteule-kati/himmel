@@ -105,7 +105,8 @@ const $=i=>document.getElementById(i);
   x.fillStyle='#f3e7b8';for(const m of[-1,1]){x.beginPath();x.arc(m*.075,-.2,.035,0,TAU);x.fill()}x.restore();
  }
  function groesse(){
-  B=innerWidth;H=innerHeight;D=Math.min(2,devicePixelRatio||1);c.width=B*D;c.height=H*D;
+  // Maß ist die Fläche selbst, nicht innerHeight: Das ist auf dem iPhone beim Öffnen als App zuerst um die Kamerainsel zu klein (844 statt 912) und stimmt erst später, oft erst nach ein paar Tippern
+  B=c.clientWidth||innerWidth;H=c.clientHeight||innerHeight;D=Math.min(2,devicePixelRatio||1);c.width=B*D;c.height=H*D;
   flocken=Array.from({length:{winter:Math.min(170,Math.round(B*H/4000)),fruehling:Math.min(48,Math.round(B*H/12500)),herbst:Math.min(30,Math.round(B*H/21000)),sommer:0}[art]},()=>flocke(true));gemessen=0;klumpen=[];
   kaefer=art==='sommer'?Array.from({length:Math.min(34,Math.max(18,Math.round(B*H/17000)))},(_,i)=>({x:z(0,B),y:z(0,H),vx:0,vy:0,p:z(0,TAU),q:z(.9,1.9),n:z(0,99),i,ziel:null})):[];strich=null;naechsterStrich=performance.now()+3500;tier=null;naechstesTier=performance.now()+4000;
  }
@@ -187,7 +188,7 @@ const $=i=>document.getElementById(i);
  }
  function bild(t){
   if(!laeuft)return;requestAnimationFrame(bild);
-  if(t-letzte<32)return;const dt=Math.min(.1,(t-letzte)/1000);letzte=t;
+  if(t-letzte<32)return;if(c.clientHeight&&(c.clientHeight!==H||c.clientWidth!==B))groesse();const dt=Math.min(.1,(t-letzte)/1000);letzte=t;
   x.setTransform(D,0,0,D,0,0);x.clearRect(0,0,B,H);
   c.style.zIndex=gross()?31:16;
   if(film()){ruhe=t;klumpen=[];return}
