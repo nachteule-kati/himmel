@@ -11,14 +11,14 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Nachtkino">
-<meta name="fassung" content="64">
+<meta name="fassung" content="65">
 <link rel="apple-touch-icon" href="icon-180.png?v=35">
 <link rel="icon" href="icon-180.png?v=35">
 <link rel="manifest" href="manifest.json?v=35">
 <link rel="preload" href="schrift-name.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="schrift-spruch.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="kino.css?v=64">
-<link rel="stylesheet" href="buecher.css?v=64">
+<link rel="stylesheet" href="kino.css?v=65">
+<link rel="stylesheet" href="buecher.css?v=65">
 </head>
 <body>
 <div id="haus">
@@ -110,25 +110,25 @@
 <section id="leser" hidden role="dialog" aria-modal="true" aria-label="Buch lesen">
  <div id="leFenster"><div id="leText"></div><div id="leWeit"></div></div>
  <div id="leEcke" hidden></div>
- <div id="leFuss"><span id="leLinks"></span><span id="leRechts"></span></div>
+ <div id="leFuss"><button id="leLinks" aria-label="Kapitel auswählen"></button><span id="leRechts"></span></div>
  <button id="leZurueck" hidden>Zurück zur Lesestelle</button>
  <header id="leOben" hidden><button id="leZu" aria-label="Buch schließen"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div><b id="leTitel"></b><small id="leAutor"></small></div><button id="leInhalt" aria-label="Inhalt und Lesezeichen"><svg viewBox="0 0 24 24"><path d="M8.500 6H20M8.500 12H20M8.500 18H20M4 6h.01M4 12h.01M4 18h.01"/></svg></button><button id="leAa" aria-label="Schrift und Farbe">Aa</button><button id="leMerk" aria-label="Lesezeichen" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 4h10v16l-5-4-5 4z"/></svg></button></header>
- <footer id="leUnten" hidden><div><span id="leWo"></span><span id="leProzent"></span></div><input id="leRegler" type="range" min="0" max="1000" aria-label="Stelle im Buch"></footer>
+ <footer id="leUnten" hidden><div><button id="leWo" aria-label="Kapitel auswählen"></button><span id="leProzent"></span></div><input id="leRegler" type="range" min="0" max="1000" aria-label="Stelle im Buch"></footer>
  <div id="leBlatt" hidden><section id="lePanel" role="dialog" aria-label="Einstellungen"></section></div>
 </section>
 <canvas id="schnee" aria-hidden="true" hidden></canvas>
 <div id="blattH" hidden><section id="blatt" role="dialog" aria-modal="true"></section></div>
-<script src="speicher.js?v=64"></script>
-<script src="wolke.js?v=64"></script>
-<script src="kapitel.js?v=64"></script>
-<script src="heft.js?v=64"></script>
-<script src="reihen.js?v=64"></script>
-<script src="vorschau.js?v=64"></script>
-<script src="epub.js?v=64"></script>
-<script src="leser.js?v=64"></script>
-<script src="buecher.js?v=64"></script>
-<script src="kino.js?v=64"></script>
-<script src="sprueche.js?v=64"></script>
-<script src="jahreszeiten.js?v=64"></script>
+<script src="speicher.js?v=65"></script>
+<script src="wolke.js?v=65"></script>
+<script src="kapitel.js?v=65"></script>
+<script src="heft.js?v=65"></script>
+<script src="reihen.js?v=65"></script>
+<script src="vorschau.js?v=65"></script>
+<script src="epub.js?v=65"></script>
+<script src="leser.js?v=65"></script>
+<script src="buecher.js?v=65"></script>
+<script src="kino.js?v=65"></script>
+<script src="sprueche.js?v=65"></script>
+<script src="jahreszeiten.js?v=65"></script>
 </body>
 </html>

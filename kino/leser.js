@@ -177,17 +177,27 @@ const Leser=(()=>{
  // ---------- Tippen und Wischen
  function zeigeLeisten(an){$('leOben').hidden=$('leUnten').hidden=!an;W0.classList.toggle('leisten',an);$('leZurueck').hidden=!an||!zurueck.length}
  let g=null,zieht=false,wischte=0;
- F.addEventListener('touchstart',x=>{if(x.touches.length>1||!bereit){g=null;return}const t=x.touches[0];g={x:t.clientX,y:t.clientY,an:false,t:x.timeStamp,d:0}},{passive:true});
- F.addEventListener('touchmove',x=>{
-  if(!g)return;if(x.touches.length>1||getSelection().toString()){if(g.an){rolle(seite*M.B);federe()}g=null;return}
-  const t=x.touches[0],d=t.clientX-g.x,dy=t.clientY-g.y;if(!g.an){if(Math.abs(d)<9&&Math.abs(dy)<9)return;if(Math.abs(d)<Math.abs(dy)*1.2){g=null;return}g.an=true;cancelAnimationFrame(lauf)}
+ // Seitlich wischen blättert (nur über dem Text), nach unten wischen schließt das Buch wie den großen Player, egal wo auf der Seite
+ const hinauf=()=>{W0.style.transition='transform .18s ease-out';W0.style.transform='';setTimeout(()=>{W0.style.transition='';W0.classList.remove('zieht')},200)};
+ W0.addEventListener('touchstart',x=>{if(g?.runter)hinauf();if(x.touches.length>1||panel()||x.target.closest('#leRegler')){g=null;return}const t=x.touches[0];g={x:t.clientX,y:t.clientY,an:false,t:x.timeStamp,d:0,nur:!bereit||!F.contains(x.target)}},{passive:true});
+ W0.addEventListener('touchmove',x=>{
+  if(!g)return;if(g.runter){if(x.touches.length>1){g=null;hinauf();return}if(x.cancelable)x.preventDefault();g.d=Math.max(0,x.touches[0].clientY-g.y);W0.style.transform=`translateY(${g.d}px)`;return}
+  if(x.touches.length>1||getSelection().toString()){if(g.an){rolle(seite*M.B);federe()}g=null;return}
+  const t=x.touches[0],d=t.clientX-g.x,dy=t.clientY-g.y;if(!g.an){if(Math.abs(d)<9&&Math.abs(dy)<9)return;
+   // Wer länger drückt, markiert Text, das ist kein Wischen
+   if(dy>0&&dy>Math.abs(d)*1.2&&x.timeStamp-g.t<450){g.an=g.runter=true;g.d=dy;W0.style.transition='';W0.classList.add('zieht');if(x.cancelable)x.preventDefault();return}
+   if(g.nur||Math.abs(d)<Math.abs(dy)*1.2){g=null;return}g.an=true;cancelAnimationFrame(lauf)}
   if(x.cancelable)x.preventDefault();g.d=d;const rand=d>0&&seite===0||d<0&&seite===seiten-1;if(rand)$('leText').style.transform=`translateX(${d*.4}px)`;else F.scrollLeft=seite*M.B-d;
  },{passive:false});
  const los=x=>{
   const v=g;g=null;if(!v?.an)return;wischte=Date.now();const weit=Math.abs(v.d),schnell=weit/Math.max(1,x.timeStamp-v.t)>.3&&weit>24;
+  if(v.runter){
+   if(x.type==='touchcancel'||weit<Math.min(130,innerHeight*.18)&&!(schnell&&weit>40)){hinauf();return}
+   const meins=nr;W0.style.transition='transform .17s ease-in';W0.style.transform='translateY(100%)';setTimeout(()=>{if(meins===nr)zu()},ruhig.matches?0:170);return
+  }
   if(x.type==='touchcancel'||weit<Math.min(90,M.B*.22)&&!schnell){rolle(seite*M.B,160);federe();return}blaettere(v.d<0?1:-1);
  };
- F.addEventListener('touchend',los);F.addEventListener('touchcancel',los);
+ W0.addEventListener('touchend',los);W0.addEventListener('touchcancel',los);
  F.addEventListener('click',x=>{
   if(Date.now()-wischte<350||!bereit)return;const s=getSelection();if(s&&s.toString()){s.removeAllRanges();return}
   const l=x.composedPath().find(n=>n.localName==='a'&&n.hasAttribute?.('href'));if(l){x.preventDefault();link(l);return}
@@ -242,7 +252,7 @@ const Leser=(()=>{
   else{const o=ersteStelle(seite);let t='';if(text.length){const x=knoten(o);let i=text.indexOf(x);t=x.n.data.slice(o-x.ab);while(t.length<140&&++i<text.length)t+=(/^\s|\s$/.test(text[i].n.data)||t.endsWith(' ')?'':'')+text[i].n.data}(b.zeichenL=b.zeichenL||[]).push({k,o,t:t.replace(/\s+/g,' ').trim().slice(0,110),am:Date.now()})}
   K.stelle();anzeigen();
  }
- $('leZu').onclick=()=>zu();$('leInhalt').onclick=()=>inhalt();$('leAa').onclick=aussehen;$('leMerk').onclick=lesezeichen;
+ $('leZu').onclick=()=>zu();$('leInhalt').onclick=$('leLinks').onclick=$('leWo').onclick=()=>inhalt();$('leAa').onclick=aussehen;$('leMerk').onclick=lesezeichen;
  $('leZurueck').onclick=()=>{const z=zurueck.pop();if(!zurueck.length||!leisten())$('leZurueck').hidden=true;if(z)gehe(z.k,{o:z.o})};
  $('leRegler').oninput=()=>{zieht=true;const p=$('leRegler').value/1000,x=beiAnteil(p);$('leRegler').style.setProperty('--w',p*100+'%');$('leProzent').textContent=Math.round(p*100)+' %';let n='';for(const t of toc){if(t.k>x.i)break;n=t.t}$('leWo').textContent=n||K.titel};
  $('leRegler').onchange=()=>{zieht=false;const x=beiAnteil($('leRegler').value/1000);springe(x.i,{f:x.f})};
@@ -262,12 +272,12 @@ const Leser=(()=>{
   toc=await e.inhalt();wachBleiben();if(!b.faktor)try{await vormessen()}catch(x){if(x.name==='Abbruch')return}
   const start=Math.max(0,Math.min(e.spine.length-1,b.k||0));
   await zeigeAbschnitt(start,{o:b.o||0,...(b.s&&b.k===start?b.s:{})},0);
-  if(!localStorage.getItem('kino_leser_tipp')){try{localStorage.setItem('kino_leser_tipp','1')}catch(_){}K.melde('Rechts tippen blättert vor, links zurück. In der Mitte findest du Schrift und Inhalt.',1)}
+  const tipp=localStorage.getItem('kino_leser_tipp');if(tipp!=='2'){try{localStorage.setItem('kino_leser_tipp','2')}catch(_){}K.melde(tipp?'Nach unten wischen schließt das Buch.':'Rechts tippen blättert vor, links zurück. In der Mitte findest du Schrift und Inhalt. Nach unten wischen schließt das Buch.',1)}
  }
  function aufraeumen(){ladeNr++;clearTimeout(merkT);for(const u of bilder.values())if(u)URL.revokeObjectURL(u);bilder=new Map;fertig=new Map;stile=new Map;wurzel.replaceChildren();text=[];toc=[];zurueck=[];anker=null;blattZu()}
  function zu(){
   if(!offen())return;if(bereit&&b){const o=ersteStelle(seite);if(b.k!==k||b.o!==o){b.k=k;b.o=o;b.p=Math.max(.0001,anteil());b.s={s:seite,m:mass()};b.zuletzt=Date.now()}K.stelle()}
-  const f=K.zu;nr++;aufraeumen();b=e=null;W0.hidden=true;farbe();document.body.classList.remove('zu');wach?.release?.().catch(()=>{});wach=null;f?.();
+  const f=K.zu;nr++;aufraeumen();b=e=null;g=null;W0.hidden=true;W0.style.transition=W0.style.transform='';W0.classList.remove('zieht');farbe();document.body.classList.remove('zu');wach?.release?.().catch(()=>{});wach=null;f?.();
  }
  return{zeige,zu,offen,buch:()=>b,// für die Tests
   lage:()=>({k,seite,seiten,bereit,laenge,faktor,p:b?anteil():0,o:b&&bereit?ersteStelle(seite):0}),blaettere,springe};

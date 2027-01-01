@@ -48,13 +48,15 @@ Adresse: https://nachteule-kati.github.io/himmel/kino/
   - `buecher.js` (`Buecher`) ist Regal, Cover-Ansicht, Buchblatt und Dropbox-Abgleich. Eigene Datenbank `nachtkino-buecher` (Speicher `buecher` und `dateien`), der Schlüssel eines Buchs ist der Dateiname in Kleinbuchstaben. Gleicher Name mit neuer Größe heißt: in Calibre geändert, wird neu gelesen. Datenbanknamen nicht ändern.
   - `leser.js` (`Leser`) zeigt das Buch in einem Shadow DOM mit CSS-Spalten. Skripte und gefährliche Angaben im Buch werden entfernt, die Schriftgröße wird an einem echten Kapitel gemessen und für alle Bücher angeglichen (`vormessen`). Einstellungen in `kino_leser`.
   - `buecher.css` gehört zu allen dreien.
+- Im Leser: seitlich wischen blättert, nach unten wischen schließt das Buch (wie beim großen Player, Zuhörer an `#leser`, `g.runter`), der Kapitelname unten links öffnet die Kapitelliste.
+- Reihen stehen in der Cover-Ansicht ab zwei Bänden als Stapel (`stapelKachel`, geöffnet `reiheHtml`, Klasse `inBuchreihe`), bei der Suche einzeln. Die Sprache in EPUBs stimmt nicht immer, darum trennt `reihenKey` nur nach ihr, wenn derselbe Band in zwei Sprachen da ist.
 - Dropbox-Ordner der Bücher: Schlüssel `lesen`, wird von selbst gefunden, wenn er „Bücher“ heißt. Angaben und Cover holt die App über Teilstücke, das ganze Buch erst beim Antippen (blasse Rücken sind noch nicht auf dem Gerät).
 - Lesestellen, Lesezeichen, Favoriten und geänderte Angaben stehen in `/Sicherung/Lesestellen.json` (der neueste Stand gewinnt) und in der Sicherung im Feld `lesen`.
 - Deko im Regal: Bilder in `regal/` (Katis Bestellungen bei Gemini, GPT und Orbi, ausgeschnitten). `BILD` hat Maße und Höhe, `KAT` die Stücke je Genre, `ZUREIHE` die Stücke für bestimmte Reihen. Neues Stück: WebP mit 330 px Höhe dazulegen und in beide Tabellen eintragen. Eigene Bilder gehen auch ohne Einbau: in der Dropbox unter `Bücher/Deko`, Dateiname ist Reihe oder Autor.
 - Nichts aus Katis Büchern (Text, Cover, EPUBs) und keine Deko, die nach einer geschützten Figur aussieht, in dieses öffentliche Repo legen.
 - Schriften im Leser: Libre Baskerville und Alegreya Sans, auf den Schildern IM Fell DW Pica (`schriften/`, alle SIL Open Font License, `schriften/LICENSE.txt`). Kein Ersatz durch Katis eigene Schriften auf GitHub, die Lizenzen sind offen.
 
-## Stand am 01.01.2027 (Fassung 64) und was offen ist
+## Stand am 01.01.2027 (Fassung 65) und was offen ist
 
 - Bücher sind seit Fassung 64 drin, getestet mit 53 EPUBs aus Katis Calibre in Chromium. Noch nicht auf dem echten iPhone geprüft.
 - Später möglich: eigene Schriften aus der Dropbox laden. Kati reichen erstmal die beiden.

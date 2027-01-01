@@ -105,6 +105,15 @@ body.zu .regalGanz *{animation-play-state:paused}
 .kachel b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:7px;font-weight:400;font-size:15px;line-height:1.22;overflow-wrap:break-word;hyphens:auto}
 .kachel small{display:block;font-size:13.5px;line-height:1.35;color:var(--leise)}
 .bildF{position:relative;display:block}
+/* Reihe als Stapel (Lage der Cover wie bei den Hörbüchern in kino.css) und geöffnet */
+#regal .bildF.stapel{aspect-ratio:2/3}
+#regal .stapel .cover{width:100%;height:100%;object-fit:cover;border-radius:5px}
+.kachel.blass .stapel .cover{filter:none;opacity:1}.kachel.blass .stapel{filter:grayscale(.55);opacity:.6}
+#regal.inBuchreihe>:not(#buecherei){display:none!important}
+.rKopf{display:flex;align-items:center;gap:4px;margin:4px 0 14px}.rKopf>div{flex:1}
+.rKopf button{flex:none;width:44px;height:52px;margin-left:-14px;display:grid;place-items:center;color:var(--glut)}.rKopf svg{width:26px;height:26px}
+.rKopf h2{margin:0;font-weight:300;font-size:26px;line-height:1.2;overflow-wrap:anywhere}.rKopf p{margin:2px 0 0;font-size:15px;color:var(--leise)}
+.rLos{display:block;width:100%;min-height:50px;border-radius:25px;font-size:17px;margin-bottom:20px}.rLos:disabled{opacity:.55}
 .kachel.blass .cover{filter:grayscale(.55);opacity:.6}
 .hol{position:absolute;right:6px;bottom:6px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--flaeche2);color:var(--glut)}.hol svg{width:20px;height:20px}
 .gTitel{margin:26px 0 12px;font-size:18px;font-weight:600}.gTitel:first-of-type{margin-top:4px}
@@ -117,12 +126,14 @@ body.zu .regalGanz *{animation-play-state:paused}
 #blatt .feld{display:block;font-size:14px;color:var(--leise)}#blatt .feld input{margin:4px 0 12px;color:var(--ink)}
 
 /* ---------- Leser */
-#leser{--lh:#07080d;--lv:#c9cbd8;position:fixed;inset:0;z-index:36;background:var(--lh);color:var(--lv);overflow:hidden}
+#leser{--lh:#07080d;--lv:#c9cbd8;position:fixed;inset:0;z-index:36;background:var(--lh);color:var(--lv);overflow:hidden;touch-action:none}
+#leser.zieht{border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.6)}
 #leFenster{position:absolute;inset:calc(var(--o) + 22px) env(safe-area-inset-right,0px) calc(var(--u) + 46px) env(safe-area-inset-left,0px);overflow:hidden;touch-action:none;overscroll-behavior:none}
 #leText{position:absolute;top:0}
 #leWeit{position:absolute;top:0;width:1px;height:1px;pointer-events:none}
 #leFuss{position:absolute;left:max(24px,env(safe-area-inset-left,0px));right:max(24px,env(safe-area-inset-right,0px));bottom:calc(var(--u) + 14px);display:flex;justify-content:space-between;gap:20px;font-size:13.5px;line-height:1.3;opacity:.68;pointer-events:none}
-#leLinks{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#leRechts{flex:none}
+/* Der Kapitelname öffnet die Kapitelliste. Die Fläche zum Tippen ist größer als die Schrift */
+#leLinks{min-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:inherit;color:inherit;text-align:left;pointer-events:auto;margin:-14px 0 -14px -24px;padding:14px 20px 14px 24px}#leRechts{flex:none}
 #leEcke{position:absolute;right:max(22px,env(safe-area-inset-right,0px));top:0;width:16px;height:calc(var(--o) + 18px);background:#b0412f;clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 6px),0 100%)}
 #leOben,#leUnten{position:absolute;left:0;right:0;z-index:2;background:var(--flaeche);color:var(--ink)}
 #leOben{top:0;display:flex;align-items:center;padding:calc(6px + var(--o)) calc(var(--r) - 8px) 6px calc(var(--l) - 8px);box-shadow:0 8px 24px rgba(0,0,0,.35)}
@@ -131,13 +142,13 @@ body.zu .regalGanz *{animation-play-state:paused}
 #leOben button{flex:none;width:46px;height:46px;display:grid;place-items:center;border-radius:50%}#leOben svg{width:25px;height:25px;stroke-width:1.7}
 #leAa{font-size:22px;font-weight:500}#leMerk[aria-pressed=true]{color:var(--glut)}#leMerk[aria-pressed=true] svg{fill:currentColor}
 #leUnten{bottom:0;padding:14px var(--r) calc(14px + var(--u)) var(--l);box-shadow:0 -8px 24px rgba(0,0,0,.35)}
-#leUnten>div{display:flex;justify-content:space-between;gap:14px;font-size:15px;line-height:1.3}#leWo{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#leProzent{flex:none;color:var(--leise)}
+#leUnten>div{display:flex;justify-content:space-between;gap:14px;font-size:15px;line-height:1.3}#leWo{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:inherit;color:inherit;text-align:left;margin:-12px 0;padding:12px 16px 12px 0}#leProzent{flex:none;color:var(--leise)}
 #leRegler{--w:0%;-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:0;background:linear-gradient(90deg,var(--glut) var(--w),#343853 var(--w)) 0 50%/100% 5px no-repeat;border-radius:3px;cursor:pointer}
 #leRegler::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--glut)}#leRegler::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--glut)}
 #leZurueck{position:absolute;z-index:1;left:50%;bottom:calc(var(--u) + 44px);transform:translateX(-50%);height:40px;padding:0 16px;border-radius:20px;background:var(--flaeche2);color:var(--ink);font-size:15px;font-weight:600;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.4)}
 #leser.leisten #leZurueck{bottom:calc(var(--u) + 112px)}
 #leBlatt{position:absolute;inset:0;z-index:3;background:rgba(2,4,12,.45);display:flex;align-items:flex-end;justify-content:center}#leBlatt.klar{background:none}
-#lePanel{width:100%;max-width:540px;max-height:62%;overflow:auto;overscroll-behavior:contain;padding:16px 18px calc(20px + var(--u));border-radius:20px 20px 0 0;background:var(--flaeche);color:var(--ink);box-shadow:0 -10px 30px rgba(0,0,0,.4)}
+#lePanel{width:100%;max-width:540px;max-height:62%;touch-action:pan-y;overflow:auto;overscroll-behavior:contain;padding:16px 18px calc(20px + var(--u));border-radius:20px 20px 0 0;background:var(--flaeche);color:var(--ink);box-shadow:0 -10px 30px rgba(0,0,0,.4)}
 #lePanel.hoch{max-height:86%;height:86%}
 #lePanel p{margin:14px 0 7px;font-size:15px;line-height:1.3;color:var(--leise)}#lePanel p:first-child{margin-top:0}#lePanel h3{margin:0 0 10px;font-size:18px}
 #lePanel .note{color:var(--ink);font-size:16px;line-height:1.5}

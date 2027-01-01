@@ -532,7 +532,7 @@ $('plWahl').onclick=()=>titelWaehlen(liste());
  F.addEventListener('click',e=>{if(Date.now()-sperre<700){e.preventDefault();e.stopImmediatePropagation()}},true);
 }
 $('plMehr').onclick=()=>playlistMenue(liste());
-function wechsleReiter(k){reiter=k;mehrDort=false;filter='alle';offeneReihe='';merk('reiter',k);zeichne()}
+function wechsleReiter(k){reiter=k;mehrDort=false;filter='alle';offeneReihe='';Buecher.reiheZu();merk('reiter',k);zeichne()}
 $('reiter').onclick=$('leer').onclick=e=>{if(e.target.closest('[data-sich]')){sicherungBlatt();return}const b=e.target.closest('[data-r]');if(b)wechsleReiter(b.dataset.r)};
 // Im Hauptmenü wischt man zwischen Musik, Videos und Hörbüchern hin und her. Ist ein Genre oder eine Playlist gewählt, führt „nach rechts“ erst zurück zu „Alle“.
 // Bewegt werden nur die sichtbaren Zeilen, bei 270 Büchern wäre die ganze Liste zu schwer. Quer scrollt hier nichts (touch-action im CSS), darum genügt passives Zuhören
@@ -567,7 +567,7 @@ $('reiter').onclick=$('leer').onclick=e=>{if(e.target.closest('[data-sich]')){si
   const k=ziel(v.d),weit=Math.abs(v.d),schnell=weit/Math.max(1,e.timeStamp-v.t)>.35&&weit>35;
   if(e.type==='touchcancel'||!k||weit<Math.min(100,innerWidth*.25)&&!schnell){los(v.l,v.d*(k?.55:.14),true);return}
   stell(v.l,0);
-  if(k==='alle'){filter='alle';Buecher.zurueck();zeichne();scrollTo(0,0)}
+  if(k==='alle'){filter='alle';const y=reiter==='lesen'?Buecher.zurueck():0;zeichne();scrollTo(0,y)}
   else{rollte[reiter]=scrollY;wechsleReiter(k);scrollTo(0,rollte[k]||0)}
   los(teile(),v.d<0?70:-70);
  };
@@ -579,7 +579,7 @@ $('reiter').onkeydown=e=>{if(/^Arrow(Left|Right)$/.test(e.key)){const r=Object.k
 $('suche').oninput=zeichne;
 // Die Lupe öffnet das Suchfeld. Der Fokus muss direkt im Tipp gesetzt werden, sonst kommt auf dem iPhone keine Tastatur
 const sucheZu=()=>{sucheAuf=false;$('suche').value='';$('suche').blur();zeichne()};
-$('bLupe').onclick=()=>{if(sucheAuf&&!offeneReihe){sucheZu();return}sucheAuf=true;offeneReihe='';zeichne();$('suche').focus()};
+$('bLupe').onclick=()=>{if(sucheAuf&&!offeneReihe&&!Buecher.inReihe()){sucheZu();return}sucheAuf=true;offeneReihe='';Buecher.reiheZu();zeichne();$('suche').focus()};
 $('sucheZu').onclick=()=>{sucheZu();$('bLupe').focus({preventScroll:true})};
 $('suche').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 $('sort').onchange=e=>{sort=e.target.value;merk('sort',sort);zeichne()};
@@ -1943,7 +1943,7 @@ if('mediaSession'in navigator)for(const[k,f]of Object.entries({play:()=>spiele()
 // Tastatur
 addEventListener('keydown',e=>{
  if(Heft.offen()){if(e.key==='Escape')Heft.zu();return}
- if(e.key==='Escape'){if(!$('blattH').hidden)blattZu();else if(offen())verkleinere();else if(offeneReihe)reiheZu();else if(sucheAuf)sucheZu();return}
+ if(e.key==='Escape'){if(!$('blattH').hidden)blattZu();else if(offen())verkleinere();else if(offeneReihe)reiheZu();else if(Buecher.inReihe()){const y=Buecher.zurueck();zeichne();scrollTo(0,y)}else if(sucheAuf)sucheZu();return}
  if(!offen()||!$('blattH').hidden||e.ctrlKey||e.metaKey||e.altKey)return;
  if((e.key===' '||e.key==='Enter')&&e.target.closest('button'))return;
  const t={' ':wechsel,k:wechsel,ArrowLeft:()=>gehe(wo()-schritt()),ArrowRight:()=>gehe(wo()+schritt()),ArrowUp:()=>m.volume=Math.min(1,m.volume+.1),ArrowDown:()=>m.volume=Math.max(0,m.volume-.1),f:voll,m:()=>m.muted=!m.muted,Home:()=>gehe(0)}[e.key];

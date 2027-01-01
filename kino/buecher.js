@@ -4,7 +4,7 @@
 const Buecher=(()=>{
  const $=i=>document.getElementById(i),lies=(k,d)=>{try{return JSON.parse(localStorage.getItem('kino_'+k))??d}catch(_){return d}},merk=(k,w)=>{try{localStorage.setItem('kino_'+k,JSON.stringify(w))}catch(_){}};
  const eben=s=>String(s||'').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
- let K={},esc=s=>s,liste=[],da=false,eigen=new Map,sicht=lies('buecher_sicht','regal'),sort=lies('buecher_sort','autor'),filter='alle',suche='';
+ let K={},esc=s=>s,liste=[],da=false,eigen=new Map,sicht=lies('buecher_sicht','regal'),sort=lies('buecher_sort','autor'),filter='alle',suche='',offeneReihe='',rollVor=0;
 
  // ---------- Speicher
  let dbP;
@@ -27,7 +27,7 @@ const Buecher=(()=>{
  const reihe=b=>a(b,'reihe')||'',teil=b=>+a(b,'nr')||0,genres=b=>a(b,'genres')||[];
  const stand=b=>b.p||0,begonnen=b=>!b.gelesen&&stand(b)>.002;
  // Auf dem Rücken steht nur, was das Buch von den anderen der Reihe unterscheidet: „Der Stein der Weisen“ statt „Harry Potter und der Stein der Weisen“
- let vorn=new Map;
+ let vorn=new Map,doppelt=new Set;
  function kurz(b){
   let t=sauber(voll(b)).split(': ')[0];const v=vorn.get(eben(reihe(b)||erster(b)));
   if(v&&t.startsWith(v)&&t.length>v.length+2)t=t.slice(v.length);
@@ -35,7 +35,7 @@ const Buecher=(()=>{
  }
  function ordnen(){
   const g=new Map;for(const b of liste){const k=eben(reihe(b)||erster(b));g.has(k)||g.set(k,[]);g.get(k).push(sauber(voll(b)))}
-  vorn=new Map;
+  vorn=new Map;doppelt=new Set;const nr=new Map;for(const b of liste)if(reihe(b)&&teil(b)){const r=eben(sauber(reihe(b))),k=r+'|'+teil(b);if(nr.has(k)&&nr.get(k)!==spr(b))doppelt.add(r);nr.set(k,spr(b))}
   for(const[k,l]of g){if(l.length<3)continue;let p=l[0];for(const t of l)while(!t.startsWith(p))p=p.slice(0,-1);const m=/^.*( und | - |: | – )/.exec(p);if(m&&m[0].length>4)vorn.set(k,m[0])}
  }
  const seiten=b=>Math.max(1,Math.round((b.zeichen||3e5)/15000)*10);
@@ -248,12 +248,35 @@ const Buecher=(()=>{
  }
  const HOL='<svg viewBox="0 0 24 24"><path d="M12 5v11M7 11.500l5 5 5-5M6 20h12"/></svg>';
  const standText=b=>b.gelesen?'Gelesen':begonnen(b)?Math.max(1,Math.round(stand(b)*100))+' %':b.lokal?'Neu':'In der Dropbox';
+ const kachel=(b,nr)=>`<button class="kachel${b.lokal?'':' blass'}" data-b="${esc(b.id)}"><span class="bildF">${cover(b)}${b.lokal?'':`<span class="hol">${HOL}</span>`}</span><b>${esc(kurz(b))}</b><small>${nr===true&&teil(b)?'Teil '+nrText(b)+(b.lokal?', '+standText(b):''):standText(b)}</small></button>`;
+ // ---------- Reihen in der Cover-Ansicht: gestapelt wie bei den Hörbüchern, ein Tipp öffnet sie
+ const nrText=b=>String(teil(b)).replace('.',','),inFolge=l=>[...l].sort((x,y)=>(teil(x)||1e9)-(teil(y)||1e9)||nachTitel(x,y));
+ // Die Sprache in den Dateien stimmt nicht immer. Nach ihr getrennt wird nur, wenn derselbe Band in zwei Sprachen da ist (doppelt, aus ordnen)
+ const spr=b=>(b.sprache||'de').slice(0,2).toLowerCase(),reihenKey=b=>{const k=eben(sauber(reihe(b)));return doppelt.has(k)?k+'|'+spr(b):k};
+ // Der Band, bei dem man gerade ist: angefangen, sonst der nächste nach dem letzten gelesenen
+ function dran(t){const l=t.filter(begonnen).sort((x,y)=>(y.zuletzt||0)-(x.zuletzt||0))[0];if(l)return l;const i=t.findLastIndex?t.findLastIndex(b=>b.gelesen):-1;return t.slice(i+1).find(b=>!b.gelesen)||t.find(b=>!b.gelesen)||t[0]}
+ const teileText=t=>{const g=t.filter(b=>b.gelesen).length;return(t.length===1?'1 Teil':t.length+' Teile')+(g?`, ${g===t.length?'alle':g} gelesen`:'')};
+ function stapelKachel(k,t){
+  const d=dran(t),i=t.indexOf(d),l=[d,...t.slice(i+1),...t.slice(0,i)].slice(0,3),n=sauber(reihe(d)),hier=t.some(b=>b.lokal);
+  return`<button class="kachel${hier?'':' blass'}" data-reihe="${esc(k)}" aria-label="Reihe ${esc(n)} öffnen, ${teileText(t)}"><span class="bildF stapel s${l.length}">${l.map(b=>`<span>${cover(b)}</span>`).reverse().join('')}</span><b>${esc(n)}</b><small>${teileText(t)}</small></button>`;
+ }
+ function reiheHtml(t){
+  const d=dran(t),n=teil(d)?'Teil '+nrText(d):'„'+kurz(d)+'“';
+  return`<div class="rKopf"><button data-rz aria-label="Zurück zu allen Büchern"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div><h2>${esc(sauber(reihe(d)))}</h2><p>${teileText(t)}</p></div></div><button class="haupt rLos" data-rl="${esc(d.id)}">${esc(n)} ${d.lokal?begonnen(d)?'weiterlesen':d.gelesen?'noch einmal lesen':'lesen':'laden und lesen'}</button><div class="kacheln">${t.map(b=>kachel(b,true)).join('')}</div>`;
+ }
+ const reiheZu=()=>{const y=rollVor;offeneReihe='';rollVor=0;$('regal').classList.remove('inBuchreihe');return y};
  function coverHtml(l){
   let h='';const w=filter==='alle'&&!suche?liste.filter(b=>begonnen(b)&&b.bekannt).sort((a,b)=>(b.zuletzt||0)-(a.zuletzt||0))[0]:null;
   if(w)h+=`<button class="weiterBuch" data-b="${esc(w.id)}">${cover(w)}<span><b>${esc(kurz(w))}</b><small>${esc(autor(w))}${teilText(w)?'<br>'+esc(teilText(w)):''}</small><i class="balken"><i style="width:${stand(w)*100}%"></i></i><small>${standText(w)} gelesen</small></span></button>`;
-  const kachel=b=>`<button class="kachel${b.lokal?'':' blass'}" data-b="${esc(b.id)}"><span class="bildF">${cover(b)}${b.lokal?'':`<span class="hol">${HOL}</span>`}</span><b>${esc(kurz(b))}</b><small>${standText(b)}</small></button>`;
-  if(sort==='genre'){const g=new Map;for(const b of l)for(const k of genres(b).length?genres(b):['']){g.has(k)||g.set(k,[]);g.get(k).push(b)}for(const k of GENREFOLGE())if(g.has(k))h+=`<h2 class="gTitel">${esc(k||'Ohne Genre')}</h2><div class="kacheln">${g.get(k).map(kachel).join('')}</div>`}
-  else h+=`<div class="kacheln">${l.filter(b=>b!==w||sort==='titel').map(kachel).join('')}</div>`;
+  // Ab zwei Bändern wird aus einer Reihe ein Stapel, außer bei der Suche. Der Stapel steht dort, wo sein erstes Buch stünde
+  const kacheln=l=>{
+   const z=new Map,e=[];if(!suche)for(const b of l)if(reihe(b)){const k=reihenKey(b);z.has(k)||z.set(k,[]);z.get(k).push(b)}
+   const fertig=new Set;for(const b of l){const k=reihe(b)&&reihenKey(b),t=z.get(k);if(t?.length>1){if(!fertig.has(k)){fertig.add(k);e.push([sauber(reihe(b)),stapelKachel(k,inFolge(t))])}}else if(b!==w||sort==='titel')e.push([sauber(voll(b)),kachel(b)])}
+   if(sort==='titel')e.sort((x,y)=>ohneArtikel(x[0]).localeCompare(ohneArtikel(y[0]),'de',{numeric:true}));
+   return`<div class="kacheln">${e.map(x=>x[1]).join('')}</div>`;
+  };
+  if(sort==='genre'){const g=new Map;for(const b of l)for(const k of genres(b).length?genres(b):['']){g.has(k)||g.set(k,[]);g.get(k).push(b)}for(const k of GENREFOLGE())if(g.has(k))h+=`<h2 class="gTitel">${esc(k||'Ohne Genre')}</h2>${kacheln(g.get(k))}`}
+  else h+=kacheln(l);
   return h;
  }
  const IR='<svg viewBox="0 0 24 24"><path d="M3.200 4h4.300v16H3.200zM7.500 7H12v13H7.500M13.500 7.800l4-1.300 4 12.300-4 1.300z"/></svg>',IC='<svg viewBox="0 0 24 24"><rect x="4" y="3.500" width="6.500" height="8" rx="1"/><rect x="13.500" y="3.500" width="6.500" height="8" rx="1"/><rect x="4" y="13.500" width="6.500" height="7" rx="1"/><rect x="13.500" y="13.500" width="6.500" height="7" rx="1"/></svg>';
@@ -271,7 +294,9 @@ const Buecher=(()=>{
  let zuletztHtml='';
  function zeichne(s){
   suche=(s||'').trim();if(filter!=='alle'&&!['gelesen','offen'].includes(filter)&&!auswahl().length&&!suche)filter='alle';
-  const l=auswahl(),B=$('buecherei'),offenB=liste.length-l.length;
+  const l=auswahl(),B=$('buecherei');
+  if(offeneReihe){const t=sicht==='cover'&&!suche?inFolge(liste.filter(b=>reihe(b)&&reihenKey(b)===offeneReihe)):[];if(t.length>1){$('regal').classList.add('inBuchreihe');const h=reiheHtml(t);if(h!==zuletztHtml){zuletztHtml=h;B.innerHTML=h}return filterHtml()}reiheZu()}
+  const offenB=liste.length-l.length;
   const wartend=liste.filter(b=>!b.bekannt&&!b.fehler&&!b.lokal).length;
   const fern=liste.filter(b=>!b.lokal&&b.wolke);
   const kopf=liste.length?`<div id="bKopf"><h2>${l.length===1?'1 Buch':l.length+' Bücher'}</h2><label id="bSortFeld"><span class="weg">Sortieren</span><span aria-hidden="true">${SORT[sort][0]}</span><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg><select id="bSort">${Object.entries(SORT).map(([k,x])=>`<option value="${k}"${k===sort?' selected':''}>${x[0]}</option>`).join('')}</select></label><div id="bSicht" role="group" aria-label="Ansicht"><button data-v="regal" aria-label="Bücherregal" aria-pressed="${sicht==='regal'}">${IR}</button><button data-v="cover" aria-label="Cover" aria-pressed="${sicht==='cover'}">${IC}</button></div></div>`:'';
@@ -335,6 +360,9 @@ const Buecher=(()=>{
  }
  $('buecherei').addEventListener('click',e=>{
   const b=e.target.closest('[data-b]');if(b){const x=liste.find(x=>x.id===b.dataset.b);if(x)buchBlatt(x);return}
+  const r=e.target.closest('[data-reihe]');if(r){rollVor=scrollY;offeneReihe=r.dataset.reihe;K.zeichne();scrollTo(0,0);$('buecherei').querySelector('[data-rz]')?.focus({preventScroll:true});return}
+  if(e.target.closest('[data-rz]')){const y=reiheZu();K.zeichne();scrollTo(0,y);return}
+  const rl=e.target.closest('[data-rl]');if(rl){const x=liste.find(x=>x.id===rl.dataset.rl);if(x&&!rl.disabled)x.fehler?buchBlatt(x):oeffne(x,rl);return}
   const v=e.target.closest('[data-v]');if(v){sicht=v.dataset.v;merk('buecher_sicht',sicht);K.zeichne();return}
   const a=e.target.closest('[data-alles]');if(a)allesLaden(a);
  });
@@ -352,7 +380,8 @@ const Buecher=(()=>{
    if(K.aktiv()||liste.length)K.zeichne();auffrischen();abgleich();
   },
   zeichne,plus,nimm,auffrischen,abgleich,zahl:()=>liste.length,
-  tipp:()=>filter!=='alle',zurueck(){filter='alle'},
+  // Wischen nach rechts: erst die offene Reihe zu, dann die Auswahl weg. Liefert die Höhe, an der die Übersicht vorher stand
+  tipp:()=>!!offeneReihe||filter!=='alle',zurueck(){if(offeneReihe)return reiheZu();filter='alle';return 0},inReihe:()=>!!offeneReihe,reiheZu,
   getrennt(){zeit=0;for(const b of[...liste]){delete b.wolke;if(b.lokal)sichere(b);else{liste=liste.filter(x=>x!==b);tx('buecher','readwrite',s=>s.delete(b.id))}}},
   // Für die Sicherung: nur Stellen, Lesezeichen und eigene Angaben, nie die Bücher selbst
   sicherung:()=>Object.fromEntries(liste.filter(b=>b.standAm).map(b=>[b.id,zettel(b)])),
