@@ -167,11 +167,13 @@ const $=i=>document.getElementById(i);
    for(let X=Math.max(Math.floor(s.a),Math.floor(f.x)-2);X<bis;X++){x.globalAlpha=A*deckt(s,X+.5);x.fillRect(X,o-8,1,u-o+24)}
    x.restore()});
  }
+ // Wo der Schneemann steht: Stelle auf seiner Fläche f
+ const mannStelle=f=>Math.min(f.x+f.b,B)-Math.max(44,Math.min(110,B*.08))-f.x;
  // Der Schneemann baut sich Kugel für Kugel zusammen, unten rechts, weil links die Cover stehen. Er schaut nach links in die App hinein
  function schneemann(s,g,T){
   const p=(ab,d)=>weich(Math.max(0,Math.min(1,(s-ab)/d)));if(s<95)return;
   const n=flaechen.findIndex(f=>f.h===12&&!f.boden),k=n>=0?n:flaechen.length-1,f=flaechen[k];if(!f)return;
-  const X=Math.min(f.x+f.b,B)-Math.max(44,Math.min(110,B*.08)),u=X-f.x,Y=f.y-hoehe(f,u,k,g,T)+7,a=26*p(95,26),b=18.5*p(125,22),c0=13*p(152,18);
+  const u=mannStelle(f),X=f.x+u,Y=f.y-hoehe(f,u,k,g,T)+7,a=26*p(95,26),b=18.5*p(125,22),c0=13*p(152,18);
   const kugel=(y,q)=>{if(q<1)return;const v=x.createRadialGradient(X-q*.35,y-q*.4,q*.15,X,y,q*1.04);v.addColorStop(0,'#ffffff');v.addColorStop(.62,'#e6edf7');v.addColorStop(1,'#a9b9d4');x.fillStyle=v;x.beginPath();x.arc(X,y,q,0,TAU);x.fill()};
   const y1=Y-a*.85,y2=y1-a*.82-b*.62,y3=y2-b*.78-c0*.66,q=p(172,7),r1=p(180,7),hut=p(188,8);
   if(r1>0){x.strokeStyle='#8a6a4c';x.lineWidth=2.2;x.lineCap='round';x.beginPath();for(const m of[-1,1]){const l=r1*17;x.moveTo(X+m*b*.8,y2-2);x.lineTo(X+m*(b*.8+l),y2-2-l*.55);if(r1>.8){x.moveTo(X+m*(b*.8+l*.7),y2-2-l*.385);x.lineTo(X+m*(b*.8+l*.8),y2-2-l*.8)}}x.stroke()}
@@ -229,7 +231,7 @@ const $=i=>document.getElementById(i);
    const wind=(Math.random()<.5?-1:1);flaechen.forEach((f,n)=>liegend(f,n,Math.min(1,g*1.08),(b,X,Y,r,w)=>{if(klumpen.length<260)klumpen.push({b,x:X,y:Y,r,d:w,k:z(-6,6),q:wind*z(110,330),v:z(-120,-15),a:1,t:0})}));return;
   }
   const T=t0T,max=220+T*260;if(T>.04)lawine={t,g,T};if(T>.35)verschuettet=t;
-  if(s0>95){const f=flaechen.find(f=>f.h===12&&!f.boden)||flaechen[flaechen.length-1];for(let i=0;f&&i<46;i++)klumpen.push({x:f.x+f.b*.24+z(-24,24),y:f.y-f.t*T*.7-z(0,84),r:z(2,7),v:z(-90,60),q:z(-90,90),a:1})}
+  if(s0>95){const k=flaechen.findIndex(f=>f.h===12&&!f.boden),n=k>=0?k:flaechen.length-1,f=flaechen[n],u=f&&mannStelle(f),Y=f&&f.y-hoehe(f,u,n,g,T);for(let i=0;f&&i<46;i++)klumpen.push({x:f.x+u+z(-24,24),y:Y-z(0,84),r:z(2,7),v:z(-90,60),q:z(-90,90),a:1})}
   for(const f of flaechen){
    if(f.boden&&T<.1)continue;const n=Math.min(26+T*34,Math.round((f.r?f.r*1.4:f.b)/9*(1+T)));
    for(let i=0;i<n&&klumpen.length<max;i++){let X,Y;if(f.r){const w=z(-.9,.9);X=f.kx+Math.sin(w)*f.r;Y=f.ky-Math.cos(w)*f.r}else{X=z(f.x,f.x+f.b);Y=f.y}
