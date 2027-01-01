@@ -30,6 +30,7 @@ Adresse: https://nachteule-kati.github.io/himmel/kino/
 - Name: Beim ersten Öffnen fragt die Eule einmal danach (`nameErst`), ändern geht unten über „Dein Name“. In `sprueche.js` ist „, Kati“ der Platzhalter dafür. Der Name liegt nur auf dem Gerät (`kino_name`) und in der eigenen Sicherung.
 - Musik zeigt unter „Alle“ ganz oben „Zuletzt gehört“ (`weiterBuch`, nach `v.zuletzt`). Anders als bei Videos und Hörbüchern bleibt das Stück auch in der Liste darunter, sonst fehlt es in der eigenen Reihenfolge.
 - Favoriten: Das Herz im Player (`bHerz`) setzt `v.fav`, in der Liste steht dann ein kleines Herz hinter dem Titel. „Favoriten zuerst“ (`SORT.fav`) sortiert danach. Der Herz-Knopf in der Filterzeile (`filter` = „herz“) zeigt nur Favoriten, „Nächstes“ bleibt dann auch unter ihnen. `v.fav` ist in der Sicherung dabei, beim Einspielen geht kein Herz verloren.
+- Musik läuft weiter: `naechstes` geht bei Liedern am Listenende oben weiter, bis jedes einmal dran war (`rundeAb`), mit den Pfeilen (`hand`) auch darüber hinaus. `kino_faden` merkt sich bei jedem Lied die Liste dazu. Ein Tipp auf „Zuletzt gehört“ nimmt sie nach einem Neustart wieder auf (`fadenHolen`), also dieselbe Playlist, die Favoriten oder die gemerkte Reihenfolge. Lieder, die nur in der Dropbox liegen, werden übersprungen.
 - Im Player stehen neben den 10-Sekunden-Tasten die Pfeile `bDavor` und `bNext` für den vorigen und nächsten Titel (`nachbarn`). Gibt es nur einen davon, ist der andere blass, gibt es keinen, fehlen beide. „Zurück“ beginnt ein Lied nach mehr als 3 Sekunden zuerst von vorn (`titelZurueck`), bei Stücken ab 15 Minuten, Videos und Folgen geht es direkt zum vorigen, damit die Stelle erhalten bleibt.
 - Oben vier Knöpfe mit Symbol (`SYMBOL`): Musik, Videos, Hörbücher und Bücher. `REITER` sind die drei Bereiche mit Mediendateien, `ALLE` ist `REITER` plus „Bücher“ (`lesen`) und gilt fürs Wischen und für die Pfeiltasten. Bei „Bücher“ zeichnet `buecherZeichnen` statt der Liste `#buecherei`.
 - Kopfzeile: Lupe links, Plus rechts, in der Mitte Name, Eule (`eule.webp`, Katis Bild von Gemini, 264 px hoch, angezeigt mit 70) und Spruch. Die Größe der Eule steht in `kino.css` bei `#eule`, der Abstand nach oben in `--k` (auf iPhones mit Kamerainsel absichtlich knapp darunter).
@@ -57,7 +58,7 @@ Adresse: https://nachteule-kati.github.io/himmel/kino/
 - Nichts aus Katis Büchern (Text, Cover, EPUBs) und keine Deko, die nach einer geschützten Figur aussieht, in dieses öffentliche Repo legen.
 - Schriften im Leser: Libre Baskerville und Alegreya Sans, auf den Schildern IM Fell DW Pica (`schriften/`, alle SIL Open Font License, `schriften/LICENSE.txt`). Kein Ersatz durch Katis eigene Schriften auf GitHub, die Lizenzen sind offen.
 
-## Stand am 01.01.2027 (Fassung 66) und was offen ist
+## Stand am 01.01.2027 (Fassung 67) und was offen ist
 
 - Bücher sind seit Fassung 64 drin, getestet mit 53 EPUBs aus Katis Calibre in Chromium. Noch nicht auf dem echten iPhone geprüft.
 - Später möglich: eigene Schriften aus der Dropbox laden. Kati reichen erstmal die beiden.

@@ -383,6 +383,7 @@ function ladeBuch(e){
 }
 const nimmTeil=q=>q.e?ladeBuch(q.e):q.v.fern?wiederLaden(q.v):oeffne(q.v);
 function tippe(x){
+ ausWeiter=x.currentTarget===$('weiterListe');
  const li=x.target.closest('li');if(!li)return;const d=li.dataset,mehr=x.target.closest('.mehr'),heft=x.target.closest('[data-heft]');
  if(x.target.closest('[data-alles]')){mehrDort=true;zeichne();return}
  if(d.reihe!=null){offeneReihe=d.reihe;offeneStaffel=null;rollVor=scrollY;zeichne();scrollTo(0,0);$('reiheZur').focus({preventScroll:true});return}
@@ -1542,6 +1543,8 @@ let m=V,jetzt=null,url='',reihe=[],hin=0,letzteRettung=0,versteckT,gespeichert=0
 const klein=()=>S.classList.contains('klein'),offen=()=>!S.hidden&&!klein();
 // Ein Hörbuch kann aus mehreren Dateien bestehen. Alle Zeiten gelten für das ganze Buch, teilI ist die Datei, die gerade läuft
 let teilI=0,ladeNr=0,ladend=false,ausListe=false;
+// rundeAb: bei diesem Lied hat die Runde angefangen. faden: aus welcher Liste das letzte Lied lief (kino_faden), damit „Zuletzt gehört“ nach einem Neustart dort weitermacht
+let rundeAb=null,ausWeiter=false,fadenArt={};
 const teilBei=(v,t)=>{let i=0;if(v.teile)while(i+1<v.teile.length&&v.teile[i+1].ab<=t+.01)i++;return i};
 const basis=()=>jetzt?.teile?jetzt.teile[teilI]?.ab||0:0,wo=()=>basis()+m.currentTime;
 const mehrTeile=()=>!!jetzt?.teile&&teilI+1<jetzt.teile.length;
@@ -1633,7 +1636,7 @@ function zeigeAn(v){
  $('spTitel').textContent=folge(v)?folgeName(folge(v)):kurz(v);$('miTitel').textContent=kurz(v);S.classList.toggle('fuellen',einst.fuellen);
  $('spTitel2').textContent=$('spTitel').textContent;reiheImPlayer(v);tonBild(v);lage();
  nachbarn();herzZeigen(v);$('bHeft').hidden=!hefteZu(v).length;
- v.zuletzt=Date.now();gespeichert=0;if(musik(v))sichern(v); // sofort, sonst fehlt das letzte Lied, wenn iOS die App im Hintergrund beendet
+ v.zuletzt=Date.now();gespeichert=0;if(musik(v)){merk('faden',{...fadenArt,id:v.id,ids:reihe.map(x=>x.id)});sichern(v)} // sofort, sonst fehlt das letzte Lied, wenn iOS die App im Hintergrund beendet
  untertitel(v);tempoText();
  for(const[k,w]of[['bRueck','zurück'],['bVor','vor']]){$(k).setAttribute('aria-label',schritt()+' Sekunden '+w);$(k).querySelector('text').textContent=schritt()}
  $('bTon').hidden=buch(v);S.classList.toggle('buch',buch(v));kapitelZeile(true);mediaInfo(v);
@@ -1653,7 +1656,8 @@ function vergroessere(){
 async function oeffne(v,bleib){
  if(!bleib&&klein()&&jetzt===v){vergroessere();if(m.paused)spiele();return}
  const vorher=jetzt;if(jetzt&&jetzt!==v)halteFest(true);
- if(!bleib&&!offen()){if(klein())vergroessere();vonWo=document.activeElement;ausListe=!!liste();reihe=auswahl();if(!reihe.includes(v))reihe=[...videos].sort(sortiert())}
+ if(!bleib&&!offen()){if(klein())vergroessere();vonWo=document.activeElement;ausListe=!!liste();reihe=auswahl();if(!reihe.includes(v))reihe=[...videos].sort(sortiert());fadenArt={l:liste()?.id,herz:filter==='herz'};if(ausWeiter&&musik(v))fadenHolen(v)}
+ ausWeiter=false;if(!bleib)rundeAb=v;
  clearTimeout(fehlT);fehlMal=0;fehlLos=false;utRuhe=false;karteZu='';endeFuer=null;karteWeg();vergiss();zeigeAn(v);if(klein())zeichne();
  letzteT=v.gesehen?0:v.stelle;malZeit(letzteT,v.dauer);zeige();
  // Musik nach Video und umgekehrt: das andere Element anhalten, sonst laufen beide zugleich
@@ -1689,14 +1693,25 @@ function tausche(){
  malZeit(st,v.dauer);if(klein())zeichne();setTimeout(()=>URL.revokeObjectURL(altUrl),3000);
 }
 function fehlerText(t){S.classList.remove('laedt','laeuft');$('spFehler').innerHTML=`<span>${esc(t)}</span>`;$('spFehler').hidden=false;if(klein())melde(t,1);zeige()}
-const naechstes=()=>{if(jetzt&&buch(jetzt)&&!ausListe)return;if(jetzt&&!ausListe&&folge(jetzt)){const q=naechsterTeil(jetzt);return q&&istDa(q)?q.v:undefined}const i=reihe.indexOf(jetzt);return reihe.slice(i+1).find(spielbar)};
+// Die Liste von damals wieder aufnehmen: Playlist und Favoriten nach ihrem heutigen Stand, sonst die gemerkte Reihenfolge und dahinter, was neu dazugekommen ist
+function fadenHolen(v){
+ const f=lies('faden',null);if(f?.id!==v.id||!Array.isArray(f.ids))return;
+ const hier=imReiter(),pl=f.l&&listen.find(l=>l.id===f.l);let r;
+ if(pl)r=pl.titel.map(id=>hier.find(x=>x.id===id)).filter(Boolean);
+ else if(f.herz)r=hier.filter(x=>x.fav&&!x.fern).sort(sortiert());
+ else{const m=new Map(hier.map(x=>[x.id,x]));r=f.ids.map(id=>m.get(id)).filter(Boolean);const da=new Set(r);r.push(...hier.filter(x=>!x.fern&&!da.has(x)).sort(sortiert()))}
+ if(!r.includes(v))return;
+ reihe=r;ausListe=!!pl;fadenArt={l:pl?.id,herz:!pl&&!!f.herz};
+}
+// Lieder: Nach dem letzten der Liste geht es oben weiter, bis jedes einmal dran war. Mit dem Pfeil (hand) geht es auch danach noch weiter
+const naechstes=hand=>{if(jetzt&&buch(jetzt)&&!ausListe)return;if(jetzt&&!ausListe&&folge(jetzt)){const q=naechsterTeil(jetzt);return q&&istDa(q)?q.v:undefined}const i=reihe.indexOf(jetzt),rund=!!jetzt&&musik(jetzt);for(const v of reihe.slice(i+1)){if(rund&&!hand&&v===rundeAb)return;if(spielbar(v))return v}if(rund)for(const v of reihe.slice(0,Math.max(0,i))){if(!hand&&v===rundeAb)return;if(spielbar(v)&&musik(v))return v}};
 const spielbar=v=>videos.includes(v)&&!v.fern&&(ausListe||art(v)===art(jetzt));
 const davor=()=>{if(!jetzt||buch(jetzt)&&!ausListe)return;if(!ausListe&&folge(jetzt)){const q=vorigerTeil(jetzt);return q&&istDa(q)?q.v:undefined}return reihe.slice(0,Math.max(0,reihe.indexOf(jetzt))).reverse().find(spielbar)};
 // Lieder beginnen beim ersten Tippen von vorn, danach kommt das davor. Lange Stücke, Videos und Bücher verlieren so nie ihre Stelle
 const vonVorn=()=>musik(jetzt)&&!(jetzt.dauer>=900);
-function titelZurueck(bleib){if(!jetzt)return;const p=davor();if(vonVorn()&&(wo()>3||!p))gehe(0);else if(p)oeffne(p,bleib)}
+function titelZurueck(bleib){if(!jetzt)return;const p=davor();if(vonVorn()&&(wo()>3||!p))gehe(0);else if(p){rundeAb=p;oeffne(p,bleib)}}
 // Die Pfeile neben den 10 Sekunden: beide oder keiner, damit Play in der Mitte bleibt
-function nachbarn(){const n=naechstes(),d=davor();$('bNext').hidden=$('bDavor').hidden=!n&&!d;$('bNext').disabled=!n;$('bDavor').disabled=!d&&!vonVorn()}
+function nachbarn(){const n=naechstes(true),d=davor();$('bNext').hidden=$('bDavor').hidden=!n&&!d;$('bNext').disabled=!n;$('bDavor').disabled=!d&&!vonVorn()}
 function halteFest(sofort){
  const v=jetzt;if(!v||!m.duration||m.readyState<1||hin)return;
  const t=wo(),vorS=v.stelle,vorG=v.gesehen;letzteT=t;
@@ -1789,7 +1804,7 @@ for(const el of[V,A]){
   const t=wo(),d=dauer();letzteL=l;letzteT=t;if(!zieht)malZeit(t,d);if(!el.paused)halteFest();if(el===V)karteZeigen(t,d);
   if(el===V&&!jetzt.bild&&el.currentTime>3&&el.videoWidth){try{const k=knipse(el);if(k&&k.hell>20){jetzt.bild=k.url;sichern(jetzt)}}catch(_){}}}));
  el.addEventListener('ended',nur(()=>{if(mehrTeile()){lade(jetzt,jetzt.teile[teilI+1].ab,true).catch(()=>fehlerText('Der nächste Teil des Hörbuchs lässt sich nicht öffnen.'));return}
-  const fertig=jetzt;endeFuer=fertig;halteFest(true);if(timer==='ende'){setzeTimer(null);zeige();if(klein())zeichne();teilAnbieten(fertig);return}const n=weiter()&&naechstes();n?oeffne(n,true):zeige();if(!n){if(klein())zeichne();teilAnbieten(fertig)}}));
+  const fertig=jetzt;endeFuer=fertig;halteFest(true);if(timer==='ende'){setzeTimer(null);zeige();if(klein())zeichne();teilAnbieten(fertig);return}const n=weiter()&&naechstes();n?oeffne(n,true):zeige();if(!n){if(klein())zeichne();teilAnbieten(fertig);if(musik(fertig)&&weiter()&&!naechstes(true)&&(regalRest('musik').length||videos.some(v=>v.fern&&musik(v))))melde('Die anderen Lieder liegen nur in der Dropbox. Tippe sie an, dann laden sie.',1)}}));
  if(el===V)for(const n of['timeupdate','pause','seeked'])el.addEventListener(n,nur(endePruefen));
  el.addEventListener('error',nur(()=>{
   if(!el.getAttribute('src'))return;
@@ -1826,7 +1841,7 @@ $('bVoll').onclick=voll;
 $('bZu').onclick=verkleinere;$('miZu').onclick=schliesse;$('miAuf').onclick=vergroessere;$('miPlay').onclick=wechsel;$('bPlay').onclick=wechsel;
 $('bRueck').onclick=()=>{gehe(wo()-schritt());zeige()};$('bVor').onclick=()=>{gehe(wo()+schritt());zeige()};
 $('bHerz').onclick=()=>{const v=jetzt;if(!v)return;v.fav=!v.fav;herzZeigen(v);sichern(v);zeichne();zeige()};
-$('bNext').onclick=()=>{const n=naechstes();if(n)oeffne(n)};$('bDavor').onclick=()=>{titelZurueck();zeige()};
+$('bNext').onclick=()=>{const n=naechstes(true);if(n)oeffne(n)};$('bDavor').onclick=()=>{titelZurueck();zeige()};
 // Tippen: einmal blendet die Knöpfe ein und aus, doppelt am Rand springt
 let tipT,tipZ=0,tipSeite='',sprungSumme=0,sprungT;
 $('flaeche').addEventListener('pointerup',e=>{
@@ -1936,7 +1951,7 @@ function mediaInfo(v){
  // Lieder bekommen auf dem Sperrbildschirm „nächstes/voriges“, Videos und Hörbücher die Sprünge
  const s=(k,f)=>{try{navigator.mediaSession.setActionHandler(k,f)}catch(_){}},z=musik(v);
  s('seekbackward',z?null:()=>gehe(wo()-schritt()));s('seekforward',z?null:()=>gehe(wo()+schritt()));
- s('nexttrack',z?()=>{const n=naechstes();if(n)oeffne(n,true)}:null);
+ s('nexttrack',z?()=>{const n=naechstes(true);if(n){rundeAb=n;oeffne(n,true)}}:null);
  s('previoustrack',z?()=>titelZurueck(true):null);
 }
 if('mediaSession'in navigator)for(const[k,f]of Object.entries({play:()=>spiele(),pause:()=>m.pause(),seekto:d=>gehe(basis()+d.seekTime)}))try{navigator.mediaSession.setActionHandler(k,d=>jetzt&&f(d))}catch(_){}
