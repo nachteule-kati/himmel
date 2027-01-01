@@ -44,7 +44,8 @@ const Leser=(()=>{
  .koerper a{text-decoration-color:currentColor;text-underline-offset:3px}.koerper a:not([href]){text-decoration:none}.koerper .groß{line-height:.85!important;padding-right:.06em}
  .koerper img,.koerper svg,.koerper video{max-width:100%!important;max-height:var(--h)!important;object-fit:contain;break-inside:avoid}.koerper img{height:auto;width:auto;filter:var(--bf)}.koerper svg{height:var(--h);width:100%}
  .koerper img,.koerper svg{vertical-align:top}.koerper table{max-width:100%!important}.koerper :is(td,th){overflow-wrap:anywhere;white-space:normal!important}
- #nk-ende{display:inline-block;width:1px;height:1px}`;
+ #nk-ende{display:inline-block;width:1px;height:1px}
+ ::highlight(nk-fund){background-color:var(--fund);color:inherit}`;
 
  // ---------- Abschnitt vorbereiten: lesen, säubern, Bilder einsetzen
  async function bildUrl(h){if(bilder.has(h))return bilder.get(h);let u='';try{if(e.da(h))u=URL.createObjectURL(new Blob([await e.roh(h)],{type:/\.svg$/i.test(h)?'image/svg+xml':e.typ(h)||''}))}catch(_){}bilder.set(h,u);return u}
@@ -160,7 +161,7 @@ const Leser=(()=>{
   const schritt=t=>{const x=Math.min(1,(t-t0)/ms);F.scrollLeft=von+(zu-von)*(1-(1-x)**3);if(x<1)lauf=requestAnimationFrame(schritt);else F.scrollLeft=zu};lauf=requestAnimationFrame(schritt);
  }
  function blaettere(d){
-  if(!bereit||!e)return;const s=seite+d;
+  if(!bereit||!e)return;fundWeg();const s=seite+d;
   if(s>=0&&s<seiten){seite=s;rolle(s*M.B);anzeigen();merken();return}
   const n=k+d;if(n<0||n>=e.spine.length){federe();if(d>0&&!b.gelesen){b.gelesen=true;K.stelle()}if(d>0)K.melde('Das war die letzte Seite. 🦉');return}
   zeigeAbschnitt(n,d<0?{ende:true}:{},d).catch(kaputt);
@@ -231,7 +232,7 @@ const Leser=(()=>{
    merkE();farbe();if(w!=='farbe')neuSetzen();
   };
  }
- function farbe(){const[h,v]=FARBEN[E.farbe];W0.style.setProperty('--lh',h);W0.style.setProperty('--lv',v);$('leText').style.setProperty('--bf',E.farbe==='Papier'?'none':'brightness(.82)');W0.style.colorScheme=E.farbe==='Papier'?'light':'dark';const t=document.querySelector('meta[name=theme-color]');if(t)t.content=offen()?h:'#07080d'}
+ function farbe(){const[h,v]=FARBEN[E.farbe];W0.style.setProperty('--lh',h);W0.style.setProperty('--lv',v);W0.style.setProperty('--fund',E.farbe==='Papier'?'#f0c44c':'rgba(255,205,90,.42)');$('leText').style.setProperty('--bf',E.farbe==='Papier'?'none':'brightness(.82)');W0.style.colorScheme=E.farbe==='Papier'?'light':'dark';const t=document.querySelector('meta[name=theme-color]');if(t)t.content=offen()?h:'#07080d'}
  let setzNr=0;
  // Andere Schrift oder Fenstergröße: neu umbrechen und an derselben Textstelle bleiben
  let anker=null;
@@ -246,17 +247,79 @@ const Leser=(()=>{
    blattZu();if(q.dataset.i){const t=toc[q.dataset.i];springe(t.k,{a:t.a})}else if(q.dataset.z){const w=z[q.dataset.z];springe(w.k,{o:w.o})}
   };
  }
+ // ---------- Suchen im ganzen Buch. Der Text jedes Abschnitts wird einmal gelesen (ohne Bilder und Formatierung) und bleibt, bis das Buch zugeht.
+ // t ist klein geschrieben und geglättet, s dasselbe zum Anzeigen, p die Stelle jedes Zeichens im Abschnitt (gezählt wie in texte())
+ let suchT=new Map,S={q:'',l:[],an:-1,stelle:null,nr:0};
+ const ZEICHEN={'„':'"','“':'"','”':'"','»':'"','«':'"','‚':"'",'‘':"'",'’':"'",'›':"'",'‹':"'",'`':"'",'´':"'",'–':'-','—':'-','‑':'-','‐':'-'},BLOCK=/^(p|div|h[1-6]|li|br|tr|td|blockquote|section|dt|dd|hr)$/i;
+ function glatt(teile){
+  const t=[],s=[],p=[];
+  const rein=(c,o)=>{
+   if(/[\u00ad\u200b-\u200d\ufeff]/.test(c))return;
+   if(/\s/.test(c)){if(t.length&&t.at(-1)!==' '){t.push(' ');s.push(' ');p.push(o)}return}
+   if(/[\u0300-\u036f]/.test(c)&&t.length){const x=(s.at(-1)+c).normalize('NFC');if(x.length===1){s[s.length-1]=x;t[t.length-1]=x.toLowerCase()}return}
+   const k=(ZEICHEN[c]||c).toLowerCase();t.push(k.length===1?k:c);s.push(c);p.push(o);
+  };
+  for(const x of teile)if(x.leer)rein(' ',x.o);else for(let i=0;i<x.d.length;i++)rein(x.d[i],x.o+i);
+  return{t:t.join(''),s:s.join(''),p};
+ }
+ function suchText(i){
+  if(!suchT.has(i)){const q=e,x=(async()=>{
+   const d=Epub.seite(await q.text(q.spine[i].href)),body=d.getElementsByTagName('body')[0]||d.documentElement;for(const x of[...body.querySelectorAll('script,style,link,meta,iframe,object,embed,form,input,button,audio,video,base,foreignObject')])x.remove();
+   const w=d.createTreeWalker(body,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT),l=[];let o=0,n;while(n=w.nextNode()){if(n.nodeType===1){if(BLOCK.test(n.localName))l.push({leer:1,o})}else{l.push({d:n.data,o});o+=n.length}}
+   return glatt(l)})();suchT.set(i,x);x.catch(()=>suchT.delete(i))}
+  return suchT.get(i);
+ }
+ const kapName=(k,o)=>{let n='';for(const t of toc){if(t.k>k)break;n=t.t}return n||K.titel};
+ function fundZeile(f,i){
+  const{s}=f.x,a=f.i,z=a+f.n;let von=Math.max(0,a-45),bis=Math.min(s.length,z+70);if(von){const q=s.indexOf(' ',von);if(q>=0&&q<a)von=q+1}if(bis<s.length){const q=s.lastIndexOf(' ',bis);if(q>=z)bis=q}
+  return`<button class="zeile fund${i===S.an?' hier':''}" data-f="${i}">${von?'… ':''}${esc(s.slice(von,a))}<b>${esc(s.slice(a,z))}</b>${esc(s.slice(z,bis))}${bis<s.length?' …':''}</button>`;
+ }
+ const MAXFUND=300;
+ function funde(laeuft){
+  const A=$('leFunde');if(!A)return;const l=S.l;let h='',kap=null,strich=!S.stelle;
+  if(S.q.length>1)h+=`<p role="status">${l.length?l.length===1?'1 Treffer':l.length.toLocaleString('de')+' Treffer':laeuft?'Ich suche …':'Nichts gefunden.'}${l.length&&laeuft?', ich suche noch …':''}</p>`;
+  l.slice(0,S.max).forEach((f,i)=>{
+   if(!strich&&(f.k>S.stelle.k||f.k===S.stelle.k&&f.o>=S.stelle.o)){strich=true;if(i){h+='<div class="stelleHier">Hier liest du gerade</div>';kap=null}}
+   if(f.kap!==kap){kap=f.kap;h+=`<div class="gr">${esc(kap)}</div>`}h+=fundZeile(f,i)});
+  if(l.length>S.max)h+=`<button class="zeile mehrF" data-mf>Weitere ${Math.min(MAXFUND,l.length-S.max)} zeigen</button>`;
+  A.innerHTML=h;
+ }
+ async function sucheLos(q){
+  const wort=glatt([{d:q,o:0}]).t.trim(),meins=++S.nr,buchNr=nr;S.q=wort;S.l=[];S.an=-1;S.max=MAXFUND;S.roh=q;S.stelle=hier();if(wort.length<2){funde();return}
+  let zuletzt=0;
+  for(let i=0;i<e.spine.length;i++){
+   let x;try{x=await suchText(i)}catch(_){continue}if(meins!==S.nr||buchNr!==nr)return;
+   for(let a=x.t.indexOf(wort);a>=0;a=x.t.indexOf(wort,a+wort.length))S.l.push({k:i,o:x.p[a],e:x.p[a+wort.length-1]+1,i:a,n:wort.length,x,kap:kapName(i)});
+   if(performance.now()-zuletzt>250){funde(true);zuletzt=performance.now();await pause(0);if(meins!==S.nr||buchNr!==nr)return}
+  }
+  funde();
+ }
+ // Das gefundene Wort im Text hervorheben, bis man weiterblättert
+ const fundWeg=()=>{try{CSS.highlights?.delete('nk-fund')}catch(_){}};
+ function markiere(f){
+  fundWeg();if(!self.Highlight||!CSS.highlights||k!==f.k||!text.length)return;
+  try{const a=knoten(f.o),z=knoten(f.e-1),r=new Range;r.setStart(a.n,f.o-a.ab);r.setEnd(z.n,Math.min(z.n.length,f.e-z.ab));CSS.highlights.set('nk-fund',new Highlight(r))}catch(_){}
+ }
+ function suchen(){
+  blatt(`<form class="leSuch" role="search"><input id="leFrage" type="search" placeholder="Im Buch suchen" aria-label="Im Buch suchen" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="${esc(S.roh||'')}"><button type="button" data-zu>Fertig</button></form><div id="leFunde"></div>`,true);
+  const q=$('leFrage');let t=0;q.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{if(q.isConnected&&q.value!==S.roh)sucheLos(q.value)},280)};
+  q.form.onsubmit=x=>{x.preventDefault();clearTimeout(t);if(q.value!==S.roh)sucheLos(q.value);q.blur()};
+  // Der Fokus muss direkt im Tipp kommen, sonst zeigt das iPhone keine Tastatur. Mit alten Treffern bleibt sie zu, damit man die Liste sieht
+  if(S.l.length){funde();const h=$('lePanel').querySelector('.hier');if(h)$('lePanel').scrollTop=h.offsetTop-$('lePanel').clientHeight*.35}else q.focus();
+  $('lePanel').onclick=x=>{if(x.target.closest('[data-zu]')){blattZu();return}if(x.target.closest('[data-mf]')){S.max+=MAXFUND;funde();return}const z=x.target.closest('[data-f]');if(!z)return;const f=S.l[S.an=+z.dataset.f];q.blur();blattZu();springe(f.k,{o:f.o}).then(()=>markiere(f))};
+ }
  function lesezeichen(){
   const da=zeichenHier();
   if(da.length)b.zeichenL=b.zeichenL.filter(z=>!da.includes(z));
   else{const o=ersteStelle(seite);let t='';if(text.length){const x=knoten(o);let i=text.indexOf(x);t=x.n.data.slice(o-x.ab);while(t.length<140&&++i<text.length)t+=(/^\s|\s$/.test(text[i].n.data)||t.endsWith(' ')?'':'')+text[i].n.data}(b.zeichenL=b.zeichenL||[]).push({k,o,t:t.replace(/\s+/g,' ').trim().slice(0,110),am:Date.now()})}
   K.stelle();anzeigen();
  }
- $('leZu').onclick=()=>zu();$('leInhalt').onclick=$('leLinks').onclick=$('leWo').onclick=()=>inhalt();$('leAa').onclick=aussehen;$('leMerk').onclick=lesezeichen;
- $('leZurueck').onclick=()=>{const z=zurueck.pop();if(!zurueck.length||!leisten())$('leZurueck').hidden=true;if(z)gehe(z.k,{o:z.o})};
+ $('leZu').onclick=()=>zu();$('leInhalt').onclick=$('leLinks').onclick=$('leWo').onclick=()=>inhalt();$('leLupe').onclick=$('leLupe2').onclick=suchen;$('leAa').onclick=aussehen;$('leMerk').onclick=lesezeichen;
+ $('leZurueck').onclick=()=>{fundWeg();const z=zurueck.pop();if(!zurueck.length||!leisten())$('leZurueck').hidden=true;if(z)gehe(z.k,{o:z.o})};
  $('leRegler').oninput=()=>{zieht=true;const p=$('leRegler').value/1000,x=beiAnteil(p);$('leRegler').style.setProperty('--w',p*100+'%');$('leProzent').textContent=Math.round(p*100)+' %';let n='';for(const t of toc){if(t.k>x.i)break;n=t.t}$('leWo').textContent=n||K.titel};
  $('leRegler').onchange=()=>{zieht=false;const x=beiAnteil($('leRegler').value/1000);springe(x.i,{f:x.f})};
  addEventListener('keydown',x=>{
+  if(offen()&&(x.ctrlKey||x.metaKey)&&!x.altKey&&x.key.toLowerCase()==='f'){x.preventDefault();x.stopImmediatePropagation();if(e){suchen();$('leFrage').select()}return}
   if(!offen()||x.ctrlKey||x.metaKey||x.altKey)return;if(x.key==='Escape'){x.stopImmediatePropagation();if(panel())blattZu();else if(leisten())zeigeLeisten(false);else zu();return}
   if(panel()||x.target===$('leRegler'))return;const d={ArrowRight:1,PageDown:1,' ':1,ArrowLeft:-1,PageUp:-1}[x.key];if(d&&!(x.key===' '&&x.target.closest?.('button'))){x.preventDefault();x.stopImmediatePropagation();blaettere(x.shiftKey&&x.key===' '?-1:d)}
  },true);
@@ -274,7 +337,7 @@ const Leser=(()=>{
   await zeigeAbschnitt(start,{o:b.o||0,...(b.s&&b.k===start?b.s:{})},0);
   const tipp=localStorage.getItem('kino_leser_tipp');if(tipp!=='2'){try{localStorage.setItem('kino_leser_tipp','2')}catch(_){}K.melde(tipp?'Nach unten wischen schließt das Buch.':'Rechts tippen blättert vor, links zurück. In der Mitte findest du Schrift und Inhalt. Nach unten wischen schließt das Buch.',1)}
  }
- function aufraeumen(){ladeNr++;clearTimeout(merkT);for(const u of bilder.values())if(u)URL.revokeObjectURL(u);bilder=new Map;fertig=new Map;stile=new Map;wurzel.replaceChildren();text=[];toc=[];zurueck=[];anker=null;blattZu()}
+ function aufraeumen(){ladeNr++;bereit=false;k=seite=0;seiten=1;clearTimeout(merkT);for(const u of bilder.values())if(u)URL.revokeObjectURL(u);bilder=new Map;fertig=new Map;stile=new Map;wurzel.replaceChildren();text=[];toc=[];zurueck=[];anker=null;fundWeg();suchT=new Map;S={q:'',l:[],an:-1,stelle:null,nr:S.nr+1};blattZu()}
  function zu(){
   if(!offen())return;if(bereit&&b){const o=ersteStelle(seite);if(b.k!==k||b.o!==o){b.k=k;b.o=o;b.p=Math.max(.0001,anteil());b.s={s:seite,m:mass()};b.zuletzt=Date.now()}K.stelle()}
   const f=K.zu;nr++;aufraeumen();b=e=null;g=null;W0.hidden=true;W0.style.transition=W0.style.transform='';W0.classList.remove('zieht');farbe();document.body.classList.remove('zu');wach?.release?.().catch(()=>{});wach=null;f?.();

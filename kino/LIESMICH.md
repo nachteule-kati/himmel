@@ -50,6 +50,7 @@ Adresse: https://nachteule-kati.github.io/himmel/kino/
   - `leser.js` (`Leser`) zeigt das Buch in einem Shadow DOM mit CSS-Spalten. Skripte und gefährliche Angaben im Buch werden entfernt, die Schriftgröße wird an einem echten Kapitel gemessen und für alle Bücher angeglichen (`vormessen`). Einstellungen in `kino_leser`.
   - `buecher.css` gehört zu allen dreien.
 - Im Leser: seitlich wischen blättert, nach unten wischen schließt das Buch (wie beim großen Player, Zuhörer an `#leser`, `g.runter`), der Kapitelname unten links öffnet die Kapitelliste.
+- Suche im Buch: Lupe unten in der Mitte (`leLupe`, in der Leiste `leLupe2`, am Computer auch Strg oder Cmd und F). `suchText` liest jeden Abschnitt einmal ohne Formatierung und zählt die Zeichen wie `texte()`, `glatt` gleicht Trennzeichen, Anführungszeichen und Umbrüche aus. „Hier liest du gerade“ trennt die Treffer vor und nach der Lesestelle. Hervorgehoben wird mit der CSS Custom Highlight API (`nk-fund`), fehlt sie, springt die Suche nur.
 - Reihen stehen in der Cover-Ansicht ab zwei Bänden als Stapel (`stapelKachel`, geöffnet `reiheHtml`, Klasse `inBuchreihe`), bei der Suche einzeln. Die Sprache in EPUBs stimmt nicht immer, darum trennt `reihenKey` nur nach ihr, wenn derselbe Band in zwei Sprachen da ist.
 - Genres der Bücher sind Katis eigene Schlagwörter aus Calibre (`dc:subject`, gespeichert in `faecher`, gelesen mit `tags` und `genres`), nicht die acht festen Genres der Hörbücher. Nur ohne Schlagwörter gilt das erratene Genre. Änderungen in der App stehen in `ang.tags` (`ang.genres` stammt aus Fassung 64 und 65). `nachGenre` stellt ein Buch zu jedem seiner Genres und lässt weg, was für alle gezeigten Bücher gilt („Deutsche Bücher“, als Sammlung bleibt es wählbar). Für die Deko übersetzt `grund` in die festen Genres.
 - Dropbox-Ordner der Bücher: Schlüssel `lesen`, wird von selbst gefunden, wenn er „Bücher“ heißt. Angaben und Cover holt die App über Teilstücke, das ganze Buch erst beim Antippen (blasse Rücken sind noch nicht auf dem Gerät).
@@ -58,7 +59,7 @@ Adresse: https://nachteule-kati.github.io/himmel/kino/
 - Nichts aus Katis Büchern (Text, Cover, EPUBs) und keine Deko, die nach einer geschützten Figur aussieht, in dieses öffentliche Repo legen.
 - Schriften im Leser: Libre Baskerville und Alegreya Sans, auf den Schildern IM Fell DW Pica (`schriften/`, alle SIL Open Font License, `schriften/LICENSE.txt`). Kein Ersatz durch Katis eigene Schriften auf GitHub, die Lizenzen sind offen.
 
-## Stand am 01.01.2027 (Fassung 67) und was offen ist
+## Stand am 01.01.2027 (Fassung 68) und was offen ist
 
 - Bücher sind seit Fassung 64 drin, getestet mit 53 EPUBs aus Katis Calibre in Chromium. Noch nicht auf dem echten iPhone geprüft.
 - Später möglich: eigene Schriften aus der Dropbox laden. Kati reichen erstmal die beiden.
