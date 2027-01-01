@@ -24,7 +24,14 @@ const Buecher=(()=>{
  const voll=b=>a(b,'titel')||b.name.replace(/\.epub$/i,'');
  const sauber=t=>t.replace(/\s*\((German Edition|Deutsche Ausgabe|Kriminalroman|Roman|Thriller)\)/gi,'').replace(/\s*[:.–-]\s*(Roman|Thriller|Kriminalroman|Krimi|Psychothriller)$/i,'').replace(/_ /g,': ').trim();
  const autor=b=>(a(b,'autor')||'Unbekannt').replace(/\b(\p{Lu}\.)(?=\p{Lu})/gu,'$1 '),erster=b=>autor(b).split(', ')[0],nachname=n=>n.replace(/,? (jr|sr)\.?$/i,'').split(' ').at(-1);
- const reihe=b=>a(b,'reihe')||'',teil=b=>+a(b,'nr')||0,genres=b=>a(b,'genres')||[];
+ const reihe=b=>a(b,'reihe')||'',teil=b=>+a(b,'nr')||0;
+ // Genres sind Katis Schlagwörter aus Calibre, so wie sie im EPUB stehen („deutsche Bücher“, „Young Adult Fantasy“). Nur ohne Schlagwörter gilt das erratene Genre.
+ // ang.tags ist die eigene Auswahl in der App, ang.genres die aus Fassung 64 und 65 (nur die acht festen)
+ const tagNamen=new Map,tagName=t=>{const k=eben(t);if(!tagNamen.has(k))tagNamen.set(k,Reihen.GENRES.find(g=>eben(g)===k)||t.charAt(0).toUpperCase()+t.slice(1));return tagNamen.get(k)};
+ const tags=b=>[...new Set(String(b.faecher||'').split(', ').map(t=>t.trim()).filter(t=>eben(t)).map(tagName))];
+ const genres=b=>b.ang?.tags?b.ang.tags.map(tagName):b.ang?.genres?[...new Set([...b.ang.genres,...tags(b).filter(t=>!Reihen.GENRES.includes(t))])]:tags(b).length?tags(b):b.genres||[];
+ // Für die Deko zählt, welches der festen Genres dahintersteckt
+ const grundVon=new Map,grund=g=>{if(!grundVon.has(g))grundVon.set(g,Reihen.GENRES.includes(g)?g:Reihen.ausFeld(g)[0]||'');return grundVon.get(g)},grundGenres=b=>{const l=[...new Set(genres(b).map(grund).filter(Boolean))];return l.length?l:b.genres||[]};
  const stand=b=>b.p||0,begonnen=b=>!b.gelesen&&stand(b)>.002;
  // Auf dem Rücken steht nur, was das Buch von den anderen der Reihe unterscheidet: „Der Stein der Weisen“ statt „Harry Potter und der Stein der Weisen“
  let vorn=new Map,doppelt=new Set;
@@ -143,7 +150,7 @@ const Buecher=(()=>{
  const zettel=b=>({k:b.k||0,o:b.o||0,p:Math.round(stand(b)*1e4)/1e4,g:b.gelesen?1:0,f:b.fav?1:0,z:b.zeichenL||[],a:b.ang,l:b.zuletzt||0,t:b.standAm||0});
  function anwenden(b,x){
   b.k=+x.k||0;b.o=+x.o||0;b.p=Math.min(1,Math.max(0,+x.p||0));b.gelesen=!!x.g;b.fav=!!x.f;b.zeichenL=Array.isArray(x.z)?x.z.filter(z=>Number.isFinite(z?.k)&&Number.isFinite(z?.o)).map(z=>({k:z.k,o:z.o,t:String(z.t||'').slice(0,200),am:+z.am||0})):[];
-  if(x.a&&typeof x.a==='object'){const q={};for(const k of['titel','autor','reihe'])if(typeof x.a[k]==='string')q[k]=x.a[k].slice(0,200);if(Number.isFinite(x.a.nr))q.nr=x.a.nr;if(Array.isArray(x.a.genres))q.genres=x.a.genres.filter(g=>Reihen.GENRES.includes(g));b.ang=q}else delete b.ang;
+  if(x.a&&typeof x.a==='object'){const q={};for(const k of['titel','autor','reihe'])if(typeof x.a[k]==='string')q[k]=x.a[k].slice(0,200);if(Number.isFinite(x.a.nr))q.nr=x.a.nr;if(Array.isArray(x.a.tags))q.tags=x.a.tags.filter(g=>typeof g==='string'&&eben(g)).map(g=>g.slice(0,80)).slice(0,40);if(Array.isArray(x.a.genres))q.genres=x.a.genres.filter(g=>Reihen.GENRES.includes(g));b.ang=q}else delete b.ang;
   b.zuletzt=+x.l||0;b.standAm=+x.t||0;delete b.s;
  }
  function stelleAnwenden(b){const x=karte[b.id]||lies('lesestellen',{})[b.id];if(x&&x.t>(b.standAm||0))anwenden(b,x)}
@@ -190,15 +197,20 @@ const Buecher=(()=>{
  const nachAutor=(x,y)=>nachname(erster(x)).localeCompare(nachname(erster(y)),'de')||erster(x).localeCompare(erster(y),'de')||reihe(x).localeCompare(reihe(y),'de')||teil(x)-teil(y)||voll(x).localeCompare(voll(y),'de',{numeric:true});
  const ohneArtikel=t=>t.replace(/^(der|die|das|ein|eine|the|a|an) /i,''),nachTitel=(x,y)=>ohneArtikel(sauber(voll(x))).localeCompare(ohneArtikel(sauber(voll(y))),'de',{numeric:true});
  const SORT={autor:['Nach Autor',nachAutor],genre:['Nach Genre',nachAutor],titel:['Nach Titel',nachTitel],neu:['Neueste zuerst',(x,y)=>(y.dazu||0)-(x.dazu||0)||nachAutor(x,y)],zuletzt:['Zuletzt gelesen',(x,y)=>(y.zuletzt||0)-(x.zuletzt||0)||nachAutor(x,y)]};
- const GENREFOLGE=()=>[...Reihen.GENRES,''];
+ // Nach Genre sortiert steht ein Buch bei jedem seiner Genres. Was für alle gezeigten Bücher gilt (bei Kati „Deutsche Bücher“), ordnet nichts und fällt weg,
+ // was für mehr als die Hälfte gilt, kommt ans Ende
+ function nachGenre(l){
+  const z=new Map;for(const b of l)for(const g of genres(b))z.set(g,(z.get(g)||0)+1);const m=new Map;
+  for(const b of l){const g=genres(b),e=g.filter(x=>z.get(x)<l.length);for(const k of e.length?e:g.length?g.slice(0,1):['']){m.has(k)||m.set(k,[]);m.get(k).push(b)}}
+  const r=k=>!k?2:z.get(k)>l.length/2&&l.length>9?1:0;return[...m].map(([k,l])=>({k,l})).sort((x,y)=>r(x.k)-r(y.k)||x.k.localeCompare(y.k,'de'));
+ }
  function auswahl(){
   const s=eben(suche);return liste.filter(b=>(b.bekannt||b.fehler||b.lokal)&&(filter==='alle'||filter==='da'&&b.lokal||filter==='box'&&!b.lokal||filter==='herz'&&b.fav||filter==='gelesen'&&b.gelesen||filter==='offen'&&!b.gelesen||filter.startsWith('g:')&&genres(b).includes(filter.slice(2)))&&(!s||eben([voll(b),autor(b),reihe(b)].join(' ')).includes(s))).sort(SORT[sort][1]);
  }
  // Gruppen auf Bretter verteilen. Ein Autor beginnt ein neues Fach, zwei kleine teilen sich eins
  function faecher(l,innen){
   const g=[];
-  for(const b of l){const ks=sort==='autor'?[erster(b)]:sort==='genre'?(genres(b).length?genres(b).slice(0,2):['']):['*'];for(const k of ks){let x=g.find(x=>eben(x.k)===eben(k));if(!x)g.push(x={k,l:[]});x.l.push(b)}}
-  if(sort==='genre')g.sort((x,y)=>GENREFOLGE().indexOf(x.k)-GENREFOLGE().indexOf(y.k));
+  if(sort==='genre')g.push(...nachGenre(l));else for(const b of l){const ks=sort==='autor'?[erster(b)]:['*'];for(const k of ks){let x=g.find(x=>eben(x.k)===eben(k));if(!x)g.push(x={k,l:[]});x.l.push(b)}}
   const f=[];
   for(const{k,l}of g){
    // Nach Genre bleibt im ersten Fach rechts Platz für das Schild
@@ -227,9 +239,15 @@ const Buecher=(()=>{
    for(const[k,x]of[...eigen].sort((a,b)=>a[0].localeCompare(b[0],'de',{numeric:true})))if(f.deko.length<voll2&&e.includes(eben(k.replace(/\s*\d+$/,'')))&&passt(x))nimm(x);
    for(const[r,n]of ZUREIHE)if(f.deko.length<voll2&&r.test(text)&&passt(n))nimm(n);
    if(!katze&&i>1&&platz>=110&&f.deko.length<voll2&&!f.haengt){katze=true;nimm('katze')}
-   const z=new Map;for(const b of l)for(const g of genres(b))z.set(g,(z.get(g)||0)+1);const gs=sort==='genre'?[f.namen[0]]:[...z].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+   const z=new Map;for(const b of l)for(const g of grundGenres(b))z.set(g,(z.get(g)||0)+1);const gs=sort==='genre'&&grund(f.namen[0])?[grund(f.namen[0])]:[...z].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
    for(const g of[...gs,''])for(const n of KAT[g]||[]){if(f.deko.length>=voll2)break;if(fest.has(n)&&n!=='zauberstab'||f.haengt&&BILD[n][2]>82)continue;if(passt(n)){nimm(n);if(voll2>1&&g!==''&&n!=='kristall')break}}
   });
+ }
+ // Größte Schrift, mit der der Name auf das Holzschild passt (bis zu drei Zeilen)
+ function schildGroesse(t){
+  textBreite('a',10);const w=t.split(/(?<=-)| /);
+  for(let g=20;g>9;g-=.5){mess.font=`400 ${g}px "IM Fell DW Pica",serif`;const b=s=>mess.measureText(s).width;let z=1,x=0,gut=true;for(const s of w){const y=b(s);if(y>66)gut=false;if(x&&x+b(' ')+y>66){z++;x=y}else x+=(x?b(' '):0)+y}if(gut&&z*g<=44)return g}
+  return 9.5;
  }
  function regalHtml(l,aussen){
   const innen=aussen-42,oben=filter==='alle'&&!suche;let h='';
@@ -241,7 +259,7 @@ const Buecher=(()=>{
   }
   const fs=faecher(l,innen);schmuecke(fs);
   h+=fs.map(f=>{
-   const hang=f.haengt==='schild'?`<span class="haengt" style="right:${Math.max(12,Math.round(Math.min(f.rest-16,150)/2-40)+8)}px;width:84px;height:91px"><img src="regal/schild.webp" width="84" height="91" alt=""><b style="font-size:${Math.min(20,Math.round(140/Math.max(...f.namen[0].split(/[ -]/).map(w=>w.length+1))))}px">${esc(f.namen[0]).replace('-','-<wbr>')}</b></span>`:f.haengt==='laterne'?`<span class="haengt" style="right:24px;width:45px;height:104px">${schein('laterne',45,104)}<img src="regal/haengelaterne.webp" width="45" height="104" alt=""></span>`:'';
+   const hang=f.haengt==='schild'?`<span class="haengt" style="right:${Math.max(12,Math.round(Math.min(f.rest-16,150)/2-40)+8)}px;width:84px;height:91px"><img src="regal/schild.webp" width="84" height="91" alt=""><b style="font-size:${schildGroesse(f.namen[0])}px">${esc(f.namen[0]).replace('-','-<wbr>')}</b></span>`:f.haengt==='laterne'?`<span class="haengt" style="right:24px;width:45px;height:104px">${schein('laterne',45,104)}<img src="regal/haengelaterne.webp" width="45" height="104" alt=""></span>`:'';
    return brett(f.teile.map(t=>`<div class="lauf">${t.map(ruecken).join('')}</div>`).join('')+(f.deko.length?`<div class="deko">${f.deko.map(figur).join('')}</div>`:''),schildText(f),hang);
   }).join('');
   return`<div class="regalGanz">${oben?'<div class="drache" aria-hidden="true"><img src="regal/drache.webp" width="214" height="159" alt="" draggable="false"></div>':''}<div class="regalHolz"><div class="brett krone"></div><i class="pfosten"></i><i class="pfosten r"></i>${oben?'<div class="lichter" aria-hidden="true"><i></i><i class="f1"></i><i class="f2"></i></div>':''}${h}</div></div>`;
@@ -275,7 +293,7 @@ const Buecher=(()=>{
    if(sort==='titel')e.sort((x,y)=>ohneArtikel(x[0]).localeCompare(ohneArtikel(y[0]),'de',{numeric:true}));
    return`<div class="kacheln">${e.map(x=>x[1]).join('')}</div>`;
   };
-  if(sort==='genre'){const g=new Map;for(const b of l)for(const k of genres(b).length?genres(b):['']){g.has(k)||g.set(k,[]);g.get(k).push(b)}for(const k of GENREFOLGE())if(g.has(k))h+=`<h2 class="gTitel">${esc(k||'Ohne Genre')}</h2>${kacheln(g.get(k))}`}
+  if(sort==='genre')for(const x of nachGenre(l))h+=`<h2 class="gTitel">${esc(x.k||'Ohne Genre')}</h2>${kacheln(x.l)}`;
   else h+=kacheln(l);
   return h;
  }
@@ -336,13 +354,14 @@ const Buecher=(()=>{
   $('blatt').onclick=e=>{if(e.target.closest('[data-n]'))K.blattZu()};
   $('blatt').onsubmit=e=>{e.preventDefault();const w=i=>$(i).value.trim().slice(0,200);b.ang={...b.ang,titel:w('aT')||b.titel,autor:w('aA'),reihe:w('aR'),nr:parseFloat(w('aN').replace(',','.'))||0};geaendert(b);ordnen();K.blattZu();K.zeichne()};
  }
+ const alleGenres=()=>[...new Set([...Reihen.GENRES,...liste.flatMap(genres)])].sort((x,y)=>x.localeCompare(y,'de'));
  function genreBlatt(b){
-  const an=new Set(genres(b)),mal=()=>{K.blatt(`<h3>Genre</h3><div class="wahlen">${Reihen.GENRES.map(g=>`<button class="chip" data-g="${g}" aria-pressed="${an.has(g)}">${g}</button>`).join('')}</div><div class="zwei unten" style="margin-top:18px"><button data-n>Abbrechen</button><button class="haupt" data-j>Speichern</button></div>`);
-   $('blatt').onclick=e=>{const g=e.target.closest('[data-g]')?.dataset.g;if(g){an.has(g)?an.delete(g):an.add(g);e.target.closest('[data-g]').setAttribute('aria-pressed',an.has(g))}else if(e.target.closest('[data-n]'))K.blattZu();else if(e.target.closest('[data-j]')){b.ang={...b.ang,genres:[...an]};geaendert(b);K.blattZu();K.zeichne()}}};mal();
+  const an=new Set(genres(b)),mal=()=>{K.blatt(`<h3>Genre</h3><div class="wahlen">${alleGenres().map(g=>`<button class="chip" data-g="${esc(g)}" aria-pressed="${an.has(g)}">${esc(g)}</button>`).join('')}</div><div class="zwei unten" style="margin-top:18px"><button data-n>Abbrechen</button><button class="haupt" data-j>Speichern</button></div>`);
+   $('blatt').onclick=e=>{const g=e.target.closest('[data-g]')?.dataset.g;if(g){an.has(g)?an.delete(g):an.add(g);e.target.closest('[data-g]').setAttribute('aria-pressed',an.has(g))}else if(e.target.closest('[data-n]'))K.blattZu();else if(e.target.closest('[data-j]')){b.ang={...b.ang,tags:[...an]};delete b.ang.genres;geaendert(b);K.blattZu();K.zeichne()}}};mal();
  }
  function sammlungen(){
   const z=new Map;for(const b of liste)for(const g of genres(b))z.set(g,(z.get(g)||0)+1);const ge=liste.filter(b=>b.gelesen).length;
-  K.blatt(`<h3>Sammlungen</h3>${Reihen.GENRES.filter(g=>z.has(g)).map(g=>`<button class="zeile ordner" data-g="g:${g}"><span>${g}</span><small>${z.get(g)}</small></button>`).join('')}${ge?`<button class="zeile ordner" data-g="offen"><span>Ungelesen</span><small>${liste.length-ge}</small></button><button class="zeile ordner" data-g="gelesen"><span>Gelesen</span><small>${ge}</small></button>`:''}<div class="zwei unten"><button data-n>Schließen</button></div>`);
+  K.blatt(`<h3>Sammlungen</h3>${alleGenres().filter(g=>z.has(g)).map(g=>`<button class="zeile ordner" data-g="g:${esc(g)}"><span>${esc(g)}</span><small>${z.get(g)}</small></button>`).join('')}${ge?`<button class="zeile ordner" data-g="offen"><span>Ungelesen</span><small>${liste.length-ge}</small></button><button class="zeile ordner" data-g="gelesen"><span>Gelesen</span><small>${ge}</small></button>`:''}<div class="zwei unten"><button data-n>Schließen</button></div>`);
   $('blatt').onclick=e=>{const g=e.target.closest('[data-g]')?.dataset.g;if(g){filter=g;K.blattZu();K.zeichne()}else if(e.target.closest('[data-n]'))K.blattZu()};
  }
  let alles=false;
@@ -376,7 +395,7 @@ const Buecher=(()=>{
    try{liste=await tx('buecher','readonly',s=>s.getAll());const d=await db();await new Promise((ok,nein)=>{const r=d.transaction('dateien').objectStore('dateien').openCursor(IDBKeyRange.bound('deko:','deko:\uffff'));r.onsuccess=()=>{const c=r.result;if(!c)return ok();eigen.set(c.key.slice(5),c.value);c.continue()};r.onerror=()=>nein(r.error)})}catch(x){console.warn('Bücher',x)}
    da=true;ordnen();
    // Die Schrift der Buchrücken muss da sein, bevor sie ausgemessen werden
-   document.fonts?.load('700 14px "Alegreya Sans"','aä').then(()=>{zuletztHtml='';if(K.aktiv())K.zeichne()}).catch(()=>{});
+   if(document.fonts)Promise.all([document.fonts.load('700 14px "Alegreya Sans"','aä'),document.fonts.load('400 16px "IM Fell DW Pica"','aä')]).then(()=>{zuletztHtml='';if(K.aktiv())K.zeichne()}).catch(()=>{});
    if(K.aktiv()||liste.length)K.zeichne();auffrischen();abgleich();
   },
   zeichne,plus,nimm,auffrischen,abgleich,zahl:()=>liste.length,
