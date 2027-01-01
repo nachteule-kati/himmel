@@ -31,9 +31,9 @@ Adresse: https://nachteule-kati.github.io/himmel/kino/
 - Musik zeigt unter „Alle“ ganz oben „Zuletzt gehört“ (`weiterBuch`, nach `v.zuletzt`). Anders als bei Videos und Hörbüchern bleibt das Stück auch in der Liste darunter, sonst fehlt es in der eigenen Reihenfolge.
 - Favoriten: Das Herz im Player (`bHerz`) setzt `v.fav`, in der Liste steht dann ein kleines Herz hinter dem Titel. „Favoriten zuerst“ (`SORT.fav`) sortiert danach. Der Herz-Knopf in der Filterzeile (`filter` = „herz“) zeigt nur Favoriten, „Nächstes“ bleibt dann auch unter ihnen. `v.fav` ist in der Sicherung dabei, beim Einspielen geht kein Herz verloren.
 - Im Player stehen neben den 10-Sekunden-Tasten die Pfeile `bDavor` und `bNext` für den vorigen und nächsten Titel (`nachbarn`). Gibt es nur einen davon, ist der andere blass, gibt es keinen, fehlen beide. „Zurück“ beginnt ein Lied nach mehr als 3 Sekunden zuerst von vorn (`titelZurueck`), bei Stücken ab 15 Minuten, Videos und Folgen geht es direkt zum vorigen, damit die Stelle erhalten bleibt.
-- Oben vier Knöpfe mit Symbol (`SYMBOL`): Musik, Videos, Hörbücher und Bücher. „Bücher“ (`lesen`) steht nicht in `REITER` und öffnet bisher nur einen Hinweis (`lesenBlatt`), geplant ist ein EPUB-Leser.
+- Oben vier Knöpfe mit Symbol (`SYMBOL`): Musik, Videos, Hörbücher und Bücher. `REITER` sind die drei Bereiche mit Mediendateien, `ALLE` ist `REITER` plus „Bücher“ (`lesen`) und gilt fürs Wischen und für die Pfeiltasten. Bei „Bücher“ zeichnet `buecherZeichnen` statt der Liste `#buecherei`.
 - Kopfzeile: Lupe links, Plus rechts, in der Mitte Name, Eule (`eule.webp`, Katis Bild von Gemini, 264 px hoch, angezeigt mit 70) und Spruch. Die Größe der Eule steht in `kino.css` bei `#eule`, der Abstand nach oben in `--k` (auf iPhones mit Kamerainsel absichtlich knapp darunter).
-- In einer geöffneten Reihe führt Wischen nach rechts zurück (`seitWischen`), so wie Wischen nach unten den Player klein macht. Im Hauptmenü wechselt seitliches Wischen zwischen Musik, Videos und Hörbüchern, bei gewähltem Genre oder gewählter Playlist führt nach rechts zuerst zu „Alle“. „Bücher“ ist dabei noch nicht erreichbar, weil es noch kein Reiter ist.
+- In einer geöffneten Reihe führt Wischen nach rechts zurück (`seitWischen`), so wie Wischen nach unten den Player klein macht. Im Hauptmenü wechselt seitliches Wischen zwischen Musik, Videos, Hörbüchern und Büchern, bei gewähltem Genre oder gewählter Playlist führt nach rechts zuerst zu „Alle“.
 - Suche: Die Lupe steht da, sobald irgendein Titel in der App ist (die Sortierung erst ab drei). Sie öffnet `#sucheZeile` (`sucheAuf`), „Fertig“ leert und schließt sie. Solange „Alle“ gilt, sind die Filter dabei ausgeblendet.
 - Die Sortierung steht neben der ersten Überschrift der Liste (`#sortFeld` wandert zwischen `#listKopf` und `#wolkeKopf`). Das echte Auswahlfeld liegt durchsichtig über dem Text.
 - „Neueste zuerst“ ordnet auch „In der Dropbox“ nach Datum (`dortAm`): `am` kommt aus `server_modified`, bei mehreren Dateien zählt die neueste, ein Stapel steht an der Stelle seines neuesten Teils. Liegt ein früher geladener Titel nicht mehr in der Dropbox, zählt `v.dazu`. Bei gleichem Datum geht es nach Titel.
@@ -43,12 +43,25 @@ Adresse: https://nachteule-kati.github.io/himmel/kino/
 - App-Icon: `icon-180.png` und `icon-512.png`, Katis Gemini-Eule mit Play-Knopf. Auf dem iPhone ändert sich das Icon nur, wenn die App neu zum Homescreen kommt, und jedes Icon hat eigenen Speicher. Bei einem neuen Bild das `?v=` an den Icons in `index.html` und `manifest.json` hochzählen.
 - Schriften: Jost, für den Namen Quicksand, für den Spruch Caveat (auf lateinische Zeichen verkleinert), alle SIL Open Font License (`schrift-LICENSE.txt`).
 
-## Stand am 30.12.2026 (Fassung 51) und was offen ist
+- Bücher (EPUB), vier Dateien ohne fremde Bibliothek:
+  - `epub.js` liest das EPUB (ZIP über Teilstücke, `DecompressionStream`): Angaben, Cover, Inhalt, Seiten. Dateien mit Kopierschutz erkennt es und meldet sie.
+  - `buecher.js` (`Buecher`) ist Regal, Cover-Ansicht, Buchblatt und Dropbox-Abgleich. Eigene Datenbank `nachtkino-buecher` (Speicher `buecher` und `dateien`), der Schlüssel eines Buchs ist der Dateiname in Kleinbuchstaben. Gleicher Name mit neuer Größe heißt: in Calibre geändert, wird neu gelesen. Datenbanknamen nicht ändern.
+  - `leser.js` (`Leser`) zeigt das Buch in einem Shadow DOM mit CSS-Spalten. Skripte und gefährliche Angaben im Buch werden entfernt, die Schriftgröße wird an einem echten Kapitel gemessen und für alle Bücher angeglichen (`vormessen`). Einstellungen in `kino_leser`.
+  - `buecher.css` gehört zu allen dreien.
+- Dropbox-Ordner der Bücher: Schlüssel `lesen`, wird von selbst gefunden, wenn er „Bücher“ heißt. Angaben und Cover holt die App über Teilstücke, das ganze Buch erst beim Antippen (blasse Rücken sind noch nicht auf dem Gerät).
+- Lesestellen, Lesezeichen, Favoriten und geänderte Angaben stehen in `/Sicherung/Lesestellen.json` (der neueste Stand gewinnt) und in der Sicherung im Feld `lesen`.
+- Deko im Regal: Bilder in `regal/` (Katis Bestellungen bei Gemini, GPT und Orbi, ausgeschnitten). `BILD` hat Maße und Höhe, `KAT` die Stücke je Genre, `ZUREIHE` die Stücke für bestimmte Reihen. Neues Stück: WebP mit 330 px Höhe dazulegen und in beide Tabellen eintragen. Eigene Bilder gehen auch ohne Einbau: in der Dropbox unter `Bücher/Deko`, Dateiname ist Reihe oder Autor.
+- Nichts aus Katis Büchern (Text, Cover, EPUBs) und keine Deko, die nach einer geschützten Figur aussieht, in dieses öffentliche Repo legen.
+- Schriften im Leser: Libre Baskerville und Alegreya Sans, auf den Schildern IM Fell DW Pica (`schriften/`, alle SIL Open Font License, `schriften/LICENSE.txt`). Kein Ersatz durch Katis eigene Schriften auf GitHub, die Lizenzen sind offen.
+
+## Stand am 01.01.2027 (Fassung 64) und was offen ist
+
+- Bücher sind seit Fassung 64 drin, getestet mit 53 EPUBs aus Katis Calibre in Chromium. Noch nicht auf dem echten iPhone geprüft.
+- Später möglich: eigene Schriften aus der Dropbox laden. Kati reichen erstmal die beiden.
 
 - Umzug aufs Eulen-Icon am iPhone steht noch aus: Die alte Homescreen-App (Mond-Icon) hat alle Downloads (rund 14 GB) und bleibt, bis die neue fertig ist. Reihenfolge: im Mond frische Sicherung als Datei, App in Safari neu zum Homescreen, in der neuen App Datei einspielen (App key und Ordner kommen mit), Dropbox mit neuem Code verbinden, Bücher laden, erst dann den Mond löschen. Solange beide verbunden sind, schreiben sie dieselbe Tagessicherung.
 - Am Windows-Laptop zeigt die installierte App teils noch das Mond-Icon (Browser oder Windows merkt sich das alte Bild).
 - Akte X: Kati bringt die Serie (Englisch mit englischen Untertiteln, HEVC in MP4 läuft auf ihrem iPhone) über Claude Code als MP4 mit SRT daneben in `Videos/Akte X/Staffel N`. Die Serienansicht ist seit Fassung 47 drin. Vorschaubilder holt die App seit Fassung 48 selbst.
-- Nächstes Vorhaben: EPUBs lesen unter „Bücher“. Erst Designvorschlag (Leser mit Nachtmodus, Schriftgröße, Inhaltsverzeichnis, gemerkte Stelle; Quelle ein Ordner in der Dropbox), dann mit drei bis fünf EPUBs aus Katis Calibre (MacBook) testen. Mit einer Auswahl anfangen, nicht mit allen über 1500.
 - Harry Potter auf Englisch mit verschiedenen Sprechern (Stephen Fry, Jim Dale) käme bisher in denselben Stapel „Lesung“. Welche Sprecher Kati hat, ist noch offen.
 - Die Eule könnte blinzeln, dafür fehlt ein zweites Bild mit geschlossenen Augen.
 - Ideen von früher: „Eingeschlafen?“-Knopf, sanft wieder einsteigen und Sprünge zurücknehmen, Lesezeichen.

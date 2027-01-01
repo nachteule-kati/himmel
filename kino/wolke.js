@@ -56,7 +56,7 @@ const Wolke=(()=>{
    }catch(x){if(mal>3||x.name==='Getrennt'||x.name==='Rechte')throw x.name==='Getrennt'||x.name==='Rechte'?x:fehler('Netz',x.message);await pause(400*(mal+1))}
   }
  }
- const SICHER='/Sicherung/',ERLAUBT=/^(Nachtkino-Sicherung \d{4}-\d\d-\d\d [A-Za-z]+|Hörstellen)\.json$/;
+ const SICHER='/Sicherung/',ERLAUBT=/^(Nachtkino-Sicherung \d{4}-\d\d-\d\d [A-Za-z]+|Hörstellen|Lesestellen)\.json$/;
  const pfad=name=>{if(!ERLAUBT.test(name))throw fehler('Name','Unerlaubter Dateiname: '+name);return SICHER+name};
  // Kopfzeilen dürfen nur ASCII enthalten
  const kopf=o=>JSON.stringify(o).replace(/[\u007f-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));

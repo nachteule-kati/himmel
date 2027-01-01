@@ -16,7 +16,9 @@ const GERAET=iOS||android&&/Mobile/.test(navigator.userAgent)?'Handy':'Gerät';
 const anteil=v=>v.dauer?Math.min(1,v.stelle/v.dauer):0;
 // Reiter: Musik oder Videos. v.reiter ist Katis eigene Zuordnung, sonst entscheidet die Datei
 const REITER={musik:'Musik',video:'Videos',buch:'Hörbücher'};
-// Symbole der Knöpfe oben. „lesen“ ist noch kein richtiger Reiter, dort kommen später die EPUBs hin
+// Dazu „Bücher“ (EPUB, buecher.js). Diese Titel stehen nicht in videos
+const ALLE={...REITER,lesen:'Bücher'};
+// Symbole der Knöpfe oben
 const SYMBOL={musik:'<path d="M9 18V5.500L19.500 3.500V16"/><path d="M9 9L19.500 7"/><circle cx="6.300" cy="18" r="2.700" class="voll"/><circle cx="16.800" cy="16" r="2.700" class="voll"/>',video:'<rect x="2.500" y="4.500" width="19" height="15" rx="3.200"/><path d="M10 8.800v6.400l5.400-3.200z" class="voll"/>',buch:'<path d="M3.700 13V11a8.300 8.300 0 0 1 16.600 0v2"/><rect x="1.600" y="12.300" width="3.900" height="6.700" rx="1.700" class="voll"/><rect x="18.500" y="12.300" width="3.900" height="6.700" rx="1.700" class="voll"/><path d="M12 11.600c-1.200-1-2.600-1.300-4.200-1.100v9c1.600-.2 3 .1 4.200 1.100 1.200-1 2.600-1.300 4.200-1.100v-9c-1.600-.2-3 .1-4.200 1.100zM12 11.600v9"/>',lesen:'<path d="M12 6.500C10 5 7 4.500 3 5v13.500c4-.5 7 0 9 1.500 2-1.500 5-2 9-1.500V5c-4-.5-7 0-9 1.500zM12 6.500V20"/><path d="M6 9.200c1.200 0 2.200.2 3.200.6M6 12.400c1.200 0 2.200.2 3.200.6M18 9.200c-1.200 0-2.200.2-3.200.6M18 12.400c-1.200 0-2.200.2-3.200.6"/>'};
 const art=v=>v.reiter||(v.buch||/\.m4b$/i.test(v.datei)?'buch':v.ton?'musik':'video');
 const musik=v=>art(v)==='musik',buch=v=>art(v)==='buch',hoer=v=>art(v)!=='video';
@@ -219,7 +221,8 @@ function zeichne(){
  clearTimeout(regalT);regalT=0;
  const alle=videos.length;
  const hier=imReiter(),n=hier.length,bu=reiter==='buch',mu=reiter==='musik',imRegal=regalRest(reiter).length;serienBauen();if(offeneReihe&&!serien.has(offeneReihe))offeneReihe='';
- $('reiter').hidden=!alle&&!Wolke.verbunden();$('reiter').innerHTML=Object.entries(REITER).map(([k,t])=>{return`<button role="tab" data-r="${k}" aria-selected="${k===reiter}"><svg viewBox="0 0 24 24">${SYMBOL[k]}</svg><span>${t}</span></button>`}).join('')+`<button role="tab" data-r="lesen" aria-selected="false" aria-haspopup="dialog"><svg viewBox="0 0 24 24">${SYMBOL.lesen}</svg><span>Bücher</span></button>`;
+ $('reiter').hidden=!alle&&!Wolke.verbunden()&&!Buecher.zahl();$('reiter').innerHTML=Object.entries(ALLE).map(([k,t])=>{return`<button role="tab" data-r="${k}" aria-selected="${k===reiter}"><svg viewBox="0 0 24 24">${SYMBOL[k]}</svg><span>${t}</span></button>`}).join('');
+ if(reiter==='lesen'){buecherZeichnen(alle);return}
   const pl=liste();const da0=hier.filter(v=>!v.fern).length,fort=n-da0+imRegal;const zahlen=bu?genreZahlen():new Map;if(filter.startsWith('g:')?!zahlen.has(filter.slice(2)):filter==='herz'?!n:filter!=='alle'&&!pl&&!(FILTER[filter]&&da0&&fort))filter='alle';
  const da=hier.filter(v=>!v.fern&&(!pl||pl.titel.includes(v.id)));
  $('regal').dataset.art=reiter;$('regal').dataset.cover=einst.cover?.[reiter]||'mittel';$('coverFeld').hidden=reiter==='video';$('coverWahl').value=einst.cover?.[reiter]||'mittel';$('leiste').hidden=!n&&imRegal<3;const viele=n+imRegal>2;$('sucheZeile').hidden=!sucheAuf;$('bLupe').hidden=!alle&&!regalRest().length&&!sucheAuf;$('bLupe').setAttribute('aria-expanded',sucheAuf);if(sucheAuf)$('leiste').hidden=false;$('filter').hidden=!n&&!imRegal||sucheAuf&&filter==='alle';
@@ -262,6 +265,13 @@ function zeichne(){
  regalZeichnen(unten);if(dort.length&&(!n||!l.length&&!pl))e.hidden=true;
  const g=da.filter(v=>v.gesehen);
  $('fuss').innerHTML='<button data-t="dropbox">Dropbox</button>'+(alle?`<span>${alle} Titel, ${groesse(videos.reduce((a,v)=>a+(v.fern?0:v.groesse),0))} auf dem ${GERAET}</span><button data-t="hilfe">Welche Dateien gehen?</button><button data-t="sicherung">Sicherung</button>`+(g.length?`<button data-t="raus">${reiter==='buch'?'Gehörte':'Gesehene'} löschen (${groesse(g.reduce((a,v)=>a+v.groesse,0))})</button>`:''):'')+`<button data-t="name">Dein Name</button><span>Fassung ${FASSUNG}</span>`;
+}
+// Bücher haben ihre eigene Ansicht. Suche, Filterzeile und Fuß teilen sie sich mit den anderen Reitern
+function buecherZeichnen(alle){
+ offeneReihe='';reiheZeichnen();$('regal').dataset.art='lesen';$('coverFeld').hidden=true;
+ const n=Buecher.zahl();$('sucheZeile').hidden=!sucheAuf;$('bLupe').hidden=!n&&!sucheAuf;$('bLupe').setAttribute('aria-expanded',sucheAuf);
+ const f=Buecher.zeichne($('suche').value);$('filter').innerHTML=f;$('filter').classList.toggle('voll',f.includes('data-bf="da"'));$('filter').hidden=!f||sucheAuf;$('leiste').hidden=!f&&!sucheAuf;saeume();
+ $('fuss').innerHTML=`<button data-t="dropbox">Dropbox</button>${alle||n?'<button data-t="sicherung">Sicherung</button>':''}<button data-t="name">Dein Name</button><span>Fassung ${FASSUNG}</span>`;
 }
 // ---------- Titel, die nur in der Dropbox liegen: ausgegraut unter den eigenen, ein Tipp lädt sie. Alle Reiter teilen sich eine Liste (e.art)
 let regal=[],regalZeit=0,regalLaeuft=false,regalNochmal=false;const kommt=new Set;
@@ -320,6 +330,7 @@ function regalUebernehmen(l,k){
 }
 async function regalAuffrischen(sofort){
  if(Wolke.verloren())return;
+ if(Wolke.verbunden())Buecher.auffrischen(sofort);
  const ks=Wolke.verbunden()?['buch','video','musik'].filter(k=>Wolke.ordner(k)):[];
  if(regal.some(e=>!ks.includes(artX(e)))){regal=regal.filter(e=>ks.includes(artX(e)));regalMerken();zeichne()}
  if(!ks.length)return;
@@ -401,7 +412,7 @@ const reiheZu=()=>{offeneReihe='';zeichne();scrollTo(0,rollVor)};
 let seit=null,seitEnde=0,seitAn=false;
 function seitStart(e){
  if(seit?.an)seitZurueck();seit=null;
- if(!offeneReihe||e.touches.length>1||!$('blattH').hidden||Heft.offen()||e.target.closest?.('#spieler,#lade,#staffeln'))return;
+ if(!offeneReihe||e.touches.length>1||!$('blattH').hidden||Heft.offen()||Leser.offen()||e.target.closest?.('#spieler,#lade,#staffeln'))return;
  const t=e.touches[0];seit={x:t.clientX,y:t.clientY,d:0,an:false,t:e.timeStamp};$('reihe').style.transition='';
 }
 function seitZug(e){
@@ -522,22 +533,22 @@ $('plWahl').onclick=()=>titelWaehlen(liste());
 }
 $('plMehr').onclick=()=>playlistMenue(liste());
 function wechsleReiter(k){reiter=k;mehrDort=false;filter='alle';offeneReihe='';merk('reiter',k);zeichne()}
-$('reiter').onclick=$('leer').onclick=e=>{if(e.target.closest('[data-sich]')){sicherungBlatt();return}const b=e.target.closest('[data-r]');if(b?.dataset.r==='lesen')lesenBlatt();else if(b)wechsleReiter(b.dataset.r)};
+$('reiter').onclick=$('leer').onclick=e=>{if(e.target.closest('[data-sich]')){sicherungBlatt();return}const b=e.target.closest('[data-r]');if(b)wechsleReiter(b.dataset.r)};
 // Im Hauptmenü wischt man zwischen Musik, Videos und Hörbüchern hin und her. Ist ein Genre oder eine Playlist gewählt, führt „nach rechts“ erst zurück zu „Alle“.
 // Bewegt werden nur die sichtbaren Zeilen, bei 270 Büchern wäre die ganze Liste zu schwer. Quer scrollt hier nichts (touch-action im CSS), darum genügt passives Zuhören
 {
  let w=null,ende=0;const rollte={};
- const teile=()=>[...$('regal').querySelectorAll('#leiste,#plKopf,#weiterKopf,.kopfZeile,li,#leer,#ziehTipp')].filter(e=>{if(e.parentElement.closest('#leer'))return false;const r=e.getBoundingClientRect();return r.height&&r.bottom>0&&r.top<innerHeight});
+ const teile=()=>[...$('regal').querySelectorAll('#leiste,#plKopf,#weiterKopf,.kopfZeile,li,#leer,#ziehTipp,#buecherei')].filter(e=>{if(e.parentElement.closest('#leer'))return false;const r=e.getBoundingClientRect();return r.height&&r.bottom>0&&r.top<innerHeight});
  const ziel=d=>{
-  if(d>0&&/^(g:|l:|herz)/.test(filter))return'alle';
-  const r=Object.keys(REITER);return r[r.indexOf(reiter)+(d<0?1:-1)];
+  if(d>0&&(reiter==='lesen'?Buecher.tipp():/^(g:|l:|herz)/.test(filter)))return'alle';
+  const r=Object.keys(ALLE);return r[r.indexOf(reiter)+(d<0?1:-1)];
  };
  const stell=(l,d,k)=>l.forEach(e=>{e.style.transform=d?`translateX(${d}px)`:'';e.style.opacity=k==null?'':k});
  const los=(l,d,zurueck)=>{stell(l,0);if(d&&!ruhig.matches)l.forEach(e=>e.animate([{transform:`translateX(${d}px)`,opacity:zurueck?.9:.25},{transform:'none',opacity:1}],{duration:190,easing:'ease-out'}))};
  const ruhig=matchMedia('(prefers-reduced-motion:reduce)');
  document.addEventListener('touchstart',e=>{
   if(w?.an)los(w.l,0);w=null;
-  if(offeneReihe||zug||e.touches.length>1||$('reiter').hidden||!$('blattH').hidden||offen()||Heft.offen()||e.target.closest?.('#spieler,#lade,#filter,#sucheZeile,select'))return;
+  if(offeneReihe||zug||e.touches.length>1||$('reiter').hidden||!$('blattH').hidden||offen()||Heft.offen()||Leser.offen()||e.target.closest?.('#spieler,#lade,#filter,#sucheZeile,select'))return;
   const t=e.touches[0];w={x:t.clientX,y:t.clientY,d:0,an:false,t:e.timeStamp};
  },{passive:true});
  document.addEventListener('touchmove',e=>{
@@ -556,7 +567,7 @@ $('reiter').onclick=$('leer').onclick=e=>{if(e.target.closest('[data-sich]')){si
   const k=ziel(v.d),weit=Math.abs(v.d),schnell=weit/Math.max(1,e.timeStamp-v.t)>.35&&weit>35;
   if(e.type==='touchcancel'||!k||weit<Math.min(100,innerWidth*.25)&&!schnell){los(v.l,v.d*(k?.55:.14),true);return}
   stell(v.l,0);
-  if(k==='alle'){filter='alle';zeichne();scrollTo(0,0)}
+  if(k==='alle'){filter='alle';Buecher.zurueck();zeichne();scrollTo(0,0)}
   else{rollte[reiter]=scrollY;wechsleReiter(k);scrollTo(0,rollte[k]||0)}
   los(teile(),v.d<0?70:-70);
  };
@@ -564,11 +575,7 @@ $('reiter').onclick=$('leer').onclick=e=>{if(e.target.closest('[data-sich]')){si
  // Nach dem Wischen soll das Buch unter dem Finger nicht auch noch starten
  document.addEventListener('click',e=>{if(Date.now()-ende<400){e.preventDefault();e.stopImmediatePropagation()}},true);
 }
-function lesenBlatt(){
- blatt('<h3>Hier ziehen bald deine Bücher ein</h3><p>Dann liest du deine EPUBs direkt im Nachtkino, und die App merkt sich, wo du warst.</p><div class="zwei"><button class="haupt" data-n>Bis bald</button></div>');
- $('blatt').onclick=e=>{if(e.target.closest('[data-n]'))blattZu()};
-}
-$('reiter').onkeydown=e=>{if(/^Arrow(Left|Right)$/.test(e.key)){const r=Object.keys(REITER);wechsleReiter(r[(r.indexOf(reiter)+(e.key==='ArrowRight'?1:2))%3]);$('reiter').querySelector('[aria-selected=true]').focus()}};
+$('reiter').onkeydown=e=>{if(/^Arrow(Left|Right)$/.test(e.key)){const r=Object.keys(ALLE);wechsleReiter(r[(r.indexOf(reiter)+(e.key==='ArrowRight'?1:r.length-1))%r.length]);$('reiter').querySelector('[aria-selected=true]').focus()}};
 $('suche').oninput=zeichne;
 // Die Lupe öffnet das Suchfeld. Der Fokus muss direkt im Tipp gesetzt werden, sonst kommt auf dem iPhone keine Tastatur
 const sucheZu=()=>{sucheAuf=false;$('suche').value='';$('suche').blur();zeichne()};
@@ -596,7 +603,7 @@ $('fuss').onclick=e=>{const t=e.target.dataset.t;if(t==='name')nameBlatt();if(t=
 // ---------- Blätter (Menüs)
 let blattVon=null;
 function blatt(html){$('melde').classList.remove('da');if($('blattH').hidden)blattVon=document.activeElement;$('blatt').innerHTML=html;$('blattH').classList.toggle('oben',!!$('blatt').querySelector('input'));$('blattH').hidden=false;document.body.classList.add('zu');$('blatt').querySelector('input,button')?.focus({preventScroll:true})}
-function blattZu(){$('blattH').hidden=true;$('blatt').onclick=$('blatt').onsubmit=null;if(!offen())document.body.classList.remove('zu');blattVon?.focus?.({preventScroll:true});zeige()}
+function blattZu(){$('blattH').hidden=true;$('blatt').onclick=$('blatt').onsubmit=null;if(!offen()&&!Leser.offen())document.body.classList.remove('zu');blattVon?.focus?.({preventScroll:true});zeige()}
 $('blattH').onclick=e=>{if(e.target===$('blattH'))blattZu()};
 function frage(t,ja,text){
  blatt(`<h3>${esc(t)}</h3><p>${text||'Gelöscht wird nur die Kopie in dieser App. Deine ursprüngliche Datei bleibt, wo sie ist, zum Beispiel in der Dropbox.'}</p><div class="zwei"><button data-n>Behalten</button><button class="haupt" data-j>Löschen</button></div>`);
@@ -692,7 +699,7 @@ function menueRegal(e){
 }
 // Ein Teil ist zu Ende: den nächsten anbieten, aber nie von selbst starten. Kati schläft oft dabei ein
 function teilAnbieten(v){
- if(musik(v)||!$('blattH').hidden||Heft.offen())return;const q=naechsterTeil(v);if(!buch(v)){if(folge(v))q?folgeAnbieten(v,q):folgeFehlt(v);return}
+ if(musik(v)||!$('blattH').hidden||Heft.offen()||Leser.offen())return;const q=naechsterTeil(v);if(!buch(v)){if(folge(v))q?folgeAnbieten(v,q):folgeFehlt(v);return}
  if(!q||q.v?.gesehen)return;
  const da=istDa(q),nr=nrText(q.n);
  blatt(`<h3>Teil ${nrText(ein(v).n)} ist zu Ende</h3><div class="folgt"><span class="bild">${teilBild(q.x)}</span><span><small>Weiter geht es mit Teil ${nr}</small><b>${esc(Reihen.klammer(kurz(q.x)))}</b><small>${da?'Schon auf dem '+GERAET:(q.e||inBox(q.v)?'In der Dropbox, ':'Nicht auf dem '+GERAET+', ')+groesse(q.x.groesse)}</small></span></div><div class="zwei"><button data-n>Später</button><button class="haupt" data-j>${da?`Teil ${nr} hören`:'Laden'}</button></div>`);
@@ -831,7 +838,7 @@ const datum=t=>new Date(t).toLocaleDateString('de',{day:'numeric',month:'long',y
 const ohneOrt=q=>{const{ablage,name,k,hefte,...x}=q;return x};
 function sicherungBauen(){
  if(jetzt)halteFest(true);
- const kopf={art:'nachtkino-sicherung',stand:1,wann:Date.now(),sort,einst,jahreszeit:jahreszeitWahl(),name:lies('name','')||'',listen,einteilung,dropbox:Wolke.sicherung()};
+ const kopf={art:'nachtkino-sicherung',stand:1,wann:Date.now(),sort,einst,jahreszeit:jahreszeitWahl(),name:lies('name','')||'',listen,einteilung,lesen:Buecher.sicherung(),dropbox:Wolke.sicherung()};
  // Stück für Stück, damit auch viele Cover nicht als ein riesiger Text im Arbeitsspeicher liegen
  const teile=[JSON.stringify(kopf).slice(0,-1)+',"titel":['];
  videos.forEach((v,i)=>{const x=ohneOrt(v);if(v.teile)x.teile=v.teile.map(ohneOrt);teile.push((i?',':'')+JSON.stringify(x))});
@@ -901,7 +908,7 @@ async function stellenAbgleich(){
  }catch(x){stRev=undefined;console.warn('Hörstellen',x.message)}
  finally{stLaeuft=false;if(stNochmal){stNochmal=false;stellenBald()}}
 }
-async function nachDropbox(){if(!Wolke.schreibt())return;await stellenAbgleich();await autoSichern()}
+async function nachDropbox(){if(!Wolke.schreibt())return;Buecher.abgleich();await stellenAbgleich();await autoSichern()}
 function sicherungBlatt(){
  const w=lies('gesichert',0),a=lies('autoSich',{}),n=videos.length,auto=Wolke.schreibt();
  blatt(`<h3>Sicherung</h3><p>${n?'Gesichert werden Playlists, Cover, Titel, Reihenfolge und deine Hörstellen. ':'Wähle deine Sicherung aus, dann sind Playlists, Cover und Hörstellen wieder da. '}Musik, Hörbücher und Videos stecken nicht darin, die Dateien brauchst du also weiterhin.</p>${auto?`<p><b>Die App sichert von selbst in deine Dropbox</b>, einmal am Tag in den Ordner „Sicherung“. Hörstellen gleicht sie laufend mit deinen anderen Geräten ab.${a.wann?'<br>Zuletzt '+wannText(a.wann)+' ('+groesse(a.groesse)+').':''}${a.fehler?`<br><span class="rot">Beim letzten Versuch: ${esc(a.fehler)}</span>`:''}</p>`:w?`<p>Zuletzt gesichert am ${datum(w)}</p>`:''}`+
@@ -975,7 +982,7 @@ async function einspielen(s){
   const t=[...new Set(l.titel.map(id=>neuAn.get(id)).filter(Boolean))],h=listen.find(x=>x.id===l.id)||listen.find(x=>x.name===l.name&&x.art===l.art);
   if(h)h.titel=[...t,...h.titel.filter(id=>!t.includes(id))];else listen.push({...l,titel:t});
  }
- listenMerken();einMischen(s.einteilung);Wolke.einspielen(s.dropbox);
+ listenMerken();einMischen(s.einteilung);Buecher.einspielen(s.lesen);Wolke.einspielen(s.dropbox);
  // Die Ordner kommen aus der Sicherung mit. Ist die Dropbox schon verbunden, gleich nachsehen, was dort liegt
  regalAuffrischen(true);
  if(!lies('name','')&&typeof s.name==='string'&&s.name.trim())nameMerken(s.name.trim().slice(0,20));
@@ -983,7 +990,7 @@ async function einspielen(s){
   if(SORT[s.sort]){sort=s.sort;merk('sort',sort)}
   if(s.einst&&typeof s.einst==='object'){einst={...einst,...s.einst};merk('einst',einst)}
   if(typeof s.jahreszeit==='string'){jahreszeitMerken(s.jahreszeit);$('zeitWahl').value=s.jahreszeit}
-  if(videos.length&&!imReiter().length)reiter=art(videos.find(musik)||videos[0]);merk('reiter',reiter);
+  if(videos.length&&reiter!=='lesen'&&!imReiter().length)reiter=art(videos.find(musik)||videos[0]);merk('reiter',reiter);
  }
  if(jetzt){$('spTitel').textContent=$('spTitel2').textContent=$('miTitel').textContent=kurz(jetzt);tonBild(jetzt);mediaInfo(jetzt)}
  filter='alle';zeichne();
@@ -1150,13 +1157,15 @@ const istTon=f=>typ(f).startsWith('audio/');
 function starte(){Speicher.behalten();if(!amLaden)(navigator.locks?navigator.locks.request('nachtkino-laden',arbeite):arbeite())}
 function nimm(dateien,zu){
  let d=[...dateien];const s=d.find(f=>/\.json$/i.test(f.name));if(s&&!zu){d=d.filter(f=>f!==s);if(!d.length){sicherungOeffnen(s);return}}if(!d.length)return;
+ // EPUBs gehören immer ins Bücherregal, egal wo sie ausgewählt werden
+ const ep=zu?[]:d.filter(f=>/\.epub$/i.test(f.name));if(ep.length){d=d.filter(f=>!ep.includes(f));if(!d.length&&reiter!=='lesen')wechsleReiter('lesen');Buecher.nimm(ep);if(!d.length)return}
  if(zu){const x=d.filter(istTon);if(x.length){warteschlange.push({name:zu.titel,dateien:x,zu});starte()}else melde('Zum Anhängen brauche ich Tondateien.',1);return}
  // Ausgelagertes Hörbuch aus mehreren Dateien: gehört die Auswahl dazu, kommt es an seinen alten Platz
  for(const v of videos.filter(v=>v.fern&&v.teile)){
   const x=v.teile.map(q=>d.find(f=>f.size===q.groesse&&f.name.normalize()===q.datei.normalize())||d.find(f=>f.size===q.groesse));
   if(x.filter(Boolean).length*2>v.teile.length){d=d.filter(f=>!x.includes(f));warteschlange.push({name:v.titel,dateien:x,wieder:v})}
  }
- for(const f of d)f.ziel=reiter;
+ if(reiter!=='lesen')for(const f of d)f.ziel=reiter;
  const x=reiter==='buch'?d.filter(f=>istTon(f)&&!/\.m4b$/i.test(f.name)&&!videos.some(v=>v.fern&&!v.teile&&v.groesse===f.size)):[];
  if(x.length>1){d=d.filter(f=>!x.includes(f));einBuch(x)}
  if(d.length)reiheAn(d);else if(warteschlange.length)starte();
@@ -1331,7 +1340,7 @@ $('datei').addEventListener('cancel',()=>{const lang=Date.now()-wartSeit>15000;w
 // ---------- Dropbox: einmal verbinden, je Reiter einen Ordner festlegen, danach zeigt „+“ gleich, was es dort Neues gibt
 const WOLKENFEHLER={Netz:'Die Verbindung zur Dropbox ist abgerissen. Versuch es noch einmal, am besten im WLAN und mit geöffneter App.',Anmeldung:'Die Dropbox hat den Zugang abgelehnt. Versuch es noch einmal oder verbinde sie unten unter „Dropbox“ neu.',Rechte:'Der Dropbox fehlt noch das Häkchen bei „files.content.read“ (Reiter Permissions, danach Submit). Trenne die Dropbox danach einmal und verbinde sie neu.',Weg:'Die Datei gibt es in der Dropbox nicht mehr.','Unvollständig':'Die Datei kam nicht vollständig an. Versuch es noch einmal.'};
 const ENDUNG={video:/\.(mp4|m4v|mov|webm|mkv)$/i,ton:/\.(mp3|m4a|m4b|aac|wav|flac|ogg|opus)$/i};
-const plus=()=>Wolke.verbunden()||Wolke.verloren()?wolkeBlatt(reiter):waehle();
+const plus=()=>reiter==='lesen'?Buecher.plus():Wolke.verbunden()||Wolke.verloren()?wolkeBlatt(reiter):waehle();
 // Lehnt die Dropbox den gemerkten Zugang ab, einmal einen frischen holen
 async function zieheSicher(d,melde){
  const t=await Wolke.token();if(abgebrochen)throw Object.assign(new Error,{name:'Abbruch'});
@@ -1476,10 +1485,10 @@ async function ausWolkeHolen(v){
  wolkeFehler({message:`„${kurz(v)}“ liegt nicht mehr im Ordner „${Wolke.ordner(art(v)).name}“.`});
 }
 function ordnerBlatt(k,fertig,weg=[{id:'',name:'Dropbox'}]){
- const hier=weg.at(-1),nr=warteBlatt('Ordner für '+REITER[k]);
+ const hier=weg.at(-1),nr=warteBlatt('Ordner für '+ALLE[k]);
  Wolke.unterordner(hier.id).then(l=>{
   if(!nochDa(nr))return;
-  blatt(`<h3>Ordner für ${REITER[k]}</h3><p>${weg.map(o=>esc(o.name)).join(' / ')}</p>${weg.length>1?'<button class="zeile" data-h>Eine Ebene zurück</button>':''}${l.map((o,i)=>`<button class="zeile ordner" data-i="${i}">${esc(o.name)}</button>`).join('')||'<p>Hier sind keine weiteren Ordner.</p>'}<div class="zwei unten"><button data-n>Abbrechen</button><button class="haupt" data-j>${weg.length>1?'Diesen nehmen':'Alles hier nehmen'}</button></div>`);
+  blatt(`<h3>Ordner für ${ALLE[k]}</h3><p>${weg.map(o=>esc(o.name)).join(' / ')}</p>${weg.length>1?'<button class="zeile" data-h>Eine Ebene zurück</button>':''}${l.map((o,i)=>`<button class="zeile ordner" data-i="${i}">${esc(o.name)}</button>`).join('')||'<p>Hier sind keine weiteren Ordner.</p>'}<div class="zwei unten"><button data-n>Abbrechen</button><button class="haupt" data-j>${weg.length>1?'Diesen nehmen':'Alles hier nehmen'}</button></div>`);
   $('blatt').onclick=e=>{
    if(e.target.closest('[data-n]'))dropboxBlatt();
    else if(e.target.closest('[data-h]'))ordnerBlatt(k,fertig,weg.slice(0,-1));
@@ -1502,11 +1511,11 @@ async function codeBlatt(zurueck,fertig){
 async function dropboxBlatt(){
  wolkeNr++;
  if(Wolke.verbunden()){
-  blatt(`<h3>Dropbox ist verbunden</h3><p>Leg für jeden Reiter fest, wo die Dateien liegen. Unterordner zählen mit. ${Wolke.schreibt()?'Geschrieben wird nur im Ordner „Sicherung“, deine Dateien bleiben unberührt.':'Die App liest nur, sie ändert in der Dropbox nichts.'}</p>${videos.length?'':'<button class="zeile" data-s>Sicherung aus der Dropbox einspielen</button>'}${Object.entries(REITER).map(([k,t])=>`<button class="zeile ordner" data-k="${k}"><span>${t}</span><small>${Wolke.ordner(k)?esc(Wolke.ordner(k).name):'Ordner auswählen'}</small></button>`).join('')}<button class="zeile rot" data-t>Dropbox trennen</button><div class="zwei unten"><button class="haupt" data-n>Fertig</button></div>`);
+  blatt(`<h3>Dropbox ist verbunden</h3><p>Leg für jeden Reiter fest, wo die Dateien liegen. Unterordner zählen mit. ${Wolke.schreibt()?'Geschrieben wird nur im Ordner „Sicherung“, deine Dateien bleiben unberührt.':'Die App liest nur, sie ändert in der Dropbox nichts.'}</p>${videos.length?'':'<button class="zeile" data-s>Sicherung aus der Dropbox einspielen</button>'}${Object.entries(ALLE).map(([k,t])=>`<button class="zeile ordner" data-k="${k}"><span>${t}</span><small>${Wolke.ordner(k)?esc(Wolke.ordner(k).name):'Ordner auswählen'}</small></button>`).join('')}<button class="zeile rot" data-t>Dropbox trennen</button><div class="zwei unten"><button class="haupt" data-n>Fertig</button></div>`);
   $('blatt').onclick=async e=>{
    if(e.target.closest('[data-n]'))blattZu();
    else if(e.target.closest('[data-s]'))sicherungHolen();
-   else if(e.target.closest('[data-t]')){blattZu();await Wolke.trenne();regalAuffrischen();melde('Dropbox getrennt. Deine Titel bleiben in der App.',1)}
+   else if(e.target.closest('[data-t]')){blattZu();await Wolke.trenne();Buecher.getrennt();regalAuffrischen();melde('Dropbox getrennt. Deine Titel bleiben in der App.',1)}
    else{const z=e.target.closest('[data-k]');if(z)ordnerBlatt(z.dataset.k,dropboxBlatt)}
   };
   return;
@@ -1941,18 +1950,19 @@ addEventListener('keydown',e=>{
  if(t){e.preventDefault();t();zeige()}
 });
 addEventListener('pagehide',()=>halteFest(true));
-document.addEventListener('visibilitychange',()=>{if(document.hidden){halteFest(true);stellenAbgleich()}else{if(jetzt&&m.error){fehlMal=0;neuOeffnen(false)}schauNeu();regalAuffrischen();nachDropbox()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){halteFest(true);stellenAbgleich();Buecher.abgleich()}else{if(jetzt&&m.error){fehlMal=0;neuOeffnen(false)}schauNeu();regalAuffrischen();nachDropbox()}});
 setInterval(()=>{if(jetzt&&!m.paused&&!musik(jetzt))stellenAbgleich()},180000);
 
 // ---------- neue Fassung und Offline-Betrieb
 async function schauNeu(){
- if(rahmen||jetzt||amLaden||wartT||bildZiel||!$('blattH').hidden||Heft.offen())return;
- try{const r=await fetch('fassung.txt',{cache:'no-store'});if(!r.ok)return;const n=(await r.text()).trim();if(/^\d+$/.test(n)&&+n>+FASSUNG&&lies('versucht')!==n&&!wartT&&!bildZiel&&!amLaden&&!jetzt){merk('versucht',n);location.reload()}}catch(_){}
+ if(rahmen||jetzt||amLaden||wartT||bildZiel||!$('blattH').hidden||Heft.offen()||Leser.offen())return;
+ try{const r=await fetch('fassung.txt',{cache:'no-store'});if(!r.ok)return;const n=(await r.text()).trim();if(/^\d+$/.test(n)&&+n>+FASSUNG&&lies('versucht')!==n&&!wartT&&!bildZiel&&!amLaden&&!jetzt&&!Leser.offen()){merk('versucht',n);location.reload()}}catch(_){}
 }
 if(!rahmen&&'serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 
+Buecher.start({esc,blatt,blattZu,melde,frage,ordnerBlatt,waehle,zeichne,GERAET,aktiv:()=>reiter==='lesen'});
 zeichne();
-Speicher.alle().then(l=>{videos=l;if(videos.length&&!imReiter().length)reiter=art(videos.find(musik)||videos[0]);zeichne();coverNachholen().then(kapitelNachholen).then(genreNachholen);
+Speicher.alle().then(l=>{videos=l;if(videos.length&&reiter!=='lesen'&&!imReiter().length)reiter=art(videos.find(musik)||videos[0]);zeichne();coverNachholen().then(kapitelNachholen).then(genreNachholen);
  Speicher.regal().then(r=>{regal=r||[];if(regal.length)zeichne()}).catch(()=>{}).then(()=>{regalAuffrischen();nachDropbox()});
  // nur aufräumen, wenn gerade kein anderes Fenster kopiert
  if(navigator.locks)navigator.locks.request('nachtkino-laden',{ifAvailable:true},async s=>{if(s)await Speicher.aufraeumen(await Speicher.alle())});

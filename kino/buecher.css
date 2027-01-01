@@ -1,0 +1,154 @@
+/* Bücher: Regal, Cover-Ansicht und Leser. Schriften: Libre Baskerville, Alegreya Sans, IM Fell DW Pica (SIL Open Font License, schriften/LICENSE.txt) */
+@font-face{font-family:"Libre Baskerville";src:url(schriften/libre-baskerville-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Libre Baskerville";src:url(schriften/libre-baskerville-latin-400-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:"Libre Baskerville";src:url(schriften/libre-baskerville-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Libre Baskerville";src:url(schriften/libre-baskerville-latin-700-italic.woff2) format("woff2");font-weight:700;font-style:italic;font-display:swap}
+@font-face{font-family:"Libre Baskerville";src:url(schriften/libre-baskerville-latin-ext-400-normal.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+100-130,U+132-151,U+154-24F,U+1E00-1EFF}
+@font-face{font-family:"Libre Baskerville";src:url(schriften/libre-baskerville-latin-ext-400-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap;unicode-range:U+100-130,U+132-151,U+154-24F,U+1E00-1EFF}
+@font-face{font-family:"Libre Baskerville";src:url(schriften/libre-baskerville-latin-ext-700-normal.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+100-130,U+132-151,U+154-24F,U+1E00-1EFF}
+@font-face{font-family:"Libre Baskerville";src:url(schriften/libre-baskerville-latin-ext-700-italic.woff2) format("woff2");font-weight:700;font-style:italic;font-display:swap;unicode-range:U+100-130,U+132-151,U+154-24F,U+1E00-1EFF}
+@font-face{font-family:"Alegreya Sans";src:url(schriften/alegreya-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Alegreya Sans";src:url(schriften/alegreya-sans-latin-400-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:"Alegreya Sans";src:url(schriften/alegreya-sans-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Alegreya Sans";src:url(schriften/alegreya-sans-latin-700-italic.woff2) format("woff2");font-weight:700;font-style:italic;font-display:swap}
+@font-face{font-family:"Alegreya Sans";src:url(schriften/alegreya-sans-latin-ext-400-normal.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+100-130,U+132-151,U+154-24F,U+1E00-1EFF}
+@font-face{font-family:"Alegreya Sans";src:url(schriften/alegreya-sans-latin-ext-400-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap;unicode-range:U+100-130,U+132-151,U+154-24F,U+1E00-1EFF}
+@font-face{font-family:"Alegreya Sans";src:url(schriften/alegreya-sans-latin-ext-700-normal.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+100-130,U+132-151,U+154-24F,U+1E00-1EFF}
+@font-face{font-family:"Alegreya Sans";src:url(schriften/alegreya-sans-latin-ext-700-italic.woff2) format("woff2");font-weight:700;font-style:italic;font-display:swap;unicode-range:U+100-130,U+132-151,U+154-24F,U+1E00-1EFF}
+@font-face{font-family:"IM Fell DW Pica";src:url(schriften/im-fell-dw-pica-latin-400-normal.woff2) format("woff2");font-display:swap}
+
+/* Solange „Bücher“ offen ist, bleibt vom übrigen Regal nur die Zeile mit Suche und Filtern */
+#regal[data-art=lesen]>*:not(#leiste):not(#buecherei){display:none!important}
+#regal:not([data-art=lesen])>#buecherei{display:none}
+#regal[data-art=lesen]{padding-bottom:12px}
+#bKopf{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+#bKopf h2{flex:1;margin:0;font-size:18px;font-weight:600;line-height:1.3;white-space:nowrap}
+#bSortFeld{position:relative;display:flex;align-items:center;gap:3px;min-height:44px;margin:-4px 0;font-size:15px;color:var(--leise);border-radius:10px;white-space:nowrap}
+#bSortFeld svg{width:18px;height:18px}
+#bSort{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;font-size:16px;cursor:pointer;-webkit-appearance:none;appearance:none}
+#bSortFeld:has(:focus-visible){outline:3px solid var(--glut)}
+#bSicht{display:flex;padding:3px;border-radius:22px;background:var(--flaeche);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+#bSicht button{width:44px;height:38px;border-radius:19px;display:grid;place-items:center;color:var(--leise)}
+#bSicht svg{width:22px;height:22px;stroke-width:1.7}
+#bSicht [aria-pressed=true]{background:var(--glut);color:var(--auf)}
+.bLeer,.bWarte{color:var(--leise);text-align:center;padding:24px 0}.bWarte{padding:0 0 12px;margin:0;font-size:15px}
+#buecherei .alleLaden{display:block;margin:20px auto 0}
+#buecherei>h2:first-child{font-size:20px}
+
+/* ---------- Bücherregal */
+.regalGanz{overflow-x:clip;margin:0 calc(-1*var(--r)) 0 calc(-1*var(--l));user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.drache{position:relative;z-index:4;height:78px;margin:4px 0 -10px;pointer-events:none}
+.drache img{position:absolute;right:12px;top:0;transform-origin:50% 49%;animation:atmet 4.5s ease-in-out infinite;filter:drop-shadow(0 4px 4px rgba(0,0,0,.5))}
+.regalHolz{position:relative;padding:0 10px}
+.fach{position:relative;z-index:1;height:188px;padding:0 11px;display:flex;align-items:flex-end;background-image:linear-gradient(180deg,rgba(0,0,0,.72),rgba(0,0,0,.26) 30%,rgba(0,0,0,.1) 75%,rgba(0,0,0,0)),linear-gradient(rgba(14,7,3,.3),rgba(14,7,3,.3)),url(regal/wand.webp);background-size:auto,auto,390px 390px;background-position:0 0,0 0,50% -20px}
+.fach:nth-of-type(3n+1){background-position:0 0,0 0,50% -150px}.fach:nth-of-type(3n+2){background-position:0 0,0 0,30% -90px}
+.fach.hoch{height:206px}
+.brett{position:relative;height:38px;margin:-9px -10px 0;display:flex;align-items:flex-end;justify-content:center;background:url(regal/brett.webp) 50% 0/100% 100%;box-shadow:0 9px 12px -2px rgba(0,0,0,.6)}
+.brett.krone{z-index:2;margin-top:0}
+.brett span{max-width:86%;margin-bottom:4px;padding:0 12px;height:18px;border-radius:3px;background:linear-gradient(180deg,#e3c27a,#b98f45);color:#2a1a0c;font:700 13px/18px "Alegreya Sans",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 2px rgba(0,0,0,.5)}
+.pfosten{position:absolute;z-index:1;left:0;top:30px;bottom:0;width:10px;background:linear-gradient(rgba(30,15,6,.25),rgba(30,15,6,.25)),url(regal/pfosten.webp) 0 0/10px auto;box-shadow:3px 0 7px rgba(0,0,0,.55)}
+.pfosten.r{left:auto;right:0;box-shadow:-3px 0 7px rgba(0,0,0,.55)}
+.lichter{position:absolute;left:10px;right:10px;top:30px;height:87px;z-index:3;overflow:hidden;pointer-events:none}
+.lichter i{position:absolute;inset:0;background:url(regal/lichterkette.webp) 50% 0/520px 87px repeat-x}
+.lichter .f1,.lichter .f2{animation:funkeln 3.8s ease-in-out infinite;-webkit-mask-image:repeating-linear-gradient(90deg,#000 0 34px,transparent 34px 68px);mask-image:repeating-linear-gradient(90deg,#000 0 34px,transparent 34px 68px)}
+.lichter .f2{animation-delay:-1.9s;-webkit-mask-position:34px 0;mask-position:34px 0}
+.reihe{position:relative;flex:1;min-width:0;display:flex;align-items:flex-end;gap:16px}
+.reihe.vorne{justify-content:center;gap:20px}
+.lauf{flex:none;display:flex;align-items:flex-end;gap:1px}
+.deko{flex:1;min-width:0;display:flex;align-items:flex-end;justify-content:flex-end;gap:12px}
+.ruecken{flex:none;position:relative;border-radius:3px 3px 1px 1px;color:var(--t);box-shadow:1px 0 2px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;touch-action:manipulation}
+.ruecken.leinen{background:linear-gradient(90deg,rgba(0,0,0,.42),rgba(255,255,255,.16) 20%,rgba(255,255,255,0) 46%,rgba(0,0,0,.34)),repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0 1px,rgba(0,0,0,.1) 1px 2px,rgba(0,0,0,0) 2px 3px),repeating-linear-gradient(90deg,rgba(0,0,0,.12) 0 1px,rgba(255,255,255,.05) 1px 2px,rgba(0,0,0,0) 2px 3px),var(--f)}
+.ruecken.leder{background:linear-gradient(90deg,rgba(0,0,0,.42),rgba(255,255,255,.16) 20%,rgba(255,255,255,0) 46%,rgba(0,0,0,.34)),radial-gradient(circle at 30% 20%,rgba(0,0,0,.2) 0 1px,rgba(0,0,0,0) 1.5px) 0 0/5px 4px,radial-gradient(circle at 70% 60%,rgba(255,255,255,.09) 0 1px,rgba(0,0,0,0) 1.5px) 2px 2px/6px 5px,var(--f)}
+.ruecken::before,.ruecken::after{content:"";position:absolute;left:3px;right:3px;height:4px;border:solid currentColor;border-width:1px 0;opacity:.65}
+.ruecken::before{top:6px}.ruecken::after{bottom:6px}
+.ruecken.leder::before,.ruecken.leder::after{left:0;right:0;height:5px;border:0;opacity:1;background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(0,0,0,.12) 55%,rgba(0,0,0,.5))}
+.ruecken.leder::before{top:8px}.ruecken.leder::after{bottom:8px}
+.ruecken span{writing-mode:vertical-rl;transform:rotate(180deg);max-height:calc(100% - 28px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-family:"Alegreya Sans",sans-serif;font-weight:700;line-height:1.1;letter-spacing:.01em}
+.ruecken span.zwei{white-space:normal;line-height:1.02}
+.ruecken.blass{filter:saturate(.8) brightness(.8)}
+.ruecken .band{position:absolute;right:5px;top:-9px;width:7px;height:15px;background:var(--glut)}
+.ruecken:active,.vorn:active{translate:0 -6px}
+.figur{position:relative;flex:none;display:block;pointer-events:none}
+.figur::before{content:"";position:absolute;left:4%;right:4%;bottom:-3px;height:9px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),rgba(0,0,0,0))}
+.figur img{position:relative;display:block}
+.figur.katze img{transform-origin:50% 100%;animation:atmetk 3.6s ease-in-out infinite}
+.figur.rabe img{transform:scaleX(-1)}
+.schein{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(255,185,90,.5),rgba(255,170,70,0));animation:flacker 3.4s ease-in-out infinite;pointer-events:none}
+.haengt{position:absolute;z-index:2;top:-4px;pointer-events:none;transform-origin:50% 0;animation:schwingt 6s ease-in-out infinite}
+.haengt img{position:relative;display:block;filter:drop-shadow(3px 4px 3px rgba(0,0,0,.5))}
+.haengt b{position:absolute;left:0;right:0;top:44%;height:56%;display:flex;align-items:center;justify-content:center;text-align:center;font-family:"IM Fell DW Pica",serif;font-weight:400;line-height:1;color:#2b1508;text-shadow:0 1px 0 rgba(255,225,180,.35)}
+.cover{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px}
+.cover.leer{display:flex;flex-direction:column;justify-content:space-between;padding:10% 8%;background:var(--f);color:#faf0d6;text-align:center;overflow:hidden}
+.cover.leer b{font:700 14px/1.2 "Libre Baskerville",serif;overflow-wrap:anywhere}.cover.leer small{font-size:12px}
+.vorn{position:relative;flex:none;transform-origin:50% 100%}
+.vorn .cover{border-radius:2px 4px 4px 2px;box-shadow:0 5px 9px rgba(0,0,0,.6)}
+.vorn .cover.blass{filter:saturate(.85) brightness(.88)}
+.zeichen{position:absolute;left:7px;top:-4px;width:15px;height:34px;background:var(--glut);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
+@keyframes atmet{50%{transform:scaleY(1.014)}}
+@keyframes atmetk{50%{transform:scaleY(1.03)}}
+@keyframes schwingt{0%,100%{transform:rotate(-.9deg)}50%{transform:rotate(.9deg)}}
+@keyframes funkeln{0%,100%{opacity:.1}50%{opacity:.95}}
+@keyframes flacker{0%,100%{opacity:.85}18%{opacity:1}31%{opacity:.72}47%{opacity:.95}63%{opacity:.78}80%{opacity:1}}
+/* Außer Sicht oder hinter dem Leser ruht alles */
+body.zu .regalGanz *{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.regalGanz *{animation:none!important}}
+
+/* ---------- Cover-Ansicht */
+.weiterBuch{width:100%;display:flex;align-items:center;gap:16px;margin-bottom:20px;padding:12px;border-radius:18px;background:var(--flaeche);text-align:left}
+.weiterBuch .cover{flex:none;width:78px}
+.weiterBuch>span:last-child{flex:1}
+.weiterBuch b{display:block;font-weight:400;font-size:18px;line-height:1.25;color:var(--glut)}
+.weiterBuch small{display:block;margin-top:2px;font-size:15px;line-height:1.35;color:var(--leise)}
+.balken{display:block;height:4px;margin:10px 0 6px;border-radius:2px;background:#2b2f4a;overflow:hidden}.balken i{display:block;height:100%;background:var(--glut)}
+.kacheln{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:18px 15px}
+.kachel{display:block;text-align:left;align-self:start}
+.kachel b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:7px;font-weight:400;font-size:15px;line-height:1.22;overflow-wrap:break-word;hyphens:auto}
+.kachel small{display:block;font-size:13.5px;line-height:1.35;color:var(--leise)}
+.bildF{position:relative;display:block}
+.kachel.blass .cover{filter:grayscale(.55);opacity:.6}
+.hol{position:absolute;right:6px;bottom:6px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--flaeche2);color:var(--glut)}.hol svg{width:20px;height:20px}
+.gTitel{margin:26px 0 12px;font-size:18px;font-weight:600}.gTitel:first-of-type{margin-top:4px}
+.buchBlatt{display:flex;align-items:flex-end;gap:16px}
+.buchBlatt .cover{flex:none;width:112px;box-shadow:0 6px 16px rgba(0,0,0,.5)}
+.buchBlatt>div{flex:1}#blatt .buchBlatt h3{margin:0 0 6px;font-size:20px;font-weight:500;line-height:1.25;color:var(--glut)}#blatt .buchBlatt p{margin:0;color:var(--leise)}
+#blatt .bStand{margin:16px 0 14px;color:var(--leise);font-size:15px}
+#blatt .klappe{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;color:#c9cbd8}#blatt .klappe.auf{display:block}
+#blatt .zwei .punkte{flex:0 0 48px;width:48px;padding:0;display:grid;place-items:center}#blatt .punkte svg{fill:currentColor;stroke:none}
+#blatt .feld{display:block;font-size:14px;color:var(--leise)}#blatt .feld input{margin:4px 0 12px;color:var(--ink)}
+
+/* ---------- Leser */
+#leser{--lh:#07080d;--lv:#c9cbd8;position:fixed;inset:0;z-index:36;background:var(--lh);color:var(--lv);overflow:hidden}
+#leFenster{position:absolute;inset:calc(var(--o) + 22px) env(safe-area-inset-right,0px) calc(var(--u) + 46px) env(safe-area-inset-left,0px);overflow:hidden;touch-action:none;overscroll-behavior:none}
+#leText{position:absolute;top:0}
+#leWeit{position:absolute;top:0;width:1px;height:1px;pointer-events:none}
+#leFuss{position:absolute;left:max(24px,env(safe-area-inset-left,0px));right:max(24px,env(safe-area-inset-right,0px));bottom:calc(var(--u) + 14px);display:flex;justify-content:space-between;gap:20px;font-size:13.5px;line-height:1.3;opacity:.68;pointer-events:none}
+#leLinks{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#leRechts{flex:none}
+#leEcke{position:absolute;right:max(22px,env(safe-area-inset-right,0px));top:0;width:16px;height:calc(var(--o) + 18px);background:#b0412f;clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 6px),0 100%)}
+#leOben,#leUnten{position:absolute;left:0;right:0;z-index:2;background:var(--flaeche);color:var(--ink)}
+#leOben{top:0;display:flex;align-items:center;padding:calc(6px + var(--o)) calc(var(--r) - 8px) 6px calc(var(--l) - 8px);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#leOben>div{flex:1;min-width:0}#leOben b,#leOben small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#leOben b{font-size:16px;font-weight:600;line-height:1.25}#leOben small{font-size:14px;line-height:1.3;color:var(--leise)}
+#leOben button{flex:none;width:46px;height:46px;display:grid;place-items:center;border-radius:50%}#leOben svg{width:25px;height:25px;stroke-width:1.7}
+#leAa{font-size:22px;font-weight:500}#leMerk[aria-pressed=true]{color:var(--glut)}#leMerk[aria-pressed=true] svg{fill:currentColor}
+#leUnten{bottom:0;padding:14px var(--r) calc(14px + var(--u)) var(--l);box-shadow:0 -8px 24px rgba(0,0,0,.35)}
+#leUnten>div{display:flex;justify-content:space-between;gap:14px;font-size:15px;line-height:1.3}#leWo{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#leProzent{flex:none;color:var(--leise)}
+#leRegler{--w:0%;-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:0;background:linear-gradient(90deg,var(--glut) var(--w),#343853 var(--w)) 0 50%/100% 5px no-repeat;border-radius:3px;cursor:pointer}
+#leRegler::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--glut)}#leRegler::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--glut)}
+#leZurueck{position:absolute;z-index:1;left:50%;bottom:calc(var(--u) + 44px);transform:translateX(-50%);height:40px;padding:0 16px;border-radius:20px;background:var(--flaeche2);color:var(--ink);font-size:15px;font-weight:600;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+#leser.leisten #leZurueck{bottom:calc(var(--u) + 112px)}
+#leBlatt{position:absolute;inset:0;z-index:3;background:rgba(2,4,12,.45);display:flex;align-items:flex-end;justify-content:center}#leBlatt.klar{background:none}
+#lePanel{width:100%;max-width:540px;max-height:62%;overflow:auto;overscroll-behavior:contain;padding:16px 18px calc(20px + var(--u));border-radius:20px 20px 0 0;background:var(--flaeche);color:var(--ink);box-shadow:0 -10px 30px rgba(0,0,0,.4)}
+#lePanel.hoch{max-height:86%;height:86%}
+#lePanel p{margin:14px 0 7px;font-size:15px;line-height:1.3;color:var(--leise)}#lePanel p:first-child{margin-top:0}#lePanel h3{margin:0 0 10px;font-size:18px}
+#lePanel .note{color:var(--ink);font-size:16px;line-height:1.5}
+.wahl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.wahl.w3{grid-template-columns:repeat(3,minmax(0,1fr))}.wahl.w2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.wahl button{min-height:46px;padding:0 4px;border-radius:23px;background:var(--flaeche2);font-size:16px;font-weight:600}
+.wahl button[aria-pressed=true]{background:var(--ink);color:var(--nacht)}
+.wahl[data-w=farbe] button{box-shadow:inset 0 0 0 1px #4a4e6c}.wahl[data-w=farbe] button[aria-pressed=true]{box-shadow:0 0 0 3px var(--glut)}
+.wahl.groesse{grid-template-columns:1fr 64px 1fr;align-items:center;text-align:center}.groesse button:last-child{font-size:25px}
+#lePanel.hoch>.wahl{position:sticky;top:-16px;z-index:1;margin:-16px -18px 8px;padding:16px 18px 10px;background:var(--flaeche)}
+#lePanel .zeile{display:block;width:100%;min-height:50px;padding:10px 0;text-align:left;font-size:16px;line-height:1.3;border-top:1px solid var(--flaeche2)}#lePanel .hier{color:var(--glut);font-weight:600}
+.lz{display:flex;align-items:center}.lz .zeile{flex:1}.lz small{display:block;margin-top:3px;font-size:14px;color:var(--leise)}.lzWeg{flex:none;width:44px;height:44px;display:grid;place-items:center;color:var(--leise)}
+#lePanel .zwei{display:flex;gap:10px;margin-top:16px}#lePanel .zwei button{flex:1;min-height:48px;border-radius:24px;font-weight:700;background:var(--flaeche2)}
+@media(min-width:700px){#leBlatt{align-items:center}#lePanel{border-radius:20px}#leBlatt.klar{align-items:flex-end}#leBlatt.klar #lePanel{margin-bottom:20px}}
+@media(max-height:560px){#lePanel{max-height:86%}}
