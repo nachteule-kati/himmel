@@ -22,13 +22,15 @@ const $=i=>document.getElementById(i);
  const setze=(b,X,Y,r,w,k=1)=>{x.save();x.translate(X,Y);x.rotate(w);x.scale(k,1);x.drawImage(b,-r,-r,2*r,2*r);x.restore()};
  // Fester Zufall: Jedes liegende Teil behält Platz und Drehung
  const fest=(n,i,s)=>{const v=Math.sin(n*127.1+i*311.7+s*74.7)*43758.5453;return v-Math.floor(v)};
+ // Wie deckend etwas an der Stelle X ist: am weichen Rand der Filterzeile weniger, außerhalb gar nicht
+ const deckt=(s,X)=>!s?1:X<s.a||X>s.e?0:Math.min(1,s.l?(X-s.a)/s.l:1,s.r?(s.e-X)/s.r:1);
  function punkt(f,u,hoch){if(f.r){const w=(u-.5)*1.9;return[f.kx+Math.sin(w)*(f.r+hoch),f.ky-Math.cos(w)*(f.r+hoch),w]}const X=f.x+f.b*(.03+u*.94),e=Math.min(X-f.x,f.x+f.b-X);return[X,f.y+(e<f.rund?(f.rund-e)*.35:0)-hoch,0]}
  function liegend(f,n,g,tu){
   const h=art==='herbst',m=h?9.5:5.6,l=f.r?f.r*1.9:f.b,zahl=Math.round(l/(m*(f.boden?.55:h?1:.95))*(f.h>14?1.7:1));
   for(let i=0;i<zahl;i++){
    const da=fest(n,i,1),v=(g-da*.92)/.08;if(v<=0)continue;
-   const r=m*(.75+fest(n,i,2)*.6)*(f.h<9?.72:1),u=f.r?.5+(fest(n,i,3)+fest(n,i,4)-1)*.5:fest(n,i,3),lage=fest(n,i,5)*f.h*.62*da+r*.12,[X,Y,w]=punkt(f,u,lage);
-   tu(TEILE[art][Math.floor(fest(n,i,6)*TEILE[art].length)],X,Y,r,w+(fest(n,i,7)-.5)*(h?2.6:3.4)+(fest(n,i,8)>.5?1.4:-1.4),Math.min(1,v));
+   const r=m*(.75+fest(n,i,2)*.6)*(f.h<9?.72:1),u=f.r?.5+(fest(n,i,3)+fest(n,i,4)-1)*.5:fest(n,i,3),lage=fest(n,i,5)*f.h*.62*da+r*.12,[X,Y,w]=punkt(f,u,lage),dk=deckt(f.saum,X);if(!dk)continue;
+   tu(TEILE[art][Math.floor(fest(n,i,6)*TEILE[art].length)],X,Y,r,w+(fest(n,i,7)-.5)*(h?2.6:3.4)+(fest(n,i,8)>.5?1.4:-1.4),Math.min(1,v)*dk);
   }
  }
  let kaefer=[],strich=null,naechsterStrich=0,tier=null,naechstesTier=0;
@@ -123,7 +125,9 @@ const $=i=>document.getElementById(i);
   }else{
    // Auf den Knöpfen oben bleibt der Tiefschnee flach, sonst verschwinden Spruch und Uhr dahinter
    document.querySelectorAll('#reiter button,#sucheZeile label').forEach(e=>kante(e,7,17,5));kreis($('bLupe').hidden?null:$('bLupe'),6,1,.2);kreis($('bPlus'),6,1,.2);
-   document.querySelectorAll('#filter .chip,#plWahl').forEach(e=>kante(e,6,18,6));
+   // Läuft die Filterzeile am Rand weich aus (saum in kino.js), tut es der Schnee auf ihren Knöpfen auch
+   const F=$('filter'),R=F.getBoundingClientRect(),px=k=>parseFloat(F.style.getPropertyValue(k))||0,rand=F.classList.contains('saum')?{a:R.left,e:R.right,l:px('--sl'),r:px('--sr')}:null;
+   for(const e of document.querySelectorAll('#filter .chip,#plWahl')){const n=f.length;kante(e,6,18,6);if(rand&&f.length>n&&F.contains(e))f[n].saum=rand}
    document.querySelectorAll('#regal .bild:not(.stapel),#regal .stapel>span').forEach(e=>kante(e,8,6));
    if(!S.hidden){
     // Was hinter dem kleinen Player liegt, bekommt keinen Schnee
@@ -157,7 +161,11 @@ const $=i=>document.getElementById(i);
   x.closePath();return[f.y-f.h-f.t*T,f.y+3];
  }
  function schneedecke(g,T){
-  flaechen.forEach((f,n)=>{const [o,u]=decke(f,n,g,T),v=x.createLinearGradient(0,o,0,u);v.addColorStop(0,'#ffffff');v.addColorStop(.6,'#eaf0f8');v.addColorStop(1,'#c3cfe2');x.fillStyle=v;x.fill()});
+  flaechen.forEach((f,n)=>{const [o,u]=decke(f,n,g,T),v=x.createLinearGradient(0,o,0,u);v.addColorStop(0,'#ffffff');v.addColorStop(.6,'#eaf0f8');v.addColorStop(1,'#c3cfe2');x.fillStyle=v;
+   const s=f.saum;if(!s||f.x>=s.a+s.l&&f.x+f.b<=s.e-s.r){x.fill();return}
+   const A=x.globalAlpha,bis=Math.min(s.e,f.x+f.b+2);x.save();x.clip();
+   for(let X=Math.max(Math.floor(s.a),Math.floor(f.x)-2);X<bis;X++){x.globalAlpha=A*deckt(s,X+.5);x.fillRect(X,o-8,1,u-o+24)}
+   x.restore()});
  }
  // Der Schneemann baut sich Kugel für Kugel zusammen, unten rechts, weil links die Cover stehen. Er schaut nach links in die App hinein
  function schneemann(s,g,T){

@@ -416,3 +416,5 @@ body.mini #lade:not([hidden])~#melde{bottom:calc(172px + var(--u))}
 #naechstLos small{display:block;font-size:14px;color:var(--glut)}
 #naechstZu{flex:none;width:44px;height:56px;display:grid;place-items:center;color:var(--leise)}
 #naechstZu svg{width:20px;height:20px}
+/* Geht eine Knopfzeile seitlich weiter, läuft sie dort weich aus. --sl und --sr setzt saum() in kino.js, am Ende der Zeile sind sie 0 */
+#filter.saum,#staffeln.saum{-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--sl),#000 calc(100% - var(--sr)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--sl),#000 calc(100% - var(--sr)),transparent)}

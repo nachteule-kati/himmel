@@ -206,6 +206,11 @@ for(const k of['liste','wolkeListe','weiterListe'])$(k).addEventListener('load',
 $('coverWahl').onchange=e=>{einst.cover={...einst.cover,[reiter]:e.target.value};merk('einst',einst);zeichne()};
 // Fortschritt rechts neben dem Cover, nur bei Angefangenem
 const weit=v=>{if(!begonnen(v)||musik(v))return'';const p=Math.max(1,Math.min(99,Math.round(anteil(v)*100)));return`<span class="weit"><i><i style="width:${p}%"></i></i>${p} %</span>`};
+// Weicher Rand an den Knopfzeilen, nur auf der Seite, auf der es weitergeht. jahreszeiten.js blendet den Schnee darauf genauso aus
+const SAUM=30,saum=e=>{const l=Math.max(0,Math.min(SAUM,e.scrollLeft)),r=Math.max(0,Math.min(SAUM,e.scrollWidth-e.clientWidth-e.scrollLeft));e.classList.toggle('saum',l+r>=1);e.style.setProperty('--sl',l+'px');e.style.setProperty('--sr',r+'px')};
+const saeume=()=>{saum($('filter'));saum($('staffeln'))};
+for(const k of['filter','staffeln']){$(k).addEventListener('scroll',()=>saum($(k)),{passive:true});if(window.ResizeObserver)new ResizeObserver(()=>saum($(k))).observe($(k))}
+document.fonts?.ready.then(saeume);
 let zug=null,reiter=lies('reiter','musik'),sucheAuf=false,filterDa='alle';
 const imReiter=()=>videos.filter(v=>art(v)===reiter);
 function zeichne(){
@@ -246,7 +251,7 @@ function zeichne(){
  $('sortFeld').hidden=!sortDa;if($('sortFeld').parentNode!==wo)wo.append($('sortFeld'));
  $('listKopf').hidden=!voll||!!pl||!sortDa&&(!bu||nachGenre||!oben&&!unten.length);
  $('ziehTipp').hidden=!sichtbar||sichtbar.length<2||lies('gezogen',false);
- reiheZeichnen();
+ reiheZeichnen();saeume();
  const e=$('leer');e.hidden=n>0&&l.length>0;e.className=n||$('suche').value.trim()?'kein':'';
  if(n&&pl&&!hierIn(pl))e.innerHTML='Hier ist noch nichts drin. Tippe auf „Titel auswählen“.';
  else if(filter==='herz'&&!$('suche').value.trim())e.innerHTML='Noch keine Favoriten. Tippe beim Abspielen unten rechts auf das Herz.';
