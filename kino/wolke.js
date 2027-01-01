@@ -128,12 +128,12 @@ const Wolke=(()=>{
   sicherung:()=>w.key?{key:w.key,ordner:w.ordner}:undefined,
   einspielen(s){if(!s||typeof s.key!=='string'||w.key&&w.key!==s.key)return;w.key=s.key;for(const k in s.ordner||{})if(!w.ordner[k]&&typeof s.ordner[k]?.id==='string'&&typeof s.ordner[k].name==='string')w.ordner[k]={id:s.ordner[k].id,name:s.ordner[k].name};merke()},
   async unterordner(id){return(await liste(id,false)).filter(e=>e['.tag']==='folder').map(e=>({id:e.id,name:e.name})).sort((a,b)=>a.name.localeCompare(b.name,'de',{numeric:true}))},
-  // Alle Dateien im Ordner und in seinen Unterordnern. ort ist der Unterordner, leer heißt direkt im Ordner
+  // Alle Dateien im Ordner und in seinen Unterordnern. ort ist der Unterordner, leer heißt direkt im Ordner. am: seit wann die Dropbox die Datei so hat
   async dateien(id){
    const wurzel=id?(await ruf('files/get_metadata',{path:id})).path_display:'';
    return(await liste(id,true)).filter(e=>e['.tag']==='file'&&e.is_downloadable!==false).map(e=>{
     const p=(e.path_display||'').slice(wurzel.length).split('/').filter(Boolean).slice(0,-1);
-    return{wolke:true,id:e.id,name:e.name,size:e.size,ort:p};
+    return{wolke:true,id:e.id,name:e.name,size:e.size,am:Date.parse(e.server_modified)||0,ort:p};
    });
   }
  };

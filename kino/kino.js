@@ -238,7 +238,7 @@ function zeichne(){
   $('liste').innerHTML=[...g.keys()].sort(genreFolge).map(k=>{const u=nachName(einheiten(g.get(k)).filter(ohneOben));return u.length?`<li class="gKopf"><h2>${esc(genreName(k))} <small>${g.get(k).length}</small></h2></li>`+u.map(einheitZeile).join(''):''}).join('');
  }else{
   sichtbar=einheiten(l.map(v=>({v,x:v}))).filter(ohneOben);if(sortArt()==='titel')sichtbar=nachName(sichtbar);const da=new Set(sichtbar.map(u=>u.s).filter(Boolean));
-  $('liste').innerHTML=sichtbar.map(einheitZeile).join('');unten=einheiten(dort).filter(u=>ohneOben(u)&&!da.has(u.s));if(![...STANDSORT,'kurz','lang','fav','zuletzt'].includes(sortArt()))unten=nachName(unten);
+  $('liste').innerHTML=sichtbar.map(einheitZeile).join('');unten=einheiten(dort).filter(u=>ohneOben(u)&&!da.has(u.s));if(![...STANDSORT,'neu','kurz','lang','fav','zuletzt'].includes(sortArt()))unten=nachName(unten);
  }
  // Überschrift über der Liste, daneben die Sortierung. Steht hier nichts, rückt sie neben „In der Dropbox“
  const voll=!!$('liste').children.length,sortDa=viele&&!pl&&(voll||unten.length>0),wo=$(voll?'listKopf':'wolkeKopf');
@@ -268,11 +268,14 @@ const regalRest=k=>{
 };
 // Liegt die Datei eines Titels in der Dropbox? Sie steht dann im Regal, sonst merkt sich die App die Herkunft
 const imRegalZu=v=>regal.find(e=>passtZu(e,v)),inBox=v=>!!imRegalZu(v)||!!v.ausBox&&Wolke.verbunden();
+// Für „Neueste zuerst“ zählt das Datum aus der Dropbox. Fehlt die Datei dort, zählt, wann der Titel in die App kam
+const dortAm=({e,v})=>(e||imRegalZu(v))?.am||v?.dazu||0;
 // Unter der Liste: alles ohne Download. Schon mal Geladenes mit Hörstelle (v) und Bücher, die es nur in der Dropbox gibt (e)
 function dortAuswahl(){
  if(!['alle','box','herz'].includes(filter)&&!filter.startsWith('g:'))return[];
  const s=$('suche').value.trim().toLowerCase(),t=x=>nurHerz(x)&&inGenre(x)&&(!s||sucht(x,s)),l=[...imReiter().filter(v=>v.fern&&t(v)).map(v=>({v,x:v})),...regalRest(reiter).filter(t).map(e=>({e,x:e}))];
  const k=sortArt(),titel=(a,b)=>SORT.titel(a.x,b.x),r=STANDSORT.includes(k)?{angefangen:[0,1,2],ungehoert:[1,0,2],gehoert:[2,0,1]}[k]:null,d=x=>x.dauer||(k==='kurz'?1e9:0);
+ if(k==='neu'){for(const q of l)q.am=dortAm(q);return l.sort((a,b)=>b.am-a.am||titel(a,b))}
  return l.sort(r?(a,b)=>r.indexOf(rang(a.x))-r.indexOf(rang(b.x))||titel(a,b):k==='kurz'?(a,b)=>d(a.x)-d(b.x):k==='lang'?(a,b)=>d(b.x)-d(a.x):k==='zuletzt'?(a,b)=>(b.x.zuletzt||0)-(a.x.zuletzt||0)||titel(a,b):k==='fav'?(a,b)=>!!b.x.fav-!!a.x.fav||titel(a,b):titel);
 }
 function regalZeichnen(l){
@@ -1390,7 +1393,7 @@ async function wolkenInhalt(k){
   l.push({titel:titelAus(x.length>1?s.split('/').at(-1):x[0].name),dateien:x,ort:''});
  }
  for(const e of l){
-  e.groesse=e.dateien.reduce((a,d)=>a+d.size,0);
+  e.groesse=e.dateien.reduce((a,d)=>a+d.size,0);e.am=Math.max(...e.dateien.map(d=>d.am||0));
   e.v=videos.find(v=>!v.fern&&passtZu(e,v))||videos.find(v=>passtZu(e,v));
   if(k==='video'){
    const[d]=e.dateien,o=d.ort.join('/'),j=roh.find(x=>/\.(jpe?g|png)$/i.test(x.name)&&x.size&&x.size<5e6&&x.ort.join('/')===o&&gleich(stamm(x.name),stamm(d.name)));
