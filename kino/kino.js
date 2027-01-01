@@ -4,6 +4,7 @@ const FASSUNG=document.querySelector('meta[name=fassung]').content;
 const lies=(k,d)=>{try{return JSON.parse(localStorage.getItem('kino_'+k))??d}catch(_){return d}};
 const merk=(k,w)=>{try{localStorage.setItem('kino_'+k,JSON.stringify(w))}catch(_){}};
 const iOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const android=/Android/.test(navigator.userAgent);
 const rahmen=self!==top,installiert=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 let videos=[],filter='alle',sort=lies('sort','neu'),einst=lies('einst',{tempo:1,weiter:null,fuellen:false,ut:true});
 
@@ -11,7 +12,7 @@ let videos=[],filter='alle',sort=lies('sort','neu'),einst=lies('einst',{tempo:1,
 const uhr=s=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s/60)%60,x=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x};
 const minuten=s=>s<60?'unter 1 Min.':s<3600?Math.round(s/60)+' Min.':Math.floor(s/3600)+' Std. '+Math.round(s%3600/60)+' Min.';
 const groesse=b=>b>=1e9?(b/1e9).toLocaleString('de',{maximumFractionDigits:1})+' GB':Math.max(1,Math.round(b/1e6)).toLocaleString('de')+' MB';
-const GERAET=iOS?'Handy':'Gerät';
+const GERAET=iOS||android&&/Mobile/.test(navigator.userAgent)?'Handy':'Gerät';
 const anteil=v=>v.dauer?Math.min(1,v.stelle/v.dauer):0;
 // Reiter: Musik oder Videos. v.reiter ist Katis eigene Zuordnung, sonst entscheidet die Datei
 const REITER={musik:'Musik',video:'Videos',buch:'Hörbücher'};
@@ -431,8 +432,8 @@ document.addEventListener('click',e=>{if(Date.now()-seitEnde<400){e.preventDefau
 $('reiheZur').onclick=reiheZu;$('reiheLos').onclick=()=>{const t=serien.get(offeneReihe);if(t)nimmTeil(dran(t))};
 addEventListener('online',()=>{regalAuffrischen();nachDropbox()});
 function hilfe(){
- return'<ol class="hilfe">'+(iOS&&!installiert&&!rahmen?'<li><b>Zuerst auf den Homescreen</b><span>In Safari auf Share tippen, dann „Add to Home Screen“. Danach die App vom Homescreen öffnen und erst dort Videos hinzufügen, denn beide haben getrennte Speicher.</span></li>':'')+
- '<li><b>Datei auswählen</b><span>'+(iOS?'„+“ oben rechts, dann „Choose Files“ für Files, iCloud Drive und Dropbox oder „Photo Library“ für Videos aus Fotos. ':'„+“ oben rechts antippen oder die Dateien ins Fenster ziehen. ')+'Die App legt eine Kopie an und spielt sie auch ohne Internet.</span></li>'+
+ return'<ol class="hilfe">'+(iOS&&!installiert&&!rahmen?'<li><b>Zuerst auf den Homescreen</b><span>In Safari auf Share tippen, dann „Add to Home Screen“. Danach die App vom Homescreen öffnen und erst dort Videos hinzufügen, denn beide haben getrennte Speicher.</span></li>':android&&!installiert&&!rahmen?'<li><b>Auf den Startbildschirm</b><span>'+(/SamsungBrowser|Firefox|EdgA|OPR/.test(navigator.userAgent)?'Öffne das Menü des Browsers':'Tippe oben rechts auf die drei Punkte')+' und wähle „Zum Startbildschirm hinzufügen“ oder „App installieren“. Danach startet das Nachtkino wie eine normale App.</span></li>':'')+
+ '<li><b>Datei auswählen</b><span>'+(iOS?'„+“ oben rechts, dann „Choose Files“ für Files, iCloud Drive und Dropbox oder „Photo Library“ für Videos aus Fotos. ':android?'„+“ oben rechts antippen und Dateien vom Handy auswählen, auch mehrere auf einmal. ':'„+“ oben rechts antippen oder die Dateien ins Fenster ziehen. ')+'Die App legt eine Kopie an und spielt sie auch ohne Internet.</span></li>'+
  '<li><b>Am besten MP4 mit H.264</b><span>Das läuft überall. Videos in AV1 oder VP9 und MKV-Dateien spielen viele Geräte nicht ab. Die App prüft das vor dem Kopieren und sagt dir Bescheid.</span></li>'+
  '<li><b>Musik</b><span>MP3 und M4A gehen auch. Lieder spielen der Reihe nach, von oben nach unten. Lange drücken und ziehen ändert die Reihenfolge.</span></li><li><b>Hörbücher</b><span>M4B, M4A und MP3, mit Kapiteln. Besteht ein Buch aus vielen Dateien, öffne zuerst den Reiter „Hörbücher“ und wähle dann alle auf einmal aus.</span></li><li><b>Untertitel</b><span>SRT- und VTT-Dateien mit demselben Namen wie das Video werden automatisch zugeordnet.</span></li></ol>';
 }
@@ -1446,7 +1447,7 @@ async function wolkeBlatt(k){
  // MKV spielt das iPhone nicht ab. Was schon einmal in der App war, bleibt stehen
  const mkv=e=>!e.v&&/\.mkv$/i.test(e.dateien[0].name),ohne=l.filter(mkv).length;l=l.filter(e=>!mkv(e));
  const da=l.filter(e=>e.v&&!e.v.fern).length,neu=l.filter(e=>!e.v||e.v.fern),an=new Set;
- blatt(`<h3>${REITER[k]} aus der Dropbox</h3><p>${neu.length?`${neu.length===1?'Ein Titel ist':neu.length+' Titel sind'} noch nicht auf dem ${GERAET}`+(da?`, ${da} schon.`:'.'):da?`Alles aus „${esc(Wolke.ordner(k).name)}“ ist schon auf dem ${GERAET}.`:`In „${esc(Wolke.ordner(k).name)}“ liegt nichts, was hierher passt.`}${ohne?` ${ohne===1?'Eine MKV-Datei ist':ohne+' MKV-Dateien sind'} ausgeblendet, die kann das iPhone nicht abspielen.`:''}</p>`+
+ blatt(`<h3>${REITER[k]} aus der Dropbox</h3><p>${neu.length?`${neu.length===1?'Ein Titel ist':neu.length+' Titel sind'} noch nicht auf dem ${GERAET}`+(da?`, ${da} schon.`:'.'):da?`Alles aus „${esc(Wolke.ordner(k).name)}“ ist schon auf dem ${GERAET}.`:`In „${esc(Wolke.ordner(k).name)}“ liegt nichts, was hierher passt.`}${ohne?` ${ohne===1?'Eine MKV-Datei ist':ohne+' MKV-Dateien sind'} ausgeblendet, ${iOS?'die kann das iPhone nicht abspielen':'die spielen viele Geräte nicht ab'}.`:''}</p>`+
   (neu.length>1?'<div class="wahlen"><button class="chip" data-alle aria-pressed="false">Alle auswählen</button></div>':'')+
   neu.map((e,i)=>hakenZeile(i,false,kurz(e.v||e)).replace('</span></button>',`<small>${[e.ort&&esc(e.ort),groesse(e.groesse),e.dateien[0].ut&&'mit Untertiteln',e.dateien.length>1&&e.dateien.length+' Dateien',e.v&&'war schon da'].filter(Boolean).join(', ')}</small></span></button>`)).join('')+
   `<button class="zeile" data-g>Stattdessen vom ${GERAET} auswählen</button><div class="zwei unten"><button data-n>Schließen</button>${neu.length?'<button class="haupt" data-j disabled>Laden</button>':''}</div>`);
