@@ -1726,7 +1726,7 @@ function halteFest(sofort){
 function schliesse(){
  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
  if(document.pictureInPictureElement)document.exitPictureInPicture().catch(()=>{});
- clearTimeout(fehlT);halteFest(true);m.pause();vergiss();karteWeg();jetzt=null;
+ clearTimeout(fehlT);clearTimeout(tonT);hinten=false;halteFest(true);m.pause();vergiss();karteWeg();jetzt=null;
  for(const e of[V,A]){e.removeAttribute('src');e.load()}
  if(url)URL.revokeObjectURL(url);url='';setzeTimer(null);aufTon(false,true);
  S.hidden=true;S.classList.remove('laeuft','laedt','still','klein');document.body.classList.remove('zu','mini');zeichne();vonWo?.isConnected&&vonWo.focus({preventScroll:true});
@@ -1779,7 +1779,7 @@ function gehe(t){t=Math.max(0,Math.min(dauer()-.5,t));letzteT=t;if(timer==='kapi
  const l=letzteL=t-basis();if(m.readyState<1){hin=l;malZeit(t,dauer());return}m.currentTime=l;malZeit(t,dauer())}
 function zeige(){S.classList.remove('still');baldWeg()}
 function baldWeg(){clearTimeout(versteckT);versteckT=setTimeout(()=>{if(offen()&&!m.paused&&!zieht&&!S.classList.contains('hoch')&&$('blattH').hidden&&$('spFehler').hidden&&m===V)S.classList.add('still')},3200)}
-const wechsel=()=>{m.paused?spiele():m.pause();zeige()};
+const wechsel=()=>{m.paused?spiele():halt();zeige()};
 // Erreicht ein Video sein Ende in der Pause, zum Beispiel beim Ziehen am Regler, kommt kein „ended“. Dann selbst nachsehen, je Ende nur einmal
 let endeFuer=null,endeT=0;
 function endePruefen(){
@@ -1830,6 +1830,31 @@ function aufTon(an,still){
  alt.removeAttribute('src');alt.load();S.classList.toggle('laeuft',lief);zeige();
 }
 $('bTon').onclick=()=>aufTon(m===V);
+// Das iPhone hält ein <video> an, sobald die App in den Hintergrund geht, ein <audio> darf weiterspielen. Deshalb übernimmt
+// beim Verlassen A an derselben Stelle (hintenWeiter), beim Zurückkommen wieder V (vorneWeiter). Serienfolgen halten an, solange nichts anderes eingestellt ist.
+// iOS meldet erst „pause“ und danach „hidden“, darum zählt auch eine Pause von eben, die nicht von Hand kam (halt)
+let hinten=false,fremdPause=-1e9,vonHand=false,tonFrei=false,tonT=0;
+function halt(){vonHand=!m.paused;m.pause()}
+const hintenKey=()=>folge(jetzt)?'hintenSerie':'hintenVideo',hintenAn=()=>einst[hintenKey()]??!folge(jetzt);
+V.addEventListener('pause',()=>{if(vonHand)vonHand=false;else if(m===V&&!V.ended)fremdPause=performance.now()});
+V.addEventListener('play',()=>{vonHand=false;fremdPause=-1e9});
+if(iOS){
+ // Ohne Fingertipp darf ein Element im Hintergrund nicht starten. load() beim ersten Tippen gibt A dafür frei
+ document.addEventListener('click',()=>{if(!tonFrei&&m===V){tonFrei=true;A.load()}},true);
+ // Die Tonspur schon bereitlegen, im Hintergrund bleibt dafür wenig Zeit
+ V.addEventListener('playing',()=>{clearTimeout(tonT);tonT=setTimeout(tonBereit,1500)});
+}
+function tonBereit(){if(m!==V||!jetzt||!url||V.error||!hintenAn()||A.getAttribute('src')===url)return;A.loop=false;A.src=url;A.load()}
+const imKleinenBild=()=>!!document.pictureInPictureElement||V.webkitPresentationMode==='picture-in-picture'||!!V.webkitDisplayingFullscreen;
+function hintenWeiter(){
+ if(!iOS||hinten||m!==V||!jetzt||!url||ladend||V.error||V.ended||!hintenAn()||imKleinenBild())return;
+ if(V.paused&&performance.now()-fremdPause>2500)return;
+ const t=hin||V.currentTime;clearTimeout(tonT);hinten=true;m=A;V.pause();A.loop=false;
+ if(A.getAttribute('src')!==url||A.error){A.src=url;A.load()}
+ A.defaultPlaybackRate=A.playbackRate=tempo();if(A.readyState>0){hin=0;A.currentTime=t}else hin=t;
+ spiele();
+}
+function vorneWeiter(){if(!hinten)return;hinten=false;if(m===A&&jetzt&&!hoer(jetzt))aufTon(false)}
 // Bild in Bild und Vollbild
 const pipNeu=!!document.pictureInPictureEnabled&&!!V.requestPictureInPicture;
 let pipAlt=false;try{pipAlt=!pipNeu&&!!V.webkitSupportsPresentationMode?.('picture-in-picture')}catch(_){}
@@ -1902,14 +1927,15 @@ function setzeTimer(t){timer=t;if(t==='kapitel')timerKap=kapI(jetzt,wo());timerT
 const restZeit=n=>n<60?n+' Min.':Math.floor(n/60)+(n%60?':'+String(n%60).padStart(2,'0'):'')+' Std.';
 function timerText(){$('timerT').textContent=!timer?'':timer==='ende'?'Bis Ende':timer==='kapitel'?jetzt?.abschnitte?'Abschnittsende':'Kapitelende':restZeit(Math.max(1,Math.ceil((timer-Date.now())/60000)));$('bTimer').setAttribute('aria-pressed',!!timer);$('bTimer').setAttribute('aria-label',('Einschlaf-Timer '+$('timerT').textContent).trim())}
 function pruefeTimer(){if(!timer||timer==='ende')return;
- if(timer==='kapitel'){if(!m.paused&&wo()>=(jetzt.kapitel?.[timerKap+1]?.t??dauer()-.3)-.05){setzeTimer(null);m.pause()}return}
- timerText();if(Date.now()>=timer){setzeTimer(null);m.pause()}}
+ if(timer==='kapitel'){if(!m.paused&&wo()>=(jetzt.kapitel?.[timerKap+1]?.t??dauer()-.3)-.05){setzeTimer(null);halt()}return}
+ timerText();if(Date.now()>=timer){setzeTimer(null);halt()}}
 setInterval(()=>jetzt&&pruefeTimer(),5000);
 function tempoBlatt(){
  const c=(l,akt,k)=>l.map(([w,t])=>`<button class="chip" data-${k}="${w}" aria-pressed="${String(akt)===String(w)}">${t}</button>`).join('');
- blatt(`<h3>Tempo</h3><div class="wahlen">${c(TEMPI.map(t=>[t,zahl(t)+'×']),tempo(),'tempo')}</div>`+(buch(jetzt)?'':`<h3>Am Ende ${musik(jetzt)?'des Stücks':'des Videos'}</h3><div class="wahlen">${c([[false,'Anhalten'],[true,'Nächstes abspielen']],weiter(),'weiter')}</div><h3>Bild</h3><div class="wahlen">${c([[false,'Ganzes Bild'],[true,'Bildschirm füllen']],einst.fuellen,'fuellen')}</div>`));
+ blatt(`<h3>Tempo</h3><div class="wahlen">${c(TEMPI.map(t=>[t,zahl(t)+'×']),tempo(),'tempo')}</div>`+(buch(jetzt)?'':`<h3>Am Ende ${musik(jetzt)?'des Stücks':'des Videos'}</h3><div class="wahlen">${c([[false,'Anhalten'],[true,'Nächstes abspielen']],weiter(),'weiter')}</div><h3>Bild</h3><div class="wahlen">${c([[false,'Ganzes Bild'],[true,'Bildschirm füllen']],einst.fuellen,'fuellen')}</div>`+(iOS&&!musik(jetzt)?`<h3>${folge(jetzt)?'Serien':'Videos'}, wenn du die App verlässt</h3><div class="wahlen">${c([[true,'Ton läuft weiter'],[false,'Anhalten']],hintenAn(),'hinten')}</div>`:'')));
  $('blatt').onclick=e=>{const d=e.target.closest('.chip')?.dataset;if(!d)return;
   if(d.tempo){einst[buch(jetzt)?'tempoB':'tempo']=+d.tempo;m.defaultPlaybackRate=m.playbackRate=tempo();tempoText()}
+  if(d.hinten){einst[hintenKey()]=d.hinten==='true';tonBereit()}
   if(d.weiter){einst.weiter=d.weiter==='true';ruesten()}
   if(d.fuellen){einst.fuellen=d.fuellen==='true';S.classList.toggle('fuellen',einst.fuellen);lage();utLage()}
   merk('einst',einst);const g=e.target.closest('.wahlen');g.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',b===e.target.closest('.chip')))};
@@ -1954,7 +1980,7 @@ function mediaInfo(v){
  s('nexttrack',z?()=>{const n=naechstes(true);if(n){rundeAb=n;oeffne(n,true)}}:null);
  s('previoustrack',z?()=>titelZurueck(true):null);
 }
-if('mediaSession'in navigator)for(const[k,f]of Object.entries({play:()=>spiele(),pause:()=>m.pause(),seekto:d=>gehe(basis()+d.seekTime)}))try{navigator.mediaSession.setActionHandler(k,d=>jetzt&&f(d))}catch(_){}
+if('mediaSession'in navigator)for(const[k,f]of Object.entries({play:()=>spiele(),pause:()=>halt(),seekto:d=>gehe(basis()+d.seekTime)}))try{navigator.mediaSession.setActionHandler(k,d=>jetzt&&f(d))}catch(_){}
 // Tastatur
 addEventListener('keydown',e=>{
  if(Heft.offen()){if(e.key==='Escape')Heft.zu();return}
@@ -1965,7 +1991,7 @@ addEventListener('keydown',e=>{
  if(t){e.preventDefault();t();zeige()}
 });
 addEventListener('pagehide',()=>halteFest(true));
-document.addEventListener('visibilitychange',()=>{if(document.hidden){halteFest(true);stellenAbgleich();Buecher.abgleich()}else{if(jetzt&&m.error){fehlMal=0;neuOeffnen(false)}schauNeu();regalAuffrischen();nachDropbox()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){halteFest(true);hintenWeiter();stellenAbgleich();Buecher.abgleich()}else{vorneWeiter();if(jetzt&&m.error){fehlMal=0;neuOeffnen(false)}schauNeu();regalAuffrischen();nachDropbox()}});
 setInterval(()=>{if(jetzt&&!m.paused&&!musik(jetzt))stellenAbgleich()},180000);
 
 // ---------- neue Fassung und Offline-Betrieb
