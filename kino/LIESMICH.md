@@ -62,7 +62,7 @@ Adresse: https://nachteule-kati.github.io/himmel/kino/
 
 ## Stand am 02.01.2027 (Fassung 69) und was offen ist
 
-- Videoton im Hintergrund (Fassung 69) ist nur in Chromium mit nachgestelltem App-Wechsel getestet. Ob das iPhone den Start der Tonspur im Hintergrund zulässt, muss Kati ausprobieren.
+- Videoton im Hintergrund (Fassung 69): Kati meldet am 02.01.2027, dass es auf ihrem iPhone klappt.
 - Bücher sind seit Fassung 64 drin, getestet mit 53 EPUBs aus Katis Calibre in Chromium. Noch nicht auf dem echten iPhone geprüft.
 - Später möglich: eigene Schriften aus der Dropbox laden. Kati reichen erstmal die beiden.
 
